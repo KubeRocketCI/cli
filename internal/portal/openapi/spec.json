@@ -125,6 +125,8 @@
     "/v1/pipeline-runs": {
       "get": {
         "operationId": "tektonResults-getPipelineRunResults",
+        "summary": "Deprecated: use GET /v1/pipelineruns",
+        "description": "Deprecated: `GET /v1/pipelineruns` finds PipelineRuns, live and archived.",
         "tags": [
           "tekton-results"
         ],
@@ -133,6 +135,7 @@
             "bearerAuth": []
           }
         ],
+        "deprecated": true,
         "parameters": [
           {
             "in": "query",
@@ -413,6 +416,8 @@
     "/v1/pipeline-runs/{resultUid}/logs": {
       "get": {
         "operationId": "tektonResults-getPipelineRunLogs",
+        "summary": "Deprecated: use GET /v1/pipelineruns/{name}/logs",
+        "description": "Deprecated: `GET /v1/pipelineruns/{name}/logs` reads the log of a Task or a Step. No route returns the log of the whole PipelineRun: `GET /v1/pipelineruns/{name}` gives its Task names, read the log of each Task. The new routes take the PipelineRun name, which `GET /v1/pipelineruns` gives.",
         "tags": [
           "tekton-results"
         ],
@@ -421,6 +426,7 @@
             "bearerAuth": []
           }
         ],
+        "deprecated": true,
         "parameters": [
           {
             "in": "path",
@@ -527,6 +533,8 @@
     "/v1/pipeline-runs/{resultUid}/task-runs": {
       "get": {
         "operationId": "tektonResults-getTaskRunRecords",
+        "summary": "Deprecated: use GET /v1/pipelineruns/{name}",
+        "description": "Deprecated: `GET /v1/pipelineruns/{name}` reads a PipelineRun with its Tasks and Steps. It takes the PipelineRun name, which `GET /v1/pipelineruns` gives.",
         "tags": [
           "tekton-results"
         ],
@@ -535,6 +543,7 @@
             "bearerAuth": []
           }
         ],
+        "deprecated": true,
         "parameters": [
           {
             "in": "path",
@@ -3958,6 +3967,8 @@
     "/v1/task-runs/{resultUid}/logs": {
       "get": {
         "operationId": "tektonResults-getTaskRunLogs",
+        "summary": "Deprecated: use GET /v1/pipelineruns/{name}/logs",
+        "description": "Deprecated: `GET /v1/pipelineruns/{name}/logs` reads the log of a Task or a Step. The new routes take the PipelineRun name, which `GET /v1/pipelineruns` gives, and the Task name, which `GET /v1/pipelineruns/{name}` gives.",
         "tags": [
           "tekton-results"
         ],
@@ -3966,6 +3977,7 @@
             "bearerAuth": []
           }
         ],
+        "deprecated": true,
         "parameters": [
           {
             "in": "path",
