@@ -2,6 +2,8 @@ package portal
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
@@ -11,10 +13,10 @@ import (
 // BuildInput is the `project build` request: the portal resolves the branch,
 // build pipeline, params, labels and service account from the project itself.
 type BuildInput struct {
-	Codebase string            // Codebase (project) name
-	Branch   string            // "" → server resolves codebase.spec.defaultBranch
-	Params   map[string]string // non-managed parameter overrides (may be nil)
-	DryRun   bool              // true → render manifest without create
+	Project string            // Project (Codebase) name
+	Branch  string            // "" → server resolves codebase.spec.defaultBranch
+	Params  map[string]string // non-managed parameter overrides (may be nil)
+	DryRun  bool              // true → render manifest without create
 }
 
 // MaxBranchLength is the portal's bound on BuildInput.Branch.
@@ -105,7 +107,8 @@ var buildReasons = reasonTable{
 			"(status must be 'created'); check: krci project get %[1]s",
 	},
 	reasonBuildInProgress: {
-		sentinel: ErrBuildInProgress,
+		sentinel:   ErrBuildInProgress,
+		apiMessage: true, // the Portal message names the PipelineRun in progress
 		format: "a build is already running for %[2]s of project '%[1]s'; " +
 			"check: krci pipelinerun list --project %[1]s --status running",
 	},
@@ -119,7 +122,7 @@ var buildReasons = reasonTable{
 // buildReasonArgs are the positional format args every buildReasons entry
 // renders with.
 func buildReasonArgs(in BuildInput) []any {
-	return []any{in.Codebase, branchPhrase(in), managedParamPhrase(in.Params)}
+	return []any{in.Project, branchPhrase(in), managedParamPhrase(in.Params)}
 }
 
 // branchPhrase names the branch the request targets. An omitted --branch
@@ -180,12 +183,16 @@ func NewProjectBuildService(client *restapi.ClientWithResponses, namespace strin
 	return &ProjectBuildService{client: client, namespace: namespace}
 }
 
-// Build calls `POST /rest/v1/pipelineruns/build`. The 200 body is the same
-// discriminated union `pipelinerun start` returns, so decoding is shared.
-func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*StartResult, error) {
+// BuildResult has exactly one field set.
+type BuildResult struct {
+	PipelineRun    *PipelineRun
+	DryRunManifest map[string]any
+}
+
+func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*BuildResult, error) {
 	body := restapi.PipelineRunBuildJSONRequestBody{
 		Namespace: s.namespace,
-		Codebase:  in.Codebase,
+		Project:   ptr.To(in.Project),
 	}
 
 	if in.Branch != "" {
@@ -209,7 +216,32 @@ func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*StartR
 		return nil, err
 	}
 
-	return decodeStartBody(resp.Body)
+	return decodeBuildBody(resp.Body)
+}
+
+// decodeBuildBody exists because the generated client has no accessor for a
+// oneOf body.
+func decodeBuildBody(body []byte) (*BuildResult, error) {
+	var env struct {
+		Kind        string         `json:"kind"`
+		PipelineRun *PipelineRun   `json:"pipelineRun"`
+		Manifest    map[string]any `json:"manifest"`
+	}
+
+	if err := json.Unmarshal(body, &env); err != nil {
+		return nil, fmt.Errorf("decoding project build response: %w", err)
+	}
+
+	switch {
+	case env.Kind == startKindCreated && env.PipelineRun != nil:
+		return &BuildResult{PipelineRun: env.PipelineRun}, nil
+	case env.Kind == startKindDryRun && len(env.Manifest) > 0:
+		return &BuildResult{DryRunManifest: env.Manifest}, nil
+	case env.Kind == startKindDryRun:
+		return nil, errors.New("portal returned empty dry-run manifest")
+	default:
+		return nil, fmt.Errorf("unexpected project build response: kind %q", env.Kind)
+	}
 }
 
 // checkBuildResponse maps a build response. A 404 without a reason tag (e.g.

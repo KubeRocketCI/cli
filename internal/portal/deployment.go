@@ -21,25 +21,17 @@ func newK8sResourceConfig(group, version, kind, singular, plural string) restapi
 		apiVersion = group + "/" + version
 	}
 
-	return restapi.K8sListJSONBody{
-		ResourceConfig: struct {
-			ApiVersion    string             `json:"apiVersion"`
-			ClusterScoped *bool              `json:"clusterScoped,omitempty"`
-			Group         string             `json:"group"`
-			Kind          string             `json:"kind"`
-			Labels        *map[string]string `json:"labels,omitempty"`
-			PluralName    string             `json:"pluralName"`
-			SingularName  string             `json:"singularName"`
-			Version       string             `json:"version"`
-		}{
-			ApiVersion:   apiVersion,
-			Group:        group,
-			Version:      version,
-			Kind:         kind,
-			SingularName: singular,
-			PluralName:   plural,
-		},
-	}
+	var body restapi.K8sListJSONBody
+
+	rc := &body.ResourceConfig
+	rc.ApiVersion = apiVersion
+	rc.Group = group
+	rc.Version = version
+	rc.Kind = kind
+	rc.SingularName = singular
+	rc.PluralName = plural
+
+	return body
 }
 
 var (

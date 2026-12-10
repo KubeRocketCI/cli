@@ -342,12 +342,12 @@ krci project build my-app
 ```
 
 ```
-NAME                          STATUS    PROJECT   PR   AUTHOR   TYPE    STARTED                DURATION
-build-my-app-main-zhqvj       Pending   my-app    -    -        build   2026-09-14T06:14:04Z   -
+NAME                      STATUS    PROJECT   CHANGE   AUTHOR   TYPE    STARTED   DURATION
+build-my-app-main-zhqvj   Pending   my-app    -        -        build   -         -
 ```
 
-The columns are the `pipelinerun list` / `pipelinerun start` columns, so the
-run is immediately traceable with `krci pipelinerun list --project my-app`.
+The columns are the `pipelinerun list` columns. stderr prints the command that
+follows the run: `krci pipelinerun get <name> --wait`.
 
 ### Flags
 
@@ -392,9 +392,9 @@ krci project build my-app --dry-run -o yaml
 # JSON output (for AI agents / scripting)
 krci project build my-app -o json
 
-# Wait for the build and read the version it produced
+# Wait for the build and read the Git tag it produced
 run=$(krci project build my-app -o json | jq -r '.data.name')
-krci pipelinerun get "$run" --wait -o json | jq -r '.pipelineRuns[0].results.VCS_TAG'
+krci pipelinerun get "$run" --wait -o json | jq -r '.results[] | select(.name == "VCS_TAG") | .value'
 ```
 
 `krci pipelinerun get --wait` exits `0` only when the run succeeded; see
@@ -402,27 +402,36 @@ krci pipelinerun get "$run" --wait -o json | jq -r '.pipelineRuns[0].results.VCS
 
 ### JSON output
 
-`build` uses the same wrapped envelope as `pipelinerun start`
-([schema](json-schemas.md#krci-project-build-name)):
+`build` uses the wrapped envelope; `data` is the PipelineRun object of the
+build call of the KubeRocketCI API, with the field names of
+`pipelinerun list` ([schema](json-schemas.md#krci-project-build-name)):
 
 ```json
 {
   "schemaVersion": "1",
   "data": {
     "name": "build-my-app-main-zhqvj",
-    "status": "Pending",
+    "namespace": "krci",
     "project": "my-app",
-    "pr": "",
-    "author": "",
+    "branch": "main",
+    "changeNumber": null,
+    "changeUrl": null,
+    "author": null,
     "type": "build",
-    "started": "2026-09-14T06:14:04Z",
-    "duration": ""
+    "pipeline": "my-app-build-semver",
+    "status": "Pending",
+    "message": null,
+    "startTime": null,
+    "completionTime": null,
+    "commitSha": null,
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/krci/build-my-app-main-zhqvj"
   }
 }
 ```
 
 For `--dry-run`, `data` is the rendered PipelineRun manifest instead of the
-result row. An error prints the
+run. An error prints the
 [error envelope](json-schemas.md#error-envelope) instead.
 
 ### Dry run
@@ -466,7 +475,7 @@ rejected flag or param is reported on stderr only.
 | Git server missing (`git_server_not_found`)      | `project 'my-app' references a git server that does not exist`                                                                |
 | Template missing or broken (`trigger_template_not_found`, `build_template_misconfigured`) | `no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)`   |
 | Branch not ready (`codebase_branch_not_ready`)   | `branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app`                  |
-| Build running (`build_in_progress`)              | `a build is already running for branch 'feat/x' of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
+| Build running (`build_in_progress`)              | The Portal message, which names the run in progress: `A build of this Branch is in progress: the PipelineRun build-my-app-feat-x-q1w2e in the namespace krci. Start a new build after this PipelineRun ends.` A Portal that sends only the status phrase gives `a build is already running for branch 'feat/x' of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
 | Portal could not evaluate state (`list_truncated`) | `portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
 | Portal too old (route missing)                   | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build not found); upgrade the portal`              |
 | Not signed in / no RBAC                          | `authentication required: unauthorized: please run 'krci auth login'` / `permission denied`                                    |

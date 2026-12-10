@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "name": "review-my-app-main-s1a2b",
+      "namespace": "ns",
+      "project": "my-app",
+      "branch": "main",
+      "changeNumber": "42",
+      "changeUrl": "https://git.example.com/acme/my-app/-/merge_requests/42",
+      "author": "dev-user",
+      "type": "review",
+      "pipeline": "my-app-review",
+      "status": "Failed",
+      "message": "Tasks Completed: 3 (Failed: 1, Cancelled 0), Skipped: 2",
+      "startTime": "2026-01-02T09:40:00Z",
+      "completionTime": "2026-01-02T09:46:12Z",
+      "commitSha": "3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
+      "origin": "archived",
+      "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/review-my-app-main-s1a2b"
+    }
+  ],
+  "nextCursor": null,
+  "archive": "ready"
+}

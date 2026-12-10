@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "reason": "pipelinerun_not_found",
+    "message": "The namespace ns has no PipelineRun ghost. The list call gives the PipelineRun names."
+  }
+}

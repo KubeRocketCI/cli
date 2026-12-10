@@ -3,6 +3,7 @@ package pipelinerun
 import (
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/output"
@@ -10,8 +11,8 @@ import (
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
-// renderRow renders the shared pipeline-run row (NAME/STATUS/PROJECT/PR/
-// AUTHOR/TYPE/STARTED/DURATION) for `pipelinerun start` and `project build`:
+// renderRow renders the `pipelinerun start` row (NAME/STATUS/PROJECT/PR/
+// AUTHOR/TYPE/STARTED/DURATION):
 // -o json emits the schemaVersion envelope, -o table (default) colours
 // STATUS via StatusColor.
 func renderRow(ios *iostreams.IOStreams, format string, result *portal.StartResult) error {
@@ -46,9 +47,8 @@ func renderDryRun(out io.Writer, format string, manifest map[string]any) error {
 	return output.PrintYAML(out, manifest)
 }
 
-// PresentResult writes a start or build result: the dry-run manifest, the JSON
-// envelope, or the table row followed by a stderr note that the controller may
-// briefly 404 on the new run until its labels reconcile.
+// PresentResult writes a start result: the dry-run manifest, the JSON
+// envelope, or the table row followed by a stderr hint that follows the run.
 func PresentResult(ios *iostreams.IOStreams, format string, dryRun bool, result *portal.StartResult) error {
 	if dryRun {
 		return renderDryRun(ios.Out, format, result.DryRunManifest)
@@ -63,11 +63,37 @@ func PresentResult(ios *iostreams.IOStreams, format string, dryRun bool, result 
 	}
 
 	if result.Name != "" {
-		msg := fmt.Sprintf(
-			"note: the controller may briefly 404 on 'krci pipelinerun get %s' until labels reconcile",
-			output.SingleLine(result.Name))
+		msg := "follow the run: krci pipelinerun get " + output.SingleLine(result.Name) + " --wait"
 		_, _ = fmt.Fprintln(ios.ErrOut, output.DimStyle.Render(msg))
 	}
+
+	return nil
+}
+
+// PresentBuild: dryRun is the request; an answer of the other kind is an error.
+func PresentBuild(
+	ios *iostreams.IOStreams, format string, dryRun bool, now time.Time, result *portal.BuildResult,
+) error {
+	switch {
+	case dryRun && result.PipelineRun != nil:
+		return fmt.Errorf("portal created PipelineRun %s for a --dry-run request", result.PipelineRun.Name)
+	case dryRun:
+		return renderDryRun(ios.Out, format, result.DryRunManifest)
+	case result.PipelineRun == nil:
+		return fmt.Errorf("portal answered a build request with a dry-run manifest")
+	}
+
+	run := result.PipelineRun
+
+	err := render.Render(ios, format, run, func(w io.Writer, isTTY bool) error {
+		return output.PrintTable(w, isTTY, RunHeaders, [][]output.Cell{RunRow(run, now)})
+	})
+	if err != nil || render.ResolveFormat(format) == render.FormatJSON {
+		return err
+	}
+
+	msg := "follow the run: krci pipelinerun get " + output.SingleLine(run.Name) + " --wait"
+	_, _ = fmt.Fprintln(ios.ErrOut, output.DimStyle.Render(msg))
 
 	return nil
 }

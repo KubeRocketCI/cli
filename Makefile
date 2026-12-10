@@ -29,11 +29,37 @@ OAPICODEGEN_VERSION ?= v2.4.1
 # Cross-platform builds
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
 
-.PHONY: build test lint lint-fix clean generate
+# PORTAL_API_VERSION: the krci-portal commit SHA or release tag of the contract document.
+# SPEC is a byte copy of that document.
+PORTAL_API_VERSION ?= 7feda13ebed7ceb8cbab6af93a2289167728e234
+PORTAL_SPEC_URL := https://raw.githubusercontent.com/KubeRocketCI/krci-portal/$(PORTAL_API_VERSION)/packages/trpc/api/openapi.json
+SPEC := internal/portal/openapi/spec.json
+GENERATED_CLIENT_DIR := internal/portal/restapi
 
-generate: $(BIN_DIR)/oapi-codegen ## Generate portal API client from OpenAPI spec
-	# Spec source: https://github.com/KubeRocketCI/krci-portal/blob/main/packages/trpc/api/openapi.json
-	$(BIN_DIR)/oapi-codegen --config=internal/portal/openapi/config.yaml internal/portal/openapi/spec.json
+.PHONY: build test lint lint-fix clean generate verify-spec
+
+generate: $(BIN_DIR)/oapi-codegen ## Copy the Portal contract document at PORTAL_API_VERSION and generate the client
+	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && \
+		curl -fsSL --retry 3 --retry-all-errors -o "$$tmp" $(PORTAL_SPEC_URL) && \
+		jq -e .openapi "$$tmp" > /dev/null && \
+		cp "$$tmp" $(SPEC)
+	$(BIN_DIR)/oapi-codegen --config=internal/portal/openapi/config.yaml $(SPEC)
+
+verify-spec: $(BIN_DIR)/oapi-codegen ## Fail if the spec copy or the generated client differs from PORTAL_API_VERSION
+	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && \
+		curl -fsSL --retry 3 --retry-all-errors -o "$$tmp" $(PORTAL_SPEC_URL) && \
+		if ! cmp -s "$$tmp" $(SPEC); then \
+			echo "$(SPEC) is not a byte copy of the Portal document at $(PORTAL_API_VERSION). Run 'make generate'."; \
+			exit 1; \
+		fi
+	$(BIN_DIR)/oapi-codegen --config=internal/portal/openapi/config.yaml $(SPEC)
+	@changes="$$(git diff --name-only -- $(GENERATED_CLIENT_DIR); \
+		git ls-files --others --exclude-standard -- $(GENERATED_CLIENT_DIR))"; \
+		if [ -n "$$changes" ]; then \
+			echo "$(GENERATED_CLIENT_DIR) is not the generator output of $(SPEC). Run 'make generate' and commit the result."; \
+			echo "$$changes"; \
+			exit 1; \
+		fi
 
 build: ## Build the CLI binary
 	@mkdir -p $(DIST_DIR)

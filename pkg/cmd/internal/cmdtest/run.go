@@ -37,6 +37,34 @@ func RunCmd[T any](
 	return captured, cmd.Execute()
 }
 
+// RunInTree is RunCmd with the command under a root that cmdutil.FinalizeTree
+// finalized, so the argument rules of the tree apply.
+func RunInTree[T any](
+	t *testing.T,
+	newCmd func(*cmdutil.Factory, func(*T) error) *cobra.Command,
+	argv []string,
+) (*T, error) {
+	t.Helper()
+
+	var captured *T
+
+	cmd := newCmd(NewFactory(), func(o *T) error {
+		captured = o
+
+		return nil
+	})
+
+	root := &cobra.Command{Use: "krci"}
+	root.AddCommand(cmd)
+	cmdutil.FinalizeTree(root)
+
+	root.SetArgs(append([]string{cmd.Name()}, argv...))
+	root.SetOut(&bytes.Buffer{})
+	root.SetErr(&bytes.Buffer{})
+
+	return captured, root.Execute()
+}
+
 // Execute runs the command built by newCmd with its own run function, the
 // factory f and argv, and returns the error the command exits with.
 func Execute[T any](

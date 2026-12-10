@@ -21,26 +21,30 @@ own from your natural-language question.
 # 1. Discover failed runs for the author — no run names needed up front
 krci run list --author "jane" --status failed -o json
 
-# 2. For each name in .pipelineRuns[].name, fan out a diagnosis:
-#    task tree + failed step + relevant log lines
-krci run get <name> --reason -o json
+# 2. For each name in .items[].name, read the run:
+#    tasks, steps, failed step and the last lines of its log
+krci run get <name> -o json
+
+# 3. Search a task log for a cause outside the excerpt
+krci run logs <name> --task <task> --contains error
 ```
 
 ### *"What's the reason the pipeline is failing on PR 44?"*
 
 ```bash
-# --reason on list targets the most recent matching run automatically,
-# so the agent never has to know the run name
-krci run list --project my-app --pr 44 --reason -o json
+# The first Review run of the change is for its current revision;
+# get shows its failure cause
+run=$(krci run list --project my-app --pr 44 --type review --limit 1 -o json | jq -r '.items[0].name')
+krci run get "$run" -o json | jq '.failureCause'
 ```
 
 ### *"Build main and tell me the version it produced"*
 
 ```bash
 # --wait blocks until the run ends and exits 1 unless it succeeded;
-# the build's VCS_TAG result is the version
+# the build's VCS_TAG result is the Git tag
 run=$(krci project build my-app -o json | jq -r '.data.name')
-krci run get "$run" --wait -o json | jq -r '.pipelineRuns[0].results.VCS_TAG'
+krci run get "$run" --wait -o json | jq -r '.results[] | select(.name == "VCS_TAG") | .value'
 ```
 
 ### *"Check quality gates for each of my projects"*
@@ -85,7 +89,7 @@ stable enough to treat `krci` as a first-class agent tool.
 | Projects       | List and inspect projects, list their built image versions, build a branch      | [`docs/project.md`](docs/project.md)      |
 | Deployments    | Inspect deployments, their apps, environments, and promotion gates               | [`docs/deployment.md`](docs/deployment.md)|
 | Environments   | Inspect envs — deployed apps, infrastructure, gates, health, pods, and events    | [`docs/env.md`](docs/env.md)              |
-| Pipeline runs  | List, filter, stream logs, and diagnose failures across Tekton runs              | [`docs/pipelinerun.md`](docs/pipelinerun.md) |
+| Pipeline runs  | Find, follow, and diagnose Tekton runs; read task and step logs                  | [`docs/pipelinerun.md`](docs/pipelinerun.md) |
 | SonarQube      | Projects, quality gates, measures, and issues via the Portal's Sonar binding     | [`docs/sonar.md`](docs/sonar.md)          |
 | SCA            | Dependency-Track projects, dependencies, and vulnerability findings              | [`docs/sca.md`](docs/sca.md)              |
 
@@ -131,6 +135,11 @@ if (($path -split ";") -notcontains $dir) { [Environment]::SetEnvironmentVariabl
 
 Check the installation with `krci version` (on Windows, in a new terminal).
 
+`krci pipelinerun list`, `get`, `logs` and `krci project build` need
+KubeRocketCI 3.17 or later (krci-portal 0.11.0 or later, API contract 1.1.0).
+Against an older Portal they fail with
+`portal has no endpoint for this command (...); upgrade the portal`.
+
 ## 30-second tour
 
 ```bash
@@ -142,8 +151,9 @@ krci project list
 krci deployment list
 krci pipelinerun list --project keycloak-operator
 
-# Diagnose a failing run
-krci run list --project keycloak-operator --pr 336 --reason
+# Find the Review run of a change, then read its failure cause
+krci run list --project keycloak-operator --pr 336 --type review
+krci run get <name>
 
 # Check a SonarQube gate
 krci sonar gate keycloak-operator
@@ -160,7 +170,7 @@ krci [--portal-url <url>]
   project     list | get <name> | deployments <name> | versions <name> | build <name>
   deployment  list | get <name>
   env         list | get | pods | events <deployment> <env>
-  pipelinerun list | get <name> | start <pipeline>   (also filters, --logs, --reason, --wait)
+  pipelinerun list | get <name> | logs <name> | start <pipeline>   (also filters, --wait)
   sonar       list | get | gate | issues <project>
   sca         list | get | components | findings <project>
   version

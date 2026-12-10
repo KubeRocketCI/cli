@@ -62,7 +62,7 @@ commands need no flags or env vars:
 ```bash
 ./dist/krci project list
 ./dist/krci deployment list
-./dist/krci pipelinerun list --project keycloak-operator --reason
+./dist/krci pipelinerun list --project keycloak-operator
 ```
 
 ## Architecture notes

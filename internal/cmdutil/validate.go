@@ -9,14 +9,24 @@ import (
 	"github.com/spf13/pflag"
 )
 
+const freeTextAnnotation = "krci_free_text"
+
+// MarkFreeText exempts the named flag of fs from validateStringFlags: its
+// value can start with "-", such as a log text to find. The flag must exist.
+func MarkFreeText(fs *pflag.FlagSet, name string) {
+	if err := fs.SetAnnotation(name, freeTextAnnotation, []string{"true"}); err != nil {
+		panic(err)
+	}
+}
+
 // validateStringFlags rejects a set string, stringSlice or stringArray flag
 // with a value starting with "-": pflag reads "--status --pr 53" as
-// status="--pr".
+// status="--pr". A flag marked with MarkFreeText is exempt.
 func validateStringFlags(cmd *cobra.Command) error {
 	var errFlag string
 
 	cmd.Flags().VisitAll(func(f *pflag.Flag) {
-		if errFlag != "" || !f.Changed {
+		if errFlag != "" || !f.Changed || len(f.Annotations[freeTextAnnotation]) > 0 {
 			return
 		}
 

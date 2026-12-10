@@ -48,6 +48,10 @@ func TestValidateStringFlags(t *testing.T) {
 			wantErr: "flag needs an argument: --param",
 		},
 		{
+			name: "free-text flag keeps a value that starts with a dash",
+			args: []string{"--contains", "--force", "--project", "my-app"},
+		},
+		{
 			name: "non-string flags ignored",
 			args: []string{"--count", "5", "--verbose"},
 		},
@@ -61,13 +65,15 @@ func TestValidateStringFlags(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cmd := &cobra.Command{Use: "test", RunE: func(*cobra.Command, []string) error { return nil }}
 
-			var status, project string
+			var status, project, contains string
 			var severity, params []string
 			var count int
 			var verbose bool
 
 			cmd.Flags().StringVar(&status, "status", "", "filter by status")
 			cmd.Flags().StringVar(&project, "project", "", "filter by project")
+			cmd.Flags().StringVar(&contains, "contains", "", "text to find")
+			MarkFreeText(cmd.Flags(), "contains")
 			cmd.Flags().StringSliceVar(&severity, "severity", nil, "filter by severity")
 			cmd.Flags().StringArrayVar(&params, "param", nil, "parameter as key=value")
 			cmd.Flags().IntVar(&count, "count", 0, "number of items")

@@ -8,25 +8,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/ptr"
 )
 
-var codebaseConfig = restapi.K8sListJSONBody{
-	ResourceConfig: struct {
-		ApiVersion    string             `json:"apiVersion"`
-		ClusterScoped *bool              `json:"clusterScoped,omitempty"`
-		Group         string             `json:"group"`
-		Kind          string             `json:"kind"`
-		Labels        *map[string]string `json:"labels,omitempty"`
-		PluralName    string             `json:"pluralName"`
-		SingularName  string             `json:"singularName"`
-		Version       string             `json:"version"`
-	}{
-		ApiVersion:   "v2.edp.epam.com/v1",
-		Kind:         "Codebase",
-		Group:        "v2.edp.epam.com",
-		Version:      "v1",
-		SingularName: "codebase",
-		PluralName:   "codebases",
-	},
-}
+var codebaseConfig = newK8sResourceConfig("v2.edp.epam.com", "v1", "Codebase", "codebase", "codebases")
 
 // ProjectService provides access to Codebase resources via the portal REST API.
 type ProjectService struct {

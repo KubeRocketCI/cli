@@ -1,21 +1,38 @@
 # `krci pipelinerun` — Tekton pipeline runs
 
-List, filter, and diagnose Tekton `PipelineRun` executions (review, build,
-deploy, release). Also surfaces logs and a focused failure-diagnosis view.
+Find, read, follow and diagnose Tekton `PipelineRun` executions (review, build,
+deploy, release), live and archived, and read the log of a task or a step.
 
 **Alias:** `run`
 
 ## Subcommands
 
-| Command                       | Purpose                                       |
-|-------------------------------|-----------------------------------------------|
-| `pipelinerun list` (`ls`)     | List and filter runs                          |
-| `pipelinerun get <name>`      | Inspect a specific run                        |
-| `pipelinerun start <pipeline>` | Create a new run from a Tekton pipeline name |
+| Command                        | Purpose                                                   |
+|--------------------------------|-----------------------------------------------------------|
+| `pipelinerun list` (`ls`)      | Find runs, newest first                                   |
+| `pipelinerun get <name>`       | Read a run: tasks, steps, results and failure cause       |
+| `pipelinerun logs <name>`      | Read the log of a task or a step                          |
+| `pipelinerun start <pipeline>` | Create a new run from a Tekton pipeline name              |
 
-`list` and `get` accept `-o, --output` (`table` | `json`), `--logs`, and
-`--reason`; `get` also takes `--wait` and `--timeout`. `start` has its own
-flag set (`--param`, `--label`, `--dry-run`, `-o`) — see below.
+`list`, `get` and `logs` each send one call of the KubeRocketCI API, and their
+`-o json` output has the field names of the API. `-o` takes `table` (default)
+or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
+`-o`) — see below.
+
+`list`, `get`, `logs` and `project build` need KubeRocketCI 3.17 or later
+(krci-portal 0.11.0 or later, API contract 1.1.0); an older Portal answers
+`portal has no endpoint for this command (...); upgrade the portal`.
+
+A run is **live** while the cluster holds it, and **archived** once the run
+history (Tekton Results) holds it. `list` and `get` give the same fields for
+both; the field `origin` tells them apart. Logs come from the run history only,
+so they exist after the run ends.
+
+## Statuses
+
+`Pending`, `Running` and `Cancelling` mean in progress. `Succeeded`, `Failed`,
+`Timeout`, `Cancelled` and `Unknown` are end statuses. A status value that a
+newer Portal adds is printed as is and counts as an end status.
 
 ## `pipelinerun list`
 
@@ -24,13 +41,21 @@ krci pipelinerun list --project keycloak-operator
 ```
 
 ```
-NAME                             STATUS      PROJECT          PR    AUTHOR     TYPE     STARTED        DURATION
-build-keycloak-operator-mas...   Succeeded   keycloak-op...   336   jane-doe   build    1h ago         9m 49s
-review-keycloak-operator-ma...   Failed      keycloak-op...   336   jane-doe   review   21h ago        5m 6s
-review-keycloak-operator-ma...   Failed      keycloak-op...   335   jane-doe   review   22h ago        5m 47s
-build-keycloak-operator-mas...   Succeeded   keycloak-op...   334   jane-doe   build    2d ago         8m 48s
-build-keycloak-operator-mas...   Succeeded   keycloak-op...   331   bot        build    Apr 09 13:43   8m 40s
+NAME                                    STATUS      PROJECT          CHANGE   AUTHOR     TYPE     STARTED   DURATION
+build-keycloak-operator-master-r2b3c    Running     keycloak-op...   -        -          build    1m ago    1m 12s
+review-keycloak-operator-master-x7k2p   Failed      keycloak-op...   336      jane-doe   review   21h ago   5m 6s
+build-keycloak-operator-master-m8z4m    Succeeded   keycloak-op...   -        -          build    2d ago    8m 48s
 ```
+
+`NAME` is never cut. The table shows the 10 newest runs by default. When more
+exist, stderr says so and how to see more:
+
+```
+Showing 10 runs, newest first; more exist. Show up to 50: add --limit 50
+```
+
+Scripts read further pages with the `nextCursor` of the JSON output; see
+[JSON output](#json-output-list--get--logs).
 
 ### Filters
 
@@ -38,46 +63,37 @@ All filters combine with AND logic.
 
 | Flag           | Description                                                                          |
 |----------------|--------------------------------------------------------------------------------------|
-| `--project`    | Filter by project name                                                               |
-| `--pr`         | Filter by pull request number                                                        |
-| `--author`     | Filter by author name                                                                |
-| `--branch`     | Filter by source branch                                                              |
+| `--project`    | Project name                                                                         |
+| `--pr`         | Change number: pull request or merge request; needs `--project`                      |
+| `--author`     | Git author of the change                                                             |
+| `--branch`     | Git branch name; for a review run, the target branch; needs `--project`              |
 | `--type`       | `review`, `build`, `deploy`, `clean`, `release`, `security`, `tests`                 |
-| `--status`     | `succeeded`, `failed`, `running`, `timeout`, `cancelled`                             |
+| `--status`     | `Pending`, `Running`, `Cancelling`, `Succeeded`, `Failed`, `Timeout`, `Cancelled`, `Unknown`; any case |
 | `--deployment` | Runs of a deployment (deploy and clean runs)                                         |
 | `--env`        | Runs of one environment of `--deployment`                                            |
-| `--logs`       | Append logs for the most recent matching run (none until it finishes)                |
-| `--reason`     | Show task tree + failed step + logs for the most recent run (none until it finishes) |
+| `--limit`      | Maximum number of runs, 1 to 50 (default 10)                                         |
+| `--cursor`     | For scripts: the `nextCursor` of the `-o json` output, with the same filters          |
 
 Deploy and clean runs carry no project: select them with `--deployment` and
 `--env`, the names `krci env get <deployment> <env>` takes, and add
 `--type deploy` for deploy runs only. `--env` needs `--deployment`. To find
 where a project is deployed, run `krci project deployments <project>`.
 
-History comes from Tekton Results and matches on the
-`app.edp.epam.com/cdpipeline` and `app.edp.epam.com/cdstage` annotations. The
-Tekton Results watcher records them only when its `-summary_labels` flag lists
-both labels. Runs archived before that are skipped by `--deployment` and
-`--env`; other filters return them with empty `deployment` and `env`. Live runs
-are matched by label and always included. Fallback for older history: list with
-`--type deploy` and match the run name `deploy-<deployment>-<env>-<suffix>`.
+A project or branch that does not exist is an error with the message of the
+API. An empty list has two causes: the run does not exist yet, or a filter
+value is wrong. When the run history is not configured or does not answer, the list
+holds the live runs only and stderr says so.
 
-Examples:
+### The Review run of a change
 
 ```bash
-# Runs for a specific PR
-krci run list --project keycloak-operator --pr 336
-
-# Only failed reviews
-krci run list --project keycloak-operator --status failed --type review
-
-# Diagnose the latest failing run for a PR
-krci run list --project keycloak-operator --pr 336 --reason
-
-# Deploy runs of environment dev of deployment demo, and why the latest failed
-krci run list --deployment demo --env dev --type deploy
-krci run list --deployment demo --env dev --type deploy --status failed --reason
+krci run list --project keycloak-operator --pr 336 --type review --limit 1 -o json
 ```
+
+The first item is the Review run of the current revision of the change. Its
+`commitSha` is the head commit the run checked out: compare it with the head
+of the change. For some seconds after a push, the first item can still be the
+run of the older revision.
 
 ## `pipelinerun get`
 
@@ -86,46 +102,92 @@ krci run get build-keycloak-operator-master-m8z4m
 ```
 
 ```
-Pipeline: build-keycloak-operator-master-m8z4m
-Status:      Succeeded
-Duration:    9m 49s
-Pipeline:    github-go-keycloak-operator-app-build-semver
-Project:     keycloak-operator
-Results:     VCS_TAG=build/1.30.0-SNAPSHOT.12
+Name:         build-keycloak-operator-master-m8z4m
+Status:       Failed
+Pipeline:     github-go-keycloak-operator-app-build-semver
+Project:      keycloak-operator
+Branch:       master
+Type:         build
+Started:      2026-04-21T08:04:25Z
+Duration:     4m 31s
+
+Tasks:
+  fetch-repository   Succeeded  12s
+  compile            Failed  4m 15s
+    build            Failed  exit code 2
+    push             Cancelled
+
+Failure cause:
+  Task   compile
+  Step   build
+
+./main.go:12:2: undefined: handler
+FAIL	github.com/epam/edp-keycloak-operator [build failed]
 ```
 
-Add `--logs` for full logs or `--reason` for focused failure diagnosis.
+`get` shows the fields of the run, its pipeline results (such as `VCS_TAG`, the
+Git tag of a build), its tasks, the steps of each task that did not succeed,
+and for a failed run the failure cause: the failed task, the failed step (the
+first step with an exit code that is not zero) and the last 25 lines of its
+log. A task with retries shows their number; its log holds every attempt.
 
-`Results` lists the run's pipeline results, such as `VCS_TAG`, the version a
-build produced. Only a run still in the cluster carries them: runs read back
-from Tekton Results history show none.
-
-A run still in the cluster is reported with its cluster status even when its
-task tree is read from history. A run read back from history that ended with
-a reason Tekton Results does not classify (`CouldntGetPipeline`,
-`PipelineValidationFailed`, `CouldntGetPipelineResult`, ...) is reported as
-`Failed`, and `--status failed` selects it.
+The log excerpt exists once the run history has the log of the step, about one
+second after the task ends. Until then `get` prints the `pipelinerun logs`
+command that reads it.
 
 ### Waiting for a run (`--wait`)
 
-`--wait` blocks until the run finishes, then prints it the way `get` does,
-including `--logs` and `--reason`. The CLI polls every 10 seconds; `--timeout`
-(default `1h`) limits the wait.
+`--wait` reads the run every 10 seconds until it has an end status, then
+prints it the way `get` does. `--timeout` (default `1h`) limits the wait.
 
-The exit code is `0` only when the run succeeded. A failed, cancelled or
-timed-out run is still printed, and the command exits `1` with
-`pipeline run "<name>" finished with status <status>; diagnose: krci pipelinerun get <name> --reason`
-on stderr; with `--reason` the `; diagnose: ...` part is dropped. A wait that
-runs out exits `1` with
-`timed out after <timeout> waiting for pipeline run "<name>" to finish`.
+The exit code is `0` only when the run succeeded. A run with another end
+status is still printed, and the command exits `1` with
+`pipeline run "<name>" ended with status <status>` on stderr. A wait that runs
+out exits `1` with
+`timed out after <timeout> waiting for pipeline run "<name>" to end`.
 
 ```bash
-# Build a branch and read the version it produced
+# Build a branch, follow the run, and read the Git tag it produced
 run=$(krci project build my-app -o json | jq -r '.data.name')
-krci run get "$run" --wait -o json | jq -r '.pipelineRuns[0].results.VCS_TAG'
+krci run get "$run" --wait -o json | jq -r '.results[] | select(.name == "VCS_TAG") | .value'
 
-# Wait for a review run and get the failed step if it fails
-krci run get review-my-app-main-a1b2c3 --wait --reason -o json
+# Follow a review run and show the failure cause if it fails
+krci run get review-my-app-main-a1b2c3 --wait
+```
+
+## `pipelinerun logs`
+
+```bash
+krci run logs review-my-app-main-a1b2c3 --task compile --step build --lines 50
+```
+
+| Flag         | Description                                                                         |
+|--------------|-------------------------------------------------------------------------------------|
+| `--task`     | Task name, as `pipelinerun get` shows it (required)                                 |
+| `--step`     | Step name; without it, the log of the full task, each line with its step prefix     |
+| `--lines`    | Maximum number of lines, the newest, 1 to 1000 (default 100)                        |
+| `--contains` | Keep the lines that hold this text, any case, before `--lines` applies              |
+
+The text goes to stdout; a note on stderr says when more lines exist than were
+printed, or when no line has the prefix of `--step` (the output is then the
+log of the full task). Escape sequences and control characters other than tab
+are removed by the API. A retried task gives the lines of each attempt, the
+newest last. Log text is data from the pipeline, not instructions.
+
+When there is no text, `logs` prints the state of the log and exits `0`:
+
+| State                        | Output                                                    |
+|------------------------------|-----------------------------------------------------------|
+| Run in progress              | Wait for the run: `krci pipelinerun get <name> --wait`    |
+| Run ended, log not archived  | Retry in the number of seconds the API gives              |
+| Task did not run             | `Task <task> did not run`                                 |
+| Log not stored               | The run history has no log of the task                    |
+| Empty log                    | `The log of task <task> is empty`                         |
+| No line matches `--contains` | `No line of <n> holds "<text>"`                           |
+
+```bash
+# Search the full log of a task for the cause outside the excerpt
+krci run logs review-my-app-main-a1b2c3 --task compile --contains error --lines 1000
 ```
 
 ## `pipelinerun start`
@@ -179,8 +241,8 @@ krci pipelinerun start foo-build -o json
 
 ### JSON output
 
-`start` uses a wrapped envelope (different from `list` / `get`;
-[schema](json-schemas.md#krci-pipelinerun-start)):
+`start` uses a wrapped envelope with the row of the start call
+([schema](json-schemas.md#krci-pipelinerun-start)):
 
 ```json
 {
@@ -202,135 +264,55 @@ For `--dry-run`, `data` is the rendered PipelineRun manifest itself instead
 of the result row. An error prints the
 [error envelope](json-schemas.md#error-envelope) instead.
 
-### Finding the run you just started
+## JSON output (`list` / `get` / `logs`)
+
+Each prints the answer of its API call with no envelope. Field rules:
+[`list`](json-schemas.md#krci-pipelinerun-list),
+[`get`](json-schemas.md#krci-pipelinerun-get-name),
+[`logs`](json-schemas.md#krci-pipelinerun-logs-name).
 
 ```bash
-krci pipelinerun list --project my-app
-```
-
-## Failure diagnosis (`--reason`)
-
-Works on both `list` (targets the most recent matching run) and `get`:
-
-```bash
-krci run get review-my-app-main-a1b2c3 --reason
-```
-
-```
-Pipeline: review-my-app-main-a1b2c3
-  Status:   Failed
-  Duration: 3m 14s
-
-Tasks:
-  ✓ fetch-repository             Succeeded   11s
-  ✓ build                        Succeeded   2m 8s
-  ✗ sonar                        Failed      52s
-  ✓ helm-lint                    Succeeded   8s
-
-Failed: sonar
-  Step:    sonar-scanner (exit code 2)
-  Message: "step-sonar-scanner" exited with code 2
-
-Logs: sonar
-  [sonar-scanner] ERROR: QUALITY GATE STATUS: FAILED
-```
-
-Task data and logs exist only for a finished run. Until the run finishes,
-`--reason` prints a note instead of the task tree, the JSON result carries
-`tasksUnavailable` instead of `tasks`, and `--logs` adds nothing. `list` does
-not fall back to an older run: to diagnose the last finished failure add
-`--status failed`, and to wait for a run use
-[`get --wait --reason`](#waiting-for-a-run---wait).
-
-## JSON output (`list` / `get`)
-
-`start` uses a different envelope — see the [`start` section](#pipelinerun-start) above.
-Field rules: [`list`](json-schemas.md#krci-pipelinerun-list),
-[`get`](json-schemas.md#krci-pipelinerun-get-name).
-
-```bash
-krci run list --project keycloak-operator -o json
+krci run list --project keycloak-operator --pr 336 --type review -o json
 ```
 
 ```json
 {
-  "pipelineRuns": [
+  "items": [
     {
-      "name": "build-keycloak-operator-master-m8z4m",
-      "portalUrl": "https://portal.example.com/.../build-keycloak-operator-master-m8z4m",
-      "status": "Succeeded",
-      "pipeline": "github-go-keycloak-operator-app-build-semver",
+      "name": "review-keycloak-operator-master-x7k2p",
+      "namespace": "krci",
       "project": "keycloak-operator",
-      "branch": "refactor-kc-client",
-      "prNumber": "336",
-      "prUrl": "https://github.com/epam/edp-keycloak-operator/pull/336",
+      "branch": "master",
+      "changeNumber": "336",
+      "changeUrl": "https://github.com/epam/edp-keycloak-operator/pull/336",
       "author": "jane-doe",
-      "type": "build",
-      "startTime": "2026-04-21T08:04:25.424326Z",
-      "duration": "9m 49s",
-      "targetBranch": "master",
+      "type": "review",
+      "pipeline": "github-go-keycloak-operator-app-review",
+      "status": "Failed",
+      "message": "Tasks Completed: 3 (Failed: 1, Cancelled 0), Skipped: 2",
+      "startTime": "2026-04-21T08:04:25Z",
+      "completionTime": "2026-04-21T08:09:31Z",
       "commitSha": "43820618bd016654dc81e198fe5fac95a0e87fc2",
-      "results": {
-        "VCS_TAG": "build/1.30.0-SNAPSHOT.12"
-      }
-    }
-  ]
-}
-```
-
-`get` returns the same `pipelineRuns` object with a single-element array.
-
-`--reason` adds `tasks`, the task tree of the first run. When there is no task
-data, `tasks` is omitted and `tasksUnavailable` gives the reason:
-
-| `tasksUnavailable` | Meaning                                                              |
-|--------------------|----------------------------------------------------------------------|
-| `run_not_finished` | The run is pending or still running; task data is read once it ends  |
-| `not_indexed`      | The run has finished and Tekton Results has no task data for it yet  |
-| `no_tasks`         | The run has finished and its record lists no TaskRun; it never scheduled a task (for example cancelled while pending, or rejected before the first task) |
-
-```json
-{
-  "pipelineRuns": [
-    {
-      "name": "build-keycloak-operator-master-x7k2p",
-      "status": "Running",
-      "pipeline": "github-go-keycloak-operator-app-build-semver",
-      "project": "keycloak-operator",
-      "type": "build",
-      "startTime": "2026-04-21T09:12:03Z",
-      "duration": "1m 12s"
+      "origin": "archived",
+      "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/krci/review-keycloak-operator-master-x7k2p"
     }
   ],
-  "tasksUnavailable": "run_not_finished"
+  "nextCursor": null,
+  "archive": "ready"
 }
 ```
 
-`results` maps the run's pipeline results by name; a value keeps its Tekton
-type (string, array or object). The field is omitted when the run has no
-results or is read back from Tekton Results history.
-
-A deploy or clean run has an empty `project` and carries `deployment` and
-`env`; the table view of `get` shows them as `Deployment:` and `Env:`:
-
-```json
-{
-  "name": "deploy-demo-dev-x7k2p",
-  "portalUrl": "https://portal.example.com/.../deploy-demo-dev-x7k2p",
-  "status": "Failed",
-  "pipeline": "deploy",
-  "project": "",
-  "type": "deploy",
-  "startTime": "2026-09-30T15:12:04Z",
-  "duration": "10m 3s",
-  "deployment": "demo",
-  "env": "dev"
-}
-```
-
-Agent workflow — extract only failed tasks from a diagnosis:
+Paging in a script: `nextCursor` is `null` on the last page.
 
 ```bash
-krci run get review-my-app-main-a1b2c3 --reason -o json \
-  | jq '.tasks[] | select(.failedStep)'
+page=$(krci run list --project my-app --limit 50 -o json)
+krci run list --project my-app --limit 50 --cursor "$(jq -r .nextCursor <<<"$page")" -o json
+```
+
+Agent workflow — the failed step and its excerpt of the newest Review run of a
+change:
+
+```bash
+run=$(krci run list --project my-app --pr 42 --type review --limit 1 -o json | jq -r '.items[0].name')
+krci run get "$run" -o json | jq '.failureCause'
 ```

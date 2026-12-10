@@ -29,5 +29,8 @@ jobs:
       - name: Install development tools
         run: make tools
 
+      - name: Verify the Portal contract copy and the generated client
+        run: make verify-spec
+
       - name: Run CI pipeline
         run: make ci

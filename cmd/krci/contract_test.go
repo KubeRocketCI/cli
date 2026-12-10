@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"unicode"
@@ -44,6 +45,7 @@ const (
 
 	cmdPipelineRunList  = "pipelinerun list"
 	cmdPipelineRunGet   = "pipelinerun get"
+	cmdPipelineRunLogs  = "pipelinerun logs"
 	cmdPipelineRunStart = "pipelinerun start"
 	cmdProjectBuild     = "project build"
 	cmdEnvGet           = "env get"
@@ -77,7 +79,6 @@ const (
 
 	runSucceeded = "review-my-app-main-s1a2b"
 	runFailed    = "build-my-app-main-f9x8y"
-	failedResult = "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
 
 	startPipeline = "my-app-release"
 	buildProject  = "my-app"
@@ -96,15 +97,13 @@ const (
 
 	emptyDeployment = "api-pipeline"
 
-	pathResources  = "/rest/v1/resources/"
-	pathList       = pathResources + "list"
-	pathGet        = pathResources + "get"
-	pathResults    = "/rest/v1/pipeline-runs"
-	pathStart      = "/rest/v1/pipelineruns/start"
-	pathBuild      = "/rest/v1/pipelineruns/build"
-	pathConfig     = "/rest/v1/config"
-	pathTaskRuns   = pathResults + "/" + failedResult + "/task-runs"
-	pathTaskRunLog = "/rest/v1/task-runs/" + failedResult + "/logs"
+	pathResources = "/rest/v1/resources/"
+	pathList      = pathResources + "list"
+	pathGet       = pathResources + "get"
+	pathRuns      = "/rest/v1/pipelineruns"
+	pathStart     = pathRuns + "/start"
+	pathBuild     = pathRuns + "/build"
+	pathConfig    = "/rest/v1/config"
 
 	pathSonarList     = "/rest/v1/sonar/list"
 	pathSonarGet      = "/rest/v1/sonar/get"
@@ -157,25 +156,36 @@ func (r contractRow) goldenPath(stream string) string {
 }
 
 var contractRows = []contractRow{
-	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs", name: "merged"},
-	{cmd: cmdPipelineRunList, args: []string{"--status", "running"}, format: formatJSON, fixture: "runs",
-		name: "status-running"},
-	{cmd: cmdPipelineRunList, args: []string{"--status", "failed"}, format: formatJSON, fixture: "runs-failed",
-		name: "status-failed"},
-	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-live-401", wantExit: 1, name: "live-unauthorized"},
-	{cmd: cmdPipelineRunList, format: formatUnknown, fixture: "runs", wantExit: 1, name: nameUnknownFormat},
-	{cmd: cmdPipelineRunList, args: []string{"--reason"}, format: formatJSON, fixture: "failed-run-list",
-		name: "reason-failed"},
+	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs", name: "page"},
+	{cmd: cmdPipelineRunList, args: []string{"--project", projectName, "--pr", "42", "--type", "review", "--status", "failed"},
+		format: formatJSON, fixture: "runs-review", name: "review-of-change"},
+	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-live-only", name: "live-only-new-values"},
+	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-401", wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdPipelineRunList, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
 
-	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, fixture: "runs", name: "succeeded"},
-	{cmd: cmdPipelineRunGet, args: []string{runFailed, "--wait"}, format: formatJSON, fixture: "failed-run",
+	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, fixture: "run-succeeded", name: "succeeded"},
+	{cmd: cmdPipelineRunGet, args: []string{runFailed}, format: formatJSON, fixture: "run-failed", name: "failure-cause"},
+	{cmd: cmdPipelineRunGet, args: []string{runFailed, "--wait"}, format: formatJSON, fixture: "run-failed",
 		wantExit: 1, name: "wait-failed"},
-	{cmd: cmdPipelineRunGet, args: []string{runFailed, "--reason"}, format: formatJSON, fixture: "failed-run",
-		name: "reason-failed"},
-	{cmd: cmdPipelineRunGet, args: []string{"ghost"}, format: formatJSON, fixture: "no-runs", wantExit: 1,
+	{cmd: cmdPipelineRunGet, args: []string{"ghost"}, format: formatJSON, fixture: "run-404", wantExit: 1,
 		name: nameNotFound},
-	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, fixture: "runs",
+	{cmd: cmdPipelineRunGet, args: []string{runFailed}, format: formatJSON, fixture: "run-403", wantExit: 1,
+		name: "permission-denied"},
+	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, fixture: "run-succeeded",
 		env: map[string]string{"KRCI_TOKEN": ""}, wantExit: 1, name: "no-token"},
+
+	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile", "--step", "build", "--lines", "50",
+		"--contains", "build"}, format: formatJSON, fixture: "logs", name: "available"},
+	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile"}, format: formatJSON,
+		fixture: "logs-not-ready", name: "not-archived-yet"},
+	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile", "--contains", "panic"}, format: formatJSON,
+		fixture: "logs-no-match", name: "no-match"},
+	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "lint"}, format: formatJSON, fixture: "logs-404",
+		wantExit: 1, name: "task-not-found"},
+	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile"}, format: formatJSON, fixture: "logs-401",
+		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile"}, format: formatUnknown, fixture: "none",
+		wantExit: 1, name: nameUnknownFormat},
 
 	{cmd: cmdPipelineRunStart, args: []string{startPipeline, "--param", "git-revision=main"}, format: formatJSON,
 		fixture: "start", name: "created"},
@@ -406,36 +416,41 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 
-	// Sonar and sca endpoints name no namespace.
+	// Sonar and sca endpoints name no namespace; a pipelineruns route names it
+	// in params.
 	getQuery := func(path string, params url.Values, body string) route {
-		rt := at(http.MethodGet, path, body).in("")
+		rt := at(http.MethodGet, path, body).in(params.Get("namespace"))
 		rt.params = params
 
 		return rt
 	}
 
-	liveRuns := list("PipelineRun", "runs-live")
-	noResults := at(http.MethodGet, pathResults, "runs-results-empty")
+	runs := getQuery(pathRuns, url.Values{"namespace": {baseNamespace}}, "runs-page")
+	reviewRuns := getQuery(pathRuns, url.Values{
+		"namespace": {baseNamespace}, "project": {projectName}, "changeNumber": {"42"}, "type": {"review"},
+		"status": {"Failed"},
+	}, "runs-review")
+	liveOnly := runs
+	liveOnly.body = file("runs-live-only")
+	inNamespace := url.Values{"namespace": {baseNamespace}}
+	runRead := func(name, body string) route { return getQuery(pathRuns+"/"+name, inNamespace, body) }
+	logsQuery := func(extra url.Values) url.Values {
+		q := url.Values{"namespace": {baseNamespace}, "task": {"compile"}}
+		maps.Copy(q, extra)
+
+		return q
+	}
+	logs := getQuery(pathRuns+"/"+runFailed+"/logs",
+		logsQuery(url.Values{"step": {"build"}, "lines": {"50"}, "contains": {"build"}}), "logs-available")
+	logsNotReady := getQuery(pathRuns+"/"+runFailed+"/logs", logsQuery(nil), "logs-not-ready")
+	logsNoMatch := getQuery(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"contains": {"panic"}}),
+		"logs-no-match")
+	logsLint := getQuery(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"task": {"lint"}}), "logs-not-ready")
 	start := at(http.MethodPost, pathStart, "start-created")
 	start.bodyContains = []string{`"pipeline":"` + startPipeline + `"`}
 	build := at(http.MethodPost, pathBuild, "build-created")
-	build.bodyContains = []string{`"codebase":"` + buildProject + `"`}
+	build.bodyContains = []string{`"project":"` + buildProject + `"`}
 	cfgRoute := at(http.MethodGet, pathConfig, "config").in("")
-
-	failedResults := at(http.MethodGet, pathResults, "runs-results-failed")
-	failedResults.query = runFailed
-	failedLogs := at(http.MethodGet, pathTaskRunLog, "taskrun-logs-compile")
-	failedLogs.query = "taskRunName=" + runFailed + "-compile"
-	// The filter is the --status failed predicate: FAILURE, or UNKNOWN with an end time.
-	statusFailedResults := at(http.MethodGet, pathResults, "runs-results-status-failed")
-	statusFailedResults.params = url.Values{
-		"namespace": {baseNamespace},
-		"pageSize":  {"10"},
-		"filter": {`(summary.status == 2 || (summary.status == 0 && ` +
-			`summary.end_time > timestamp("1970-01-01T00:00:00Z")))`},
-	}
-	failedLive := list("PipelineRun", "runs-live-failed")
-	failedTaskRuns := at(http.MethodGet, pathTaskRuns, "taskruns-failed")
 
 	pipeline := at(http.MethodPost, pathGet, "env-cdpipeline")
 	pipeline.kind, pipeline.name = kindCDPipeline, envDeployment
@@ -512,13 +527,19 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	buildBranch.bodyContains = slices.Concat(build.bodyContains, []string{`"branch":"main"`})
 
 	return map[string][]route{
-		"runs":          {liveRuns, at(http.MethodGet, pathResults, "runs-results")},
-		"runs-live-401": {deny(liveRuns), noResults},
-		"runs-failed":   {list("PipelineRun", "runs-live-empty"), statusFailedResults},
-		"failed-run":    {failedLive, failedResults, failedTaskRuns, failedLogs},
-		// failedResults before noResults: the by-name lookup must not hit the empty history.
-		"failed-run-list":      {failedLive, failedResults, noResults, failedTaskRuns, failedLogs},
-		"no-runs":              {list("PipelineRun", "runs-live-empty"), noResults},
+		"runs":                 {runs},
+		"runs-review":          {reviewRuns},
+		"runs-live-only":       {liveOnly},
+		"runs-401":             {deny(runs)},
+		"run-succeeded":        {runRead(runSucceeded, "run-succeeded")},
+		"run-failed":           {runRead(runFailed, "run-failed")},
+		"run-404":              {fail(runRead("ghost", "run-succeeded"), http.StatusNotFound, file("run-not-found"))},
+		"run-403":              {fail(runRead(runFailed, "run-failed"), http.StatusForbidden, file("permission-denied"))},
+		"logs":                 {logs},
+		"logs-not-ready":       {logsNotReady},
+		"logs-no-match":        {logsNoMatch},
+		"logs-404":             {fail(logsLint, http.StatusNotFound, file("task-not-found"))},
+		"logs-401":             {deny(logsNotReady)},
 		"start":                {startParam},
 		"start-401":            {deny(start)},
 		"build":                {buildBranch},
@@ -555,10 +576,30 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	}, files
 }
 
-// portalStub serves routes. A request whose Authorization is not "Bearer " +
-// token, or a request to /rest/v1/resources/* whose body clusterName is not
-// cluster, fails the test. An unmatched request fails the test and gets 500.
-func portalStub(t *testing.T, routes []route, cluster, token string) http.Handler {
+type served struct {
+	mu     sync.Mutex
+	bodies []string
+}
+
+func (s *served) add(body string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.bodies = append(s.bodies, body)
+}
+
+func (s *served) list() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return slices.Clone(s.bodies)
+}
+
+// portalStub serves routes and records each answer in log. A request whose
+// Authorization is not "Bearer " + token, or a request to /rest/v1/resources/*
+// whose body clusterName is not cluster, fails the test. An unmatched request
+// fails the test and gets 500.
+func portalStub(t *testing.T, routes []route, cluster, token string, log *served) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Header.Get("Authorization"); got != "Bearer "+token {
 			t.Errorf("%s %s: Authorization = %q, want bearer of the row token", r.Method, r.URL.Path, got)
@@ -592,6 +633,7 @@ func portalStub(t *testing.T, routes []route, cluster, token string) http.Handle
 				w.Header().Set("Content-Type", cmp.Or(rt.contentType, "application/json"))
 				w.WriteHeader(cmp.Or(rt.status, http.StatusOK))
 				_, _ = io.WriteString(w, rt.body)
+				log.add(rt.body)
 
 				return
 			}
@@ -599,6 +641,7 @@ func portalStub(t *testing.T, routes []route, cluster, token string) http.Handle
 
 		t.Errorf("unmatched request %s %s %+v query=%q", r.Method, r.URL.Path, req, r.URL.RawQuery)
 		w.WriteHeader(http.StatusInternalServerError)
+		log.add("")
 	})
 }
 
@@ -646,6 +689,27 @@ func runContractRow(t *testing.T, row contractRow) {
 	assert.Equal(t, row.wantExit, res.code, "exit code; stderr = %q", res.stderr)
 	golden(t, row.goldenPath("stdout"), []byte(norm.Replace(res.stdout)))
 	golden(t, row.goldenPath("stderr"), []byte(norm.Replace(res.stderr)))
+
+	if oneCallVerbs[row.cmd] {
+		assert.LessOrEqual(t, len(res.served), 1, "%s sends one API call", row.cmd)
+
+		if row.wantExit == 0 || res.stdout != "" {
+			assert.Len(t, res.served, 1, "%s sends one API call", row.cmd)
+		}
+	}
+
+	if row.cmd == cmdPipelineRunLogs && row.wantExit == 0 && assert.Len(t, res.served, 1) {
+		assert.JSONEq(t, res.served[0], res.stdout, "the logs JSON output is the API answer")
+	}
+}
+
+// oneCallVerbs send one call of the KubeRocketCI API for each run; a --wait
+// row on an ended run is one call too.
+var oneCallVerbs = map[string]bool{
+	cmdPipelineRunList: true,
+	cmdPipelineRunGet:  true,
+	cmdPipelineRunLogs: true,
+	cmdProjectBuild:    true,
 }
 
 // stubResult is one CLI run against the stub portal.
@@ -653,6 +717,7 @@ type stubResult struct {
 	code           int
 	stdout, stderr string
 	portalURL      string
+	served         []string
 }
 
 // runStub serves routes from a stub portal and runs argv against it in an
@@ -675,7 +740,8 @@ func runStub(t *testing.T, routes []route, extra map[string]string, configFile s
 	}
 	maps.Copy(env, extra)
 
-	srv := httptest.NewServer(portalStub(t, routes, env["KRCI_CLUSTER_NAME"], env["KRCI_TOKEN"]))
+	log := &served{}
+	srv := httptest.NewServer(portalStub(t, routes, env["KRCI_CLUSTER_NAME"], env["KRCI_TOKEN"], log))
 	t.Cleanup(srv.Close)
 
 	if _, ok := extra["KRCI_PORTAL_URL"]; !ok {
@@ -693,7 +759,7 @@ func runStub(t *testing.T, routes []route, extra map[string]string, configFile s
 
 	code := runWith(context.Background(), argv, f)
 
-	return stubResult{code: code, stdout: out.String(), stderr: errb.String(), portalURL: srv.URL}
+	return stubResult{code: code, stdout: out.String(), stderr: errb.String(), portalURL: srv.URL, served: log.list()}
 }
 
 // Row goldens are unique. Every file under contractDir outside fixturesDir is

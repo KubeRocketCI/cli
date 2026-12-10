@@ -1,0 +1,47 @@
+{
+  "name": "review-my-app-main-s1a2b",
+  "namespace": "ns",
+  "project": "my-app",
+  "branch": "main",
+  "changeNumber": null,
+  "changeUrl": null,
+  "author": null,
+  "type": "build",
+  "pipeline": "my-app-build-semver",
+  "status": "Succeeded",
+  "message": null,
+  "startTime": "2026-01-02T09:00:00Z",
+  "completionTime": "2026-01-02T09:08:40Z",
+  "commitSha": null,
+  "origin": "live",
+  "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/review-my-app-main-s1a2b",
+  "results": [
+    {
+      "name": "VCS_TAG",
+      "value": "build/1.4.0-SNAPSHOT.7"
+    },
+    {
+      "name": "IMAGE_DIGESTS",
+      "value": "[\"sha256:0f\"]"
+    }
+  ],
+  "tasks": [
+    {
+      "name": "build",
+      "status": "Succeeded",
+      "startTime": "2026-01-02T09:00:05Z",
+      "completionTime": "2026-01-02T09:08:30Z",
+      "retries": 1,
+      "steps": [
+        {
+          "name": "compile",
+          "status": "Succeeded",
+          "exitCode": 0,
+          "startTime": "2026-01-02T09:00:06Z",
+          "completionTime": "2026-01-02T09:08:30Z"
+        }
+      ]
+    }
+  ],
+  "failureCause": null
+}

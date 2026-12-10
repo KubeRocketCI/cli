@@ -61,10 +61,13 @@ func truncateBody(b []byte) string {
 
 // reasonError is one entry of a reasonTable: the sentinel callers match with
 // errors.Is, and the message format. Format verbs are positional (%[1]s, …)
-// over the args passed to checkReasonedResponse.
+// over the args passed to checkReasonedResponse. With apiMessage, the public
+// message of the Portal replaces the format; format stays for a Portal that
+// sends only the status phrase.
 type reasonError struct {
-	sentinel error
-	format   string
+	sentinel   error
+	format     string
+	apiMessage bool
 }
 
 func (r reasonError) err(args ...any) error {
@@ -87,8 +90,12 @@ func checkReasonedResponse(statusCode int, body []byte, reasons reasonTable, not
 		return nil
 	}
 
-	reason, _ := parseErrorEnvelope(body)
+	reason, message := parseErrorEnvelope(body)
 	if r, ok := reasons[reason]; ok {
+		if r.apiMessage && message != "" && message != http.StatusText(statusCode) {
+			return newRichErr(message, r.sentinel)
+		}
+
 		return r.err(args...)
 	}
 

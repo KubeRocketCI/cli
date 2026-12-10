@@ -1,0 +1,9 @@
+{
+  "state": "available",
+  "text": "./main.go:12:2: undefined: handler\nFAIL\tgithub.com/acme/my-app [build failed]",
+  "totalLines": 214,
+  "returnedLines": 2,
+  "truncated": false,
+  "stepFiltered": true,
+  "matchedLines": 2
+}

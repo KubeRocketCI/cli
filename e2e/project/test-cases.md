@@ -160,8 +160,8 @@ callers.
 
 | ID         | Command                                          | Env    | Setup                                                 | Expect                                                                            |
 |------------|--------------------------------------------------|--------|-------------------------------------------------------|-----------------------------------------------------------------------------------|
-| PROJ-B-12  | `krci project build {{PROJECT_BUILD}} -o json`   | portal | no build running for the branch                       | `exit=0; stdout_json.data.type=build; stdout_json.data.project={{PROJECT_BUILD}}` |
-| PROJ-B-13  | `krci project build {{PROJECT_BUILD}}`           | portal | run immediately after PROJ-B-12, its run still active | `exit=1; stderr~/already running/`                                                |
+| PROJ-B-12  | `krci project build {{PROJECT_BUILD}} -o json`   | portal | no build running for the branch                       | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.name:exists; stdout_json.data.namespace:exists; stdout_json.data.type=build; stdout_json.data.project={{PROJECT_BUILD}}; stdout_json.data.status:exists; stdout_json.data.startTime:exists; stdout!~/"pr"/; stdout!~/"started"/; stdout!~/"duration"/` _(`data` is the PipelineRun object)_ |
+| PROJ-B-13  | `krci project build {{PROJECT_BUILD}}`           | portal | run immediately after PROJ-B-12, its run still active | `exit=1; stderr~/A build of this Branch is in progress: the PipelineRun \S+ in the namespace/`                                                |
 
 > Rows in section 9 depend on each other and create a PipelineRun — the
 > orchestrator must run them serially, in order, **after** all other

@@ -70,6 +70,10 @@ snapshot:
 changelog:
   sort: asc
   groups:
+    # A commit subject with "!" before the colon, e.g. "EPMDEDP-1: feat!: ...".
+    - title: "Breaking changes"
+      regexp: "^(?:\\S+ )?(?:[A-Z]+-\\d+: )?\\w+(?:\\([\\w-]+\\))?!: .*$"
+      order: -1
     - title: Features
       regexp: "^.*feat[(\\w)]*:+.*$"
       order: 0
