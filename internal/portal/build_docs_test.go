@@ -19,7 +19,7 @@ func TestBuildMessages_DocumentedInProjectDocs(t *testing.T) {
 	}
 
 	docs := string(raw)
-	in := BuildInput{Codebase: buildCodebase, Branch: buildBranch, Params: map[string]string{"git-source-url": "x"}}
+	in := BuildInput{Project: buildProject, Branch: buildBranch, Params: map[string]string{"git-source-url": "x"}}
 	args := buildReasonArgs(in)
 
 	for reason, r := range buildReasons {

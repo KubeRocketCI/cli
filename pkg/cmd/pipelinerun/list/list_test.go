@@ -1,35 +1,14 @@
 package list
 
 import (
-	"bytes"
 	"net/http"
+	"net/url"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/cmdtest"
-	"github.com/KubeRocketCI/cli/pkg/cmd/internal/pipelinerun"
 )
-
-// liveRunsHandler serves items as the live runs and an empty Tekton Results
-// history; the history filter of the request lands in filter.
-func liveRunsHandler(items string, filter *atomic.Value) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-
-		switch r.URL.Path {
-		case "/v1/resources/list":
-			_, _ = w.Write([]byte(`{"apiVersion":"v1","kind":"List","metadata":{},"items":[` + items + `]}`))
-		case "/v1/pipeline-runs":
-			filter.Store(r.URL.Query().Get("filter"))
-			_, _ = w.Write([]byte(`{"results":[]}`))
-		default:
-			http.NotFound(w, r)
-		}
-	})
-}
 
 func TestList_FlagValidation(t *testing.T) {
 	t.Parallel()
@@ -40,15 +19,21 @@ func TestList_FlagValidation(t *testing.T) {
 	}{
 		"unknown status": {
 			[]string{"--status", "bogus"},
-			"invalid --status=bogus; must be one of succeeded, failed, running, timeout, cancelled",
+			"invalid --status=bogus; must be one of Pending, Running, Cancelling, Succeeded, Failed, Timeout, " +
+				"Cancelled, Unknown",
 		},
-		"empty status":           {[]string{"--status", ""}, "invalid --status=; must be one of succeeded"},
+		"empty status":           {[]string{"--status", ""}, "invalid --status=; must be one of Pending"},
+		"pr without project":     {[]string{"--pr", "42"}, "--pr requires --project"},
+		"zero pr":                {[]string{"--project", "my-app", "--pr", "0"}, "--pr must be a positive number"},
+		"branch without project": {[]string{"--branch", "main"}, "--branch requires --project"},
 		"env without deployment": {[]string{"--env", "dev"}, "--env requires --deployment"},
 		"empty deployment":       {[]string{"--deployment", ""}, "--deployment must not be empty"},
 		"empty env":              {[]string{"--deployment", "demo", "--env", ""}, "--env must not be empty"},
 		"invalid deployment":     {[]string{"--deployment", "Demo_1"}, "--deployment must be a valid DNS-1123 name"},
 		"invalid env":            {[]string{"--deployment", "demo", "--env", "dev.eu"}, "--env must be a valid DNS-1123 name"},
 		"positional arguments":   {[]string{"demo", "dev"}, `unknown command "demo"`},
+		"zero limit":             {[]string{"--limit", "0"}, "--limit must be 1 to 50"},
+		"limit over the maximum": {[]string{"--limit", "51"}, "--limit must be 1 to 50"},
 	}
 
 	for name, tc := range cases {
@@ -67,96 +52,181 @@ func TestList_FlagValidation(t *testing.T) {
 	}
 }
 
-// TestList_EnvironmentFilterEndToEnd drives listRun against a mock portal: the
-// flags must reach both the Tekton Results filter and the live-run filter.
-func TestList_EnvironmentFilterEndToEnd(t *testing.T) {
+func TestList_StatusTakesTheContractSpelling(t *testing.T) {
 	t.Parallel()
 
-	var filter atomic.Value
-
-	f, out := cmdtest.NewPortalFactory(t, liveRunsHandler(`
-		{"metadata":{"name":"deploy-demo-dev-live1","labels":{"app.edp.epam.com/pipelinetype":"deploy",
-			"app.edp.epam.com/cdpipeline":"demo","app.edp.epam.com/cdstage":"demo-dev"}},
-		 "status":{"startTime":"2024-01-01T10:10:00Z","conditions":[{"type":"Succeeded","status":"Unknown"}]}},
-		{"metadata":{"name":"deploy-demo-qa-live2","labels":{"app.edp.epam.com/pipelinetype":"deploy",
-			"app.edp.epam.com/cdpipeline":"demo","app.edp.epam.com/cdstage":"demo-qa"}},
-		 "status":{"startTime":"2024-01-01T10:11:00Z","conditions":[{"type":"Succeeded","status":"Unknown"}]}}`,
-		&filter))
-
-	err := cmdtest.Execute(NewCmdList, f,
-		[]string{"--deployment", "demo", "--env", "dev", "--type", "deploy", "-o", "json"})
+	opts, err := cmdtest.RunCmd(t, NewCmdList, []string{"--status", "running"})
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 
-	if got, _ := filter.Load().(string); !strings.Contains(got, `annotations["app.edp.epam.com/cdstage"] == "demo-dev"`) {
-		t.Errorf("Tekton Results filter misses the stage: %q", got)
-	}
-
-	if !strings.Contains(out.String(), "deploy-demo-dev-live1") || strings.Contains(out.String(), "deploy-demo-qa-live2") {
-		t.Errorf("want only the demo/dev run, got:\n%s", out.String())
-	}
-
-	if !strings.Contains(out.String(), `"env": "dev"`) {
-		t.Errorf("rows must carry the env, got:\n%s", out.String())
+	if opts.Status != "Running" {
+		t.Fatalf("Status = %q, want Running", opts.Status)
 	}
 }
 
-// runningLiveRun is one live run in progress that started at 10:10:00Z.
-const runningLiveRun = `
-	{"metadata":{"name":"build-my-app-live1"},
-	 "status":{"startTime":"2024-01-01T10:10:00Z","conditions":[{"type":"Succeeded","status":"Unknown"}]}}`
-
-// TestList_RunningDurationUsesTheFactoryClock: the duration of a running run is
-// measured to f.Now.
-func TestList_RunningDurationUsesTheFactoryClock(t *testing.T) {
+func TestList_FlagsReachTheListCall(t *testing.T) {
 	t.Parallel()
 
-	f, out := cmdtest.NewPortalFactory(t, liveRunsHandler(runningLiveRun, &atomic.Value{}))
-	f.Now = func() time.Time { return time.Date(2024, time.January, 1, 10, 12, 3, 0, time.UTC) }
+	var (
+		calls int
+		query url.Values
+	)
 
-	if err := cmdtest.Execute(NewCmdList, f, []string{"--status", "running", "-o", "json"}); err != nil {
+	f, out := cmdtest.NewPortalFactory(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		query = r.URL.Query()
+
+		if r.URL.Path != "/v1/pipelineruns" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":[],"nextCursor":null,"archive":"ready"}`))
+	}))
+
+	err := cmdtest.Execute(NewCmdList, f, []string{
+		"--project", "my-app", "--pr", "42", "--author", "dev", "--branch", "main", "--type", "review",
+		"--status", "failed", "--deployment", "demo", "--env", "dev", "--limit", "5", "--cursor", "c1", "-o", "json",
+	})
+	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 
-	if want := `"duration": "2m 3s"`; !strings.Contains(out.String(), want) {
-		t.Errorf("want %s, got:\n%s", want, out.String())
+	want := url.Values{
+		"namespace": {"ns"}, "project": {"my-app"}, "changeNumber": {"42"}, "author": {"dev"}, "branch": {"main"},
+		"type": {"review"}, "status": {"Failed"}, "deployment": {"demo"}, "environment": {"dev"}, "limit": {"5"},
+		"cursor": {"c1"},
+	}
+
+	if calls != 1 || query.Encode() != want.Encode() {
+		t.Errorf("calls = %d, query = %s; want 1 call with %s", calls, query.Encode(), want.Encode())
+	}
+
+	if want := `"items": []`; !strings.Contains(out.String(), want) {
+		t.Errorf("want %s in:\n%s", want, out.String())
 	}
 }
 
-// TestList_ReasonOnARunningRun: the newest match is still running, so it has no tasks, and the
-// result says why in both views.
-func TestList_ReasonOnARunningRun(t *testing.T) {
+func TestList_TableMeasuresARunInProgressToTheFactoryClock(t *testing.T) {
 	t.Parallel()
 
-	var note bytes.Buffer
-	if err := pipelinerun.RenderNoTaskData(&note, portal.TasksRunNotFinished); err != nil {
-		t.Fatal(err)
+	f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK, `{"items":[{
+		"name":"build-my-app-live1","namespace":"ns","project":"my-app","branch":"main","changeNumber":null,
+		"changeUrl":null,"author":null,"type":"build","pipeline":"p","status":"Running","message":null,
+		"startTime":"2024-01-01T10:10:00Z","completionTime":null,"commitSha":null,"origin":"live","portalUrl":null
+	}],"nextCursor":"c2","archive":"unreachable"}`))
+	f.Now = func() time.Time { return time.Date(2024, time.January, 1, 10, 12, 3, 0, time.UTC) }
+
+	if err := cmdtest.Execute(NewCmdList, f, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
 	}
 
-	reason := `"tasksUnavailable": "` + portal.TasksRunNotFinished + `"`
+	if want := "2m 3s"; !strings.Contains(out.String(), want) {
+		t.Errorf("want %s, got:\n%s", want, out.String())
+	}
+
+	stderr := cmdtest.Stderr(f)
+	for _, want := range []string{"the run history does not answer", "Showing 1 run, newest first; more exist."} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr misses %q:\n%s", want, stderr)
+		}
+	}
+}
+
+func TestList_EmptyListNamesBothCauses(t *testing.T) {
+	t.Parallel()
+
+	f, out := cmdtest.NewPortalFactory(t,
+		cmdtest.PortalReply(http.StatusOK, `{"items":[],"nextCursor":null,"archive":"ready"}`))
+
+	if err := cmdtest.Execute(NewCmdList, f, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if want := "the run does not exist yet, or a filter value is wrong"; !strings.Contains(out.String(), want) {
+		t.Errorf("want %q, got:\n%s", want, out.String())
+	}
+}
+
+func TestList_EmptyPageWithANextPageSaysMoreExist(t *testing.T) {
+	t.Parallel()
+
+	f, out := cmdtest.NewPortalFactory(t,
+		cmdtest.PortalReply(http.StatusOK, `{"items":[],"nextCursor":"c2","archive":"ready"}`))
+
+	if err := cmdtest.Execute(NewCmdList, f, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if want := "No pipeline runs on this page"; !strings.Contains(out.String(), want) ||
+		strings.Contains(out.String(), "the run does not exist yet") {
+		t.Errorf("want %q and no empty-list causes, got:\n%s", want, out.String())
+	}
+
+	if want := "More runs exist. Show up to 50: add --limit 50"; !strings.Contains(cmdtest.Stderr(f), want) {
+		t.Errorf("stderr misses %q:\n%s", want, cmdtest.Stderr(f))
+	}
+}
+
+func TestList_TableKeepsTheFullRunName(t *testing.T) {
+	t.Parallel()
+
+	const name = "build-keycloak-operator-master-m8z4m"
+
+	f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK, `{"items":[{"name":"`+name+
+		`","namespace":"ns","status":"Succeeded","origin":"archived"}],"nextCursor":null,"archive":"ready"}`))
+
+	if err := cmdtest.Execute(NewCmdList, f, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if !strings.Contains(out.String(), name) {
+		t.Errorf("the NAME column cut %s:\n%s", name, out.String())
+	}
+}
+
+func TestMoreRunsNote_NeverShowsTheCursor(t *testing.T) {
+	t.Parallel()
 
 	cases := map[string]struct {
-		args         []string
-		want, absent string
+		shown, limit int
+		want         string
 	}{
-		"json":  {[]string{"--reason", "-o", "json"}, reason, `"tasks"`},
-		"table": {[]string{"--reason"}, note.String(), "Tasks:"},
+		"default page": {10, 0, "Showing 10 runs, newest first; more exist. Show up to 50: add --limit 50"},
+		"largest page": {50, 50, "Showing 50 runs, newest first; more exist. " +
+			"Narrow the list: --type, --status, --branch or --author"},
+		"empty page": {0, 10, "More runs exist. Show up to 50: add --limit 50"},
 	}
 
 	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		if got := moreRunsNote(tc.shown, tc.limit); got != tc.want {
+			t.Errorf("%s: got %q, want %q", name, got, tc.want)
+		}
+	}
+}
 
-			f, out := cmdtest.NewPortalFactory(t, liveRunsHandler(runningLiveRun, &atomic.Value{}))
+func TestList_TableFooterHasNoCursor(t *testing.T) {
+	t.Parallel()
 
-			if err := cmdtest.Execute(NewCmdList, f, tc.args); err != nil {
-				t.Fatalf("Execute: %v", err)
-			}
+	f, _ := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK,
+		`{"items":[{"name":"run-a","namespace":"ns","status":"Succeeded","origin":"live"}],`+
+			`"nextCursor":"eyJ2IjoxfQ","archive":"ready"}`))
 
-			if !strings.Contains(out.String(), tc.want) || strings.Contains(out.String(), tc.absent) {
-				t.Errorf("want %q and no %q, got:\n%s", tc.want, tc.absent, out.String())
-			}
-		})
+	if err := cmdtest.Execute(NewCmdList, f, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if stderr := cmdtest.Stderr(f); strings.Contains(stderr, "eyJ2IjoxfQ") || strings.Contains(stderr, "--cursor") {
+		t.Errorf("the table footer shows the cursor:\n%s", stderr)
+	}
+}
+
+func TestList_AFlagTakenAsTheAuthorIsRejected(t *testing.T) {
+	t.Parallel()
+
+	_, err := cmdtest.RunInTree(t, NewCmdList, []string{"--author", "--project", "my-app"})
+	if err == nil || err.Error() != "flag needs an argument: --author" {
+		t.Fatalf("want the flag guard error, got %v", err)
 	}
 }

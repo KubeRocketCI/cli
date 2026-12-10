@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "reason": "permission_denied",
+    "message": "The Caller has no permission to get PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails."
+  }
+}

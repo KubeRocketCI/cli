@@ -3,7 +3,6 @@ package portal
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 )
@@ -15,41 +14,16 @@ type Target struct {
 	Namespace string
 }
 
-// Option configures service constructors.
-type Option func(*options)
-
-type options struct {
-	now func() time.Time
-}
-
-// WithNow sets the clock that measures the duration of runs still in progress.
-// Default: time.Now. now must be non-nil.
-func WithNow(now func() time.Time) Option {
-	return func(o *options) { o.now = now }
-}
-
-func applyOptions(opts []Option) options {
-	o := options{now: time.Now}
-	for _, opt := range opts {
-		opt(&o)
-	}
-
-	return o
-}
-
 // Services builds the portal services of one Target over one client.
 type Services struct {
 	client *restapi.ClientWithResponses
 	target Target
-	now    func() time.Time
 }
 
 // NewServices returns the services of target over client. target is not
 // validated.
-func NewServices(client *restapi.ClientWithResponses, target Target, opts ...Option) *Services {
-	o := applyOptions(opts)
-
-	return &Services{client: client, target: target, now: o.now}
+func NewServices(client *restapi.ClientWithResponses, target Target) *Services {
+	return &Services{client: client, target: target}
 }
 
 // VerifySession calls the authenticated /rest/v1/config endpoint, so the
@@ -102,10 +76,9 @@ func (s *Services) Env() *EnvService {
 	return NewEnvService(s.client, s.target.Cluster, s.target.Namespace)
 }
 
-// PipelineRun returns the pipeline run service of the target. It measures
-// running-run durations on the clock set by WithNow (default time.Now).
+// PipelineRun returns the pipeline run service of the target namespace.
 func (s *Services) PipelineRun() *PipelineRunService {
-	return NewPipelineRunService(s.client, s.target.PortalURL, s.target.Cluster, s.target.Namespace, WithNow(s.now))
+	return NewPipelineRunService(s.client, s.target.Namespace)
 }
 
 // PipelineRunStart returns the pipeline run start service of the target.

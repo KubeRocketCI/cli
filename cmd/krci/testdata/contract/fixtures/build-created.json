@@ -9,5 +9,23 @@
     "type": "build",
     "started": "2026-01-02T10:02:00Z",
     "duration": ""
+  },
+  "pipelineRun": {
+    "name": "build-my-app-main-x9k2p",
+    "namespace": "ns",
+    "project": "my-app",
+    "branch": "main",
+    "changeNumber": null,
+    "changeUrl": null,
+    "author": null,
+    "type": "build",
+    "pipeline": "my-app-build-semver",
+    "status": "Pending",
+    "message": null,
+    "startTime": null,
+    "completionTime": null,
+    "commitSha": null,
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-x9k2p"
   }
 }

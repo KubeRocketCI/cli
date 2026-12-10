@@ -104,7 +104,7 @@ such as `.data.items` (`\.` in the table is a literal dot):
   as two predicates — `stdout~/^Usage:$/` AND `stdout~/^\s+krci foo/` —
   rather than trying to span the newline.
 - JSON predicates are evaluated after `jq` parses stdout. Use dotted
-  paths (`pipelineRuns.0.status`). Literals on the RHS are compared as
+  paths (`items.0.status`). Literals on the RHS are compared as
   strings unless they parse as numbers.
 
 ## Output

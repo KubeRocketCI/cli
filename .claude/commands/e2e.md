@@ -138,17 +138,17 @@ portal data — never fabricate.
 ```bash
 # One call gives PROJECT + PR + AUTHOR + BRANCH from the first complete row.
 ./dist/krci pipelinerun list -o json \
-  | jq -r '.pipelineRuns
-      | map(select(.project != "" and .prNumber != null
+  | jq -r '.items
+      | map(select(.project != null and .changeNumber != null
                    and .branch != null and .author != null))
       | .[0]
-      | "PROJECT=\(.project)\nPR=\(.prNumber)\nAUTHOR=\(.author)\nBRANCH=\(.branch)"'
+      | "PROJECT=\(.project)\nPR=\(.changeNumber)\nAUTHOR=\(.author)\nBRANCH=\(.branch)"'
 
-# Most recent successful and failed runs for get-by-name / --reason rows.
-./dist/krci pipelinerun list --status succeeded -o json \
-  | jq -r '.pipelineRuns[0].name // empty'
-./dist/krci pipelinerun list --status failed -o json \
-  | jq -r '.pipelineRuns[0].name // empty'
+# Most recent successful and failed runs for get-by-name / failureCause rows.
+./dist/krci pipelinerun list --status Succeeded -o json \
+  | jq -r '.items[0].name // empty'
+./dist/krci pipelinerun list --status Failed -o json \
+  | jq -r '.items[0].name // empty'
 
 # NONCE is for negative-path rows (nonexistent name); a fresh timestamp
 # is sufficient — no portal call needed.

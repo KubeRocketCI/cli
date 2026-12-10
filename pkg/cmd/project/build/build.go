@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -19,6 +20,7 @@ import (
 type BuildOptions struct {
 	IO           *iostreams.IOStreams
 	Services     func() (*portal.Services, error)
+	Now          func() time.Time
 	Project      string
 	Branch       string
 	Params       []string
@@ -34,6 +36,7 @@ func NewCmdBuild(f *cmdutil.Factory, runF func(*BuildOptions) error) *cobra.Comm
 	opts := &BuildOptions{
 		IO:       f.IOStreams,
 		Services: f.Services,
+		Now:      f.Now,
 	}
 
 	cmd := &cobra.Command{
@@ -71,7 +74,7 @@ so two callers firing at once can both get a run.`,
   # JSON output (for AI agents / scripting)
   krci project build my-app -o json
 
-  # Wait for the build to finish (the JSON carries the built version)
+  # Wait for the build to end; the JSON results carry the Git tag (VCS_TAG)
   krci pipelinerun get "$(krci project build my-app -o json | jq -r .data.name)" --wait -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Project = args[0]
@@ -154,14 +157,14 @@ func build(ctx context.Context, opts *BuildOptions) error {
 	svc := services.ProjectBuild()
 
 	result, err := svc.Build(ctx, portal.BuildInput{
-		Codebase: opts.Project,
-		Branch:   opts.Branch,
-		Params:   opts.parsedParams,
-		DryRun:   opts.DryRun,
+		Project: opts.Project,
+		Branch:  opts.Branch,
+		Params:  opts.parsedParams,
+		DryRun:  opts.DryRun,
 	})
 	if err != nil {
 		return err
 	}
 
-	return pipelinerun.PresentResult(opts.IO, opts.OutputFormat, opts.DryRun, result)
+	return pipelinerun.PresentBuild(opts.IO, opts.OutputFormat, opts.DryRun, opts.Now(), result)
 }

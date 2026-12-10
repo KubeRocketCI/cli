@@ -27,8 +27,8 @@ const DefaultHTTPTimeout = 45 * time.Second
 // TokenProvider, RestClient and Services memoize their first result, including
 // an error.
 // Set every field before NewCmdRoot builds the tree. Commands copy the func
-// values when the tree is built; Services reads RestClient, Config and Now on
-// its first call and keeps the result. Set the config source through
+// values when the tree is built; Services reads RestClient and Config on its
+// first call and keeps the result. Set the config source through
 // SetConfigResolver.
 type Factory struct {
 	IOStreams     *iostreams.IOStreams
@@ -40,7 +40,8 @@ type Factory struct {
 	// RestClient, so it passes the same configuration gate.
 	Services func() (*portal.Services, error)
 
-	// Now is the clock for running pipeline-run durations. Default: time.Now.
+	// Now is the clock that measures the duration of a pipeline run in progress
+	// in a table. Default: time.Now.
 	Now func() time.Time
 
 	muCfg   sync.Mutex // guards resolve and cfg
@@ -183,7 +184,7 @@ func New(ios *iostreams.IOStreams) *Factory {
 				PortalURL: cfg.PortalURL,
 				Cluster:   cfg.ClusterName,
 				Namespace: cfg.Namespace,
-			}, portal.WithNow(f.Now))
+			})
 		})
 
 		return cachedServices, cachedServicesErr

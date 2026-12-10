@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -19,19 +21,20 @@ import (
 )
 
 type ListOptions struct {
-	IO            *iostreams.IOStreams
-	Services      func() (*portal.Services, error)
-	Project       string
-	PRNumber      int
-	Author        string
-	Branch        string
-	Type          string
-	Status        string
-	Deployment    string
-	Env           string
-	OutputFormat  string
-	IncludeLogs   bool
-	IncludeReason bool
+	IO           *iostreams.IOStreams
+	Services     func() (*portal.Services, error)
+	Now          func() time.Time
+	Project      string
+	PRNumber     int
+	Author       string
+	Branch       string
+	Type         string
+	Status       string
+	Deployment   string
+	Env          string
+	Limit        int
+	Cursor       string
+	OutputFormat string
 }
 
 // NewCmdList returns the "pipelinerun list" cobra.Command.
@@ -40,39 +43,43 @@ func NewCmdList(f *cmdutil.Factory, runF func(*ListOptions) error) *cobra.Comman
 	opts := &ListOptions{
 		IO:       f.IOStreams,
 		Services: f.Services,
+		Now:      f.Now,
 	}
 
 	cmd := &cobra.Command{
 		Use:     "list",
-		Short:   "List pipeline runs",
+		Short:   "List pipeline runs, live and archived, newest first",
 		Aliases: []string{"ls"},
-		Example: `  # List last 10 pipeline runs
+		Long: `List pipeline runs, live and archived, newest first, with one call of the
+KubeRocketCI API. The table shows the 10 newest runs by default (--limit, at
+most 50) and says when more exist. Scripts page with the nextCursor of the
+JSON answer and --cursor.
+
+With --project, --pr and --type review, the first run is the Review run of the
+current revision of the change; its commitSha is the head commit it ran on.
+A project or branch that does not exist is an error. An empty list has two
+causes: the run does not exist yet, or a filter value is wrong. A page can
+hold fewer runs than --limit, or none, and still have a next page.`,
+		Example: `  # Last 10 pipeline runs
   krci pipelinerun list
 
-  # Filter by project
-  krci pipelinerun list --project edp-tekton
+  # Review runs of a change; the first one is for the current revision
+  krci pipelinerun list --project my-app --pr 42 --type review
 
-  # Filter by project and pull request
-  krci pipelinerun list --project edp-tekton --pr 44
-
-  # Combine filters
-  krci pipelinerun list --project edp-tekton --author "John Doe" --type review
+  # Build runs of a branch
+  krci pipelinerun list --project my-app --branch main --type build
 
   # Deploy runs of one environment: deployment demo, env dev
   krci pipelinerun list --deployment demo --env dev --type deploy
 
-  # Include logs for the most recent pipeline run
-  krci pipelinerun list --project edp-tekton --pr 44 --logs
+  # The 50 newest runs
+  krci pipelinerun list --project my-app --limit 50
 
-  # Diagnose why the most recent run failed
-  krci pipelinerun list --project edp-tekton --pr 44 --reason
-
-  # Output as JSON (for agent consumption)
-  krci pipelinerun list --project edp-tekton --pr 44 -o json`,
+  # JSON for scripts and agents
+  krci pipelinerun list --project my-app --pr 42 -o json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			flags := cmd.Flags()
-			if err := opts.validate(flags.Changed("status"), flags.Changed("deployment"), flags.Changed("env")); err != nil {
+			if err := opts.validate(cmd.Flags().Changed); err != nil {
 				return err
 			}
 
@@ -85,45 +92,86 @@ func NewCmdList(f *cmdutil.Factory, runF func(*ListOptions) error) *cobra.Comman
 	}
 
 	cmd.Flags().StringVar(&opts.Project, "project", "", "Filter by project name (deploy runs: use --deployment and --env)")
-	cmd.Flags().IntVar(&opts.PRNumber, "pr", 0, "Filter by pull request number")
-	cmd.Flags().StringVar(&opts.Author, "author", "", "Filter by author name")
-	cmd.Flags().StringVar(&opts.Branch, "branch", "", "Filter by source branch")
+	cmd.Flags().IntVar(&opts.PRNumber, "pr", 0,
+		"Filter by the change number: pull request or merge request (needs --project)")
+	cmd.Flags().StringVar(&opts.Author, "author", "", "Filter by the Git author of the change")
+	cmd.Flags().StringVar(&opts.Branch, "branch", "",
+		"Filter by Git branch; for a review run, the target branch (needs --project)")
 	cmd.Flags().StringVar(&opts.Type, "type", "", "Filter by pipeline type (review, build, deploy, clean, ...)")
 	cmd.Flags().StringVar(&opts.Status, "status", "",
-		"Filter by status ("+strings.Join(portal.PipelineRunStatusKeywords(), ", ")+")")
+		"Filter by status, any case ("+strings.Join(portal.PipelineRunStatuses(), ", ")+")")
 	cmd.Flags().StringVar(&opts.Deployment, "deployment", "", "Filter runs of a deployment (deploy and clean runs)")
 	cmd.Flags().StringVar(&opts.Env, "env", "", "Filter runs of one environment of --deployment")
-	cmd.Flags().BoolVar(&opts.IncludeLogs, "logs", false, pipelinerun.LogsFlagUsage)
-	cmd.Flags().BoolVar(&opts.IncludeReason, "reason", false, pipelinerun.ReasonFlagUsage)
+	cmd.Flags().IntVar(&opts.Limit, "limit", 0, "Maximum number of runs, 1 to 50 (default 10)")
+	cmd.Flags().StringVar(&opts.Cursor, "cursor", "",
+		"For scripts: the nextCursor of the -o json output, to read the next page with the same filters")
 	cmd.Flags().StringVarP(&opts.OutputFormat, "output", "o", "", render.OutputFlagUsage)
 
 	return cmd
 }
 
-// validate rejects an unknown --status, --env without --deployment, and empty
-// or non-DNS-1123 values.
-func (opts *ListOptions) validate(statusSet, deploymentSet, envSet bool) error {
-	if statusSet {
-		if err := portal.ValidatePipelineRunStatus("--status", opts.Status); err != nil {
+// validate also sets Status to the contract spelling.
+func (opts *ListOptions) validate(changed func(string) bool) error {
+	if changed("status") {
+		status, err := portal.PipelineRunStatus("--status", opts.Status)
+		if err != nil {
 			return err
+		}
+
+		opts.Status = status
+	}
+
+	if changed("pr") && opts.PRNumber <= 0 {
+		return errors.New("--pr must be a positive number")
+	}
+
+	if changed("limit") && (opts.Limit < 1 || opts.Limit > maxLimit) {
+		return fmt.Errorf("--limit must be 1 to %d", maxLimit)
+	}
+
+	for _, needs := range []struct{ flag, required, why string }{
+		{"pr", "project", "a change number is unique within a project"},
+		{"branch", "project", "a branch name is unique within a project"},
+		{"env", "deployment", "an env is a stage of a deployment"},
+	} {
+		if changed(needs.flag) && !changed(needs.required) {
+			return fmt.Errorf("--%s requires --%s: %s", needs.flag, needs.required, needs.why)
 		}
 	}
 
-	if envSet && !deploymentSet {
-		return errors.New("--env requires --deployment: an env is a stage of a deployment")
-	}
-
-	if deploymentSet {
+	if changed("deployment") {
 		if err := cmdutil.ValidateK8sName("--deployment", opts.Deployment); err != nil {
 			return err
 		}
 	}
 
-	if envSet {
-		return cmdutil.ValidateK8sName("--env", opts.Env)
+	if changed("env") {
+		if err := cmdutil.ValidateK8sName("--env", opts.Env); err != nil {
+			return err
+		}
 	}
 
-	return nil
+	return render.ValidateOutputFormat(opts.OutputFormat, render.FormatJSON, render.FormatTable)
+}
+
+func (opts *ListOptions) query() portal.PipelineRunQuery {
+	q := portal.PipelineRunQuery{
+		Project:     opts.Project,
+		Author:      opts.Author,
+		Branch:      opts.Branch,
+		Type:        opts.Type,
+		Status:      opts.Status,
+		Deployment:  opts.Deployment,
+		Environment: opts.Env,
+		Limit:       opts.Limit,
+		Cursor:      opts.Cursor,
+	}
+
+	if opts.PRNumber > 0 {
+		q.ChangeNumber = strconv.Itoa(opts.PRNumber)
+	}
+
+	return q
 }
 
 func listRun(ctx context.Context, opts *ListOptions) error {
@@ -132,91 +180,82 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return err
 	}
 
-	svc := services.PipelineRun()
-
-	result, err := svc.List(ctx, portal.PipelineRunListOptions{
-		Filter: portal.PipelineRunFilter{
-			Project:    opts.Project,
-			PRNumber:   opts.PRNumber,
-			Author:     opts.Author,
-			Branch:     opts.Branch,
-			Type:       opts.Type,
-			Status:     opts.Status,
-			Deployment: opts.Deployment,
-			Env:        opts.Env,
-		},
-		IncludeLogs:   opts.IncludeLogs,
-		IncludeReason: opts.IncludeReason,
-	})
+	page, err := services.PipelineRun().List(ctx, opts.query())
 	if err != nil {
 		return render.HandleAuthError(err)
 	}
 
-	if opts.IncludeReason {
-		truncated := pipelinerun.TruncateTaskLogs(*result)
-		result = &truncated
+	return render.RenderBare(opts.IO, opts.OutputFormat, page, func(w io.Writer, isTTY bool) error {
+		return renderTable(w, isTTY, opts, page)
+	})
+}
+
+func renderTable(w io.Writer, isTTY bool, opts *ListOptions, page *portal.PipelineRunPage) error {
+	if note := archiveNote(page.Archive); note != "" {
+		_, _ = fmt.Fprintln(opts.IO.ErrOut, output.DimStyle.Render(note))
 	}
 
-	// -o json writes the bare result, empty or not, before the
-	// "No pipeline runs found" short-circuit.
-	if render.ResolveFormat(opts.OutputFormat) == render.FormatJSON {
-		return output.PrintJSON(opts.IO.Out, result)
-	}
+	switch {
+	case len(page.Items) > 0:
+		now := opts.Now()
+		rows := make([][]output.Cell, 0, len(page.Items))
 
-	if len(result.PipelineRuns) == 0 {
-		_, err = fmt.Fprintln(opts.IO.Out, output.DimStyle.Render("No pipeline runs found"))
-
-		return err
-	}
-
-	if opts.IncludeReason {
-		if len(result.Tasks) > 0 {
-			return pipelinerun.RenderReason(opts.IO.Out, result)
+		for i := range page.Items {
+			rows = append(rows, pipelinerun.RunRow(&page.Items[i], now))
 		}
 
-		if err := pipelinerun.RenderNoTaskData(opts.IO.Out, result.TasksUnavailable); err != nil {
+		if err := output.PrintTable(w, isTTY, pipelinerun.RunHeaders, rows); err != nil {
 			return err
 		}
-	}
+	case page.NextCursor != nil:
+		if _, err := fmt.Fprintln(w, output.DimStyle.Render("No pipeline runs on this page")); err != nil {
+			return err
+		}
+	default:
+		_, err := fmt.Fprintln(w, output.DimStyle.Render(
+			"No pipeline runs found: the run does not exist yet, or a filter value is wrong"))
 
-	if err := renderSummaryTable(opts, result); err != nil {
 		return err
 	}
 
-	if result.Logs != "" {
-		pr := result.PipelineRuns[0]
-		header := output.SingleLine(fmt.Sprintf("Logs: %s (%s)", pr.Name, pr.Status))
-
-		return pipelinerun.RenderLogs(opts.IO.Out, header, result.Logs)
+	if page.NextCursor != nil {
+		_, _ = fmt.Fprintln(opts.IO.ErrOut, output.DimStyle.Render(moreRunsNote(len(page.Items), opts.Limit)))
 	}
 
 	return nil
 }
 
-// Column width limits for the summary table.
-const (
-	colWidthName    = 30
-	colWidthProject = 14
-	colWidthAuthor  = 14
-)
+// maxLimit is the contract maximum of the list call limit.
+const maxLimit = 50
 
-func renderSummaryTable(opts *ListOptions, result *portal.PipelineRunListResult) error {
-	return render.RenderBare(opts.IO, opts.OutputFormat, result, func(w io.Writer, isTTY bool) error {
-		rows := make([][]output.Cell, 0, len(result.PipelineRuns))
+// moreRunsNote leaves out the cursor: it is for scripts, in the JSON output.
+func moreRunsNote(shown, limit int) string {
+	next := "Narrow the list: --type, --status, --branch or --author"
+	if limit < maxLimit {
+		next = fmt.Sprintf("Show up to %d: add --limit %d", maxLimit, maxLimit)
+	}
 
-		for _, pr := range result.PipelineRuns {
-			rows = append(rows, []output.Cell{
-				output.Hyperlink(output.Truncate(pr.Name, colWidthName), pr.PortalURL),
-				pipelinerun.StatusColor(pr.Status),
-				output.Text(output.Truncate(pr.Project, colWidthProject)),
-				output.Hyperlink(pr.PRNumber, pr.PRURL),
-				output.Text(output.Truncate(pr.Author, colWidthAuthor)),
-				output.Text(pr.Type),
-				output.Text(output.FormatRelativeTime(pr.StartTime)),
-				output.Text(pr.Duration),
-			})
-		}
+	if shown == 0 {
+		return "More runs exist. " + next
+	}
 
-		return output.PrintTable(w, isTTY, pipelinerun.Headers, rows)
-	})
+	runs := "runs"
+	if shown == 1 {
+		runs = "run"
+	}
+
+	return fmt.Sprintf("Showing %d %s, newest first; more exist. %s", shown, runs, next)
+}
+
+func archiveNote(archive string) string {
+	switch archive {
+	case portal.ArchiveReady:
+		return ""
+	case portal.ArchiveNotConfigured:
+		return "note: the run history is not configured; the list holds the live runs only"
+	case portal.ArchiveUnreachable:
+		return "note: the run history does not answer; the list holds the live runs only"
+	default:
+		return "note: run history state " + output.SingleLine(archive) + "; the list can hold the live runs only"
+	}
 }

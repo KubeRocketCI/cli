@@ -103,6 +103,8 @@ type k8sContainerTerminated struct {
 	FinishedAt string `json:"finishedAt"`
 }
 
+const conditionStatusTrue = "True"
+
 // Pod values the status derivation matches, spelled as printPod matches them.
 const (
 	podReasonNodeLost        = "NodeLost"

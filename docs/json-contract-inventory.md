@@ -17,12 +17,11 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-list)
 
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
-| merged | `krci pipelinerun list -o json` | 0 | bare | empty |
-| status-running | `krci pipelinerun list --status running -o json` | 0 | bare | empty |
-| status-failed | `krci pipelinerun list --status failed -o json` | 0 | bare | empty |
-| live-unauthorized | `krci pipelinerun list -o json` | 1 | empty | `Error: authentication required: fetching live pipeline runs: unauthorized: please run 'krci auth login'` |
+| page | `krci pipelinerun list -o json` | 0 | bare | empty |
+| review-of-change | `krci pipelinerun list --project my-app --pr 42 --type review --status failed -o json` | 0 | bare | empty |
+| live-only-new-values | `krci pipelinerun list -o json` | 0 | bare | empty |
+| unauthorized | `krci pipelinerun list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci pipelinerun list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
-| reason-failed | `krci pipelinerun list --reason -o json` | 0 | bare | empty |
 
 ## `krci pipelinerun get`
 
@@ -31,10 +30,24 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-get-name)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | succeeded | `krci pipelinerun get review-my-app-main-s1a2b -o json` | 0 | bare | empty |
-| wait-failed | `krci pipelinerun get build-my-app-main-f9x8y --wait -o json` | 1 | bare | `Error: pipeline run "build-my-app-main-f9x8y" finished with status Failed; diagnose: krci pipelinerun get build-my-app-main-f9x8y --reason` |
-| reason-failed | `krci pipelinerun get build-my-app-main-f9x8y --reason -o json` | 0 | bare | empty |
-| not-found | `krci pipelinerun get ghost -o json` | 1 | empty | `Error: pipeline run "ghost" not found` |
-| no-token | `KRCI_TOKEN= krci pipelinerun get review-my-app-main-s1a2b -o json` | 1 | empty | `Error: fetching live pipeline runs: obtaining auth token: not authenticated: run 'krci auth login'` |
+| failure-cause | `krci pipelinerun get build-my-app-main-f9x8y -o json` | 0 | bare | empty |
+| wait-failed | `krci pipelinerun get build-my-app-main-f9x8y --wait -o json` | 1 | bare | `Error: pipeline run "build-my-app-main-f9x8y" ended with status Failed` |
+| not-found | `krci pipelinerun get ghost -o json` | 1 | empty | `Error: The namespace ns has no PipelineRun ghost. The list call gives the PipelineRun names.` |
+| permission-denied | `krci pipelinerun get build-my-app-main-f9x8y -o json` | 1 | empty | `Error: The Caller has no permission to get PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| no-token | `KRCI_TOKEN= krci pipelinerun get review-my-app-main-s1a2b -o json` | 1 | empty | `Error: getting pipeline run: obtaining auth token: not authenticated: run 'krci auth login'` |
+
+## `krci pipelinerun logs`
+
+Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-logs-name)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| available | `krci pipelinerun logs build-my-app-main-f9x8y --task compile --step build --lines 50 --contains build -o json` | 0 | bare | empty |
+| not-archived-yet | `krci pipelinerun logs build-my-app-main-f9x8y --task compile -o json` | 0 | bare | empty |
+| no-match | `krci pipelinerun logs build-my-app-main-f9x8y --task compile --contains panic -o json` | 0 | bare | empty |
+| task-not-found | `krci pipelinerun logs build-my-app-main-f9x8y --task lint -o json` | 1 | empty | `Error: The PipelineRun build-my-app-main-f9x8y has no Task lint. The read call of the PipelineRun gives the Task names.` |
+| unauthorized | `krci pipelinerun logs build-my-app-main-f9x8y --task compile -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| unknown-format | `krci pipelinerun logs build-my-app-main-f9x8y --task compile -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 
 ## `krci pipelinerun start`
 

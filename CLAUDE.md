@@ -44,7 +44,8 @@ Issuer URL comes from portal `config.get` (unauthenticated) — public metadata 
 
 ## Portal API client (OpenAPI)
 
-`internal/portal/openapi/spec.json` and `internal/portal/restapi/api_gen.go` are
-vendored artifacts. **Never hand-edit them.** Regenerate upstream in the portal repo
-(`pnpm --filter @my-project/trpc run generate:openapi`), copy the resulting
-`openapi.json` over `spec.json`, then run `make generate`.
+`internal/portal/openapi/spec.json` is a byte copy of the portal contract document
+at `PORTAL_API_VERSION` (Makefile); `internal/portal/restapi/api_gen.go` is generated
+from it. **Never hand-edit them.** To move to a new contract: set `PORTAL_API_VERSION`
+to the krci-portal commit SHA or release tag, run `make generate`, commit both files.
+`make verify-spec` (CI) fails when the copy or the client differs from that ref.

@@ -1,0 +1,73 @@
+{
+  "name": "build-my-app-main-f9x8y",
+  "namespace": "ns",
+  "project": "my-app",
+  "branch": "main",
+  "changeNumber": null,
+  "changeUrl": null,
+  "author": null,
+  "type": "build",
+  "pipeline": "my-app-build-semver",
+  "status": "Failed",
+  "message": "Tasks Completed: 2 (Failed: 1, Cancelled 0), Skipped: 1",
+  "startTime": "2026-01-02T09:00:00Z",
+  "completionTime": "2026-01-02T09:04:31Z",
+  "commitSha": null,
+  "origin": "archived",
+  "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-f9x8y",
+  "results": [],
+  "tasks": [
+    {
+      "name": "fetch-repository",
+      "status": "Succeeded",
+      "startTime": "2026-01-02T09:00:02Z",
+      "completionTime": "2026-01-02T09:00:14Z",
+      "retries": 0,
+      "steps": [
+        {
+          "name": "clone",
+          "status": "Succeeded",
+          "exitCode": 0,
+          "startTime": "2026-01-02T09:00:05Z",
+          "completionTime": "2026-01-02T09:00:14Z"
+        }
+      ]
+    },
+    {
+      "name": "compile",
+      "status": "Failed",
+      "startTime": "2026-01-02T09:00:15Z",
+      "completionTime": "2026-01-02T09:04:30Z",
+      "retries": 0,
+      "steps": [
+        {
+          "name": "build",
+          "status": "Failed",
+          "exitCode": 2,
+          "startTime": "2026-01-02T09:00:18Z",
+          "completionTime": "2026-01-02T09:04:29Z"
+        },
+        {
+          "name": "push",
+          "status": "Cancelled",
+          "exitCode": null,
+          "startTime": null,
+          "completionTime": null
+        }
+      ]
+    },
+    {
+      "name": "git-tag",
+      "status": "Cancelled",
+      "startTime": null,
+      "completionTime": null,
+      "retries": 0,
+      "steps": []
+    }
+  ],
+  "failureCause": {
+    "task": "compile",
+    "step": "build",
+    "excerpt": "go: downloading github.com/acme/lib v1.4.0\n./main.go:12:2: undefined: handler\nFAIL\tgithub.com/acme/my-app [build failed]"
+  }
+}
