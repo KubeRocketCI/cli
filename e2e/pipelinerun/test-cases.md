@@ -119,6 +119,11 @@ flag-value guard (`cmdutil.FinalizeTree`).
 | PR-V-46  | `krci pipelinerun list --project app --source-branch ""`        | offline | —     | `exit=1; stderr~/--source-branch requires a non-empty value/`                                    |
 | PR-V-47  | `krci pipelinerun list --source-branch --project app`           | offline | —     | `exit=1; stderr~/flag needs an argument: --source-branch/`                                       |
 | PR-V-48  | `krci pipelinerun list --source-branch feature-x -o json`       | offline | —     | `exit=1; stdout_empty; stderr~/--source-branch requires --project/` _(rejected before the call)_ |
+| PR-V-50  | `krci pipelinerun list --project ""`                            | offline | —     | `exit=1; stderr~/--project requires a non-empty value/`                                          |
+| PR-V-51  | `krci pipelinerun list --project app --branch ""`               | offline | —     | `exit=1; stderr~/--branch requires a non-empty value/`                                           |
+| PR-V-52  | `krci pipelinerun list --author "" -o json`                     | offline | —     | `exit=1; stdout_empty; stderr~/--author requires a non-empty value/` _(an empty filter is not "no filter")_ |
+| PR-V-53  | `krci pipelinerun list --type ""`                               | offline | —     | `exit=1; stderr~/--type requires a non-empty value/`                                             |
+| PR-V-54  | `krci pipelinerun list --cursor ""`                             | offline | —     | `exit=1; stderr~/--cursor requires a non-empty value/`                                           |
 | PR-V-32  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list -o yaml` | offline | —     | `exit=1; stderr~/unknown output format: yaml/; stderr!~/invalid\.example\.invalid/` _(`-o` is checked before the call)_ |
 | PR-V-33  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun get some-run -o yaml` | offline | —     | `exit=1; stderr~/unknown output format: yaml/; stderr!~/invalid\.example\.invalid/`            |
 | PR-V-34  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list --status rUnNiNg` | offline | —     | `exit=1; stderr~/status=Running/; stderr!~/invalid --status/` _(any case is accepted and sent in the contract spelling)_ |
@@ -130,6 +135,8 @@ flag-value guard (`cmdutil.FinalizeTree`).
 | PR-V-39  | `krci pipelinerun logs some-run --task`                         | offline | —     | `exit=1; stderr~/flag needs an argument: --task/`                                                |
 | PR-V-40  | `krci pipelinerun logs --unknown-flag some-run --task t`        | offline | —     | `exit=1; stderr~/unknown flag: --unknown-flag/`                                                  |
 | PR-V-41  | `krci pipelinerun logs some-run --task t --lines abc`           | offline | —     | `exit=1; stderr~/invalid argument "abc" for "--lines" flag/`                                     |
+| PR-V-55  | `krci pipelinerun logs some-run --task t --step ""`             | offline | —     | `exit=1; stderr~/--step requires a non-empty value/`                                             |
+| PR-V-56  | `krci pipelinerun logs some-run --task t --contains ""`         | offline | —     | `exit=1; stderr~/--contains requires a non-empty value/`                                         |
 | PR-V-43  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun logs some-run --task t -o yaml` | offline | —     | `exit=1; stderr~/unknown output format: yaml/; stderr!~/invalid\.example\.invalid/`            |
 | PR-V-44  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun logs some-run --task compile --step build --lines 5 --contains Err` | offline | —     | `exit=1; stderr~/pipelineruns\/some-run\/logs/; stderr~/task=compile/; stderr~/step=build/; stderr~/lines=5/; stderr~/contains=Err/` _(the flags reach the request)_ |
 
@@ -315,7 +322,8 @@ Each of the following must be covered by ≥1 row above. Tick as you add.
 - [x] `list --author`
 - [x] `list --branch`
 - [x] `list --source-branch` (runs of the changes from a branch; unknown name gives an empty list)
-- [x] `--pr`, `--branch` and `--source-branch` need `--project`; `--pr` must be positive; `--source-branch` takes a non-empty value
+- [x] `--pr`, `--branch` and `--source-branch` need `--project`; `--pr` must be positive
+- [x] an empty value of `--project`, `--author`, `--branch`, `--source-branch`, `--type`, `--cursor`, `--step` or `--contains` is rejected
 - [x] `list --type` (review / build / deploy / release)
 - [x] `list --status` (Pending, Running, Cancelling, Succeeded, Failed, Timeout, Cancelled, Unknown; any case), unknown value rejected
 - [x] `list --deployment` / `--env` (runs of an environment), empty and `--env`-only validation, no positional args

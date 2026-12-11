@@ -139,6 +139,19 @@ func (opts *ListOptions) validate(changed func(string) bool) error {
 		return fmt.Errorf("--limit must be 1 to %d", maxLimit)
 	}
 
+	for _, f := range []struct{ name, value string }{
+		{flagProject, opts.Project},
+		{"author", opts.Author},
+		{"branch", opts.Branch},
+		{"source-branch", opts.SourceBranch},
+		{"type", opts.Type},
+		{"cursor", opts.Cursor},
+	} {
+		if err := cmdutil.ValidateNonEmptyFlag(f.name, changed(f.name), f.value); err != nil {
+			return err
+		}
+	}
+
 	for _, needs := range []struct{ flag, required, why string }{
 		{"pr", flagProject, "a change number is unique within a project"},
 		{"branch", flagProject, "a branch name is unique within a project"},
@@ -148,11 +161,6 @@ func (opts *ListOptions) validate(changed func(string) bool) error {
 		if changed(needs.flag) && !changed(needs.required) {
 			return fmt.Errorf("--%s requires --%s: %s", needs.flag, needs.required, needs.why)
 		}
-	}
-
-	err := cmdutil.ValidateNonEmptyFlag("source-branch", changed("source-branch"), opts.SourceBranch)
-	if err != nil {
-		return err
 	}
 
 	if changed("deployment") {

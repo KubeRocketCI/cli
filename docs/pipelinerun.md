@@ -59,7 +59,8 @@ Scripts read further pages with the `nextCursor` of the JSON output; see
 
 ### Filters
 
-All filters combine with AND logic.
+All filters combine with AND logic. An empty value, such as `--branch ""` from
+an unset shell variable, is an error and not "no filter".
 
 | Flag           | Description                                                                          |
 |----------------|--------------------------------------------------------------------------------------|
@@ -215,6 +216,8 @@ krci run logs review-my-app-main-a1b2c3 --task compile --step build --lines 50
 | `--step`     | Step name; without it, the log of the full task, each line with its step prefix     |
 | `--lines`    | Maximum number of lines, the newest, 1 to 1000 (default 100)                        |
 | `--contains` | Keep the lines that hold this text, any case, before `--lines` applies              |
+
+An empty `--step` or `--contains` value is an error.
 
 The text goes to stdout; a note on stderr says when more lines exist than were
 printed, or when no line has the prefix of `--step` (the output is then the
