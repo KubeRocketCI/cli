@@ -28,6 +28,7 @@ type ListOptions struct {
 	PRNumber     int
 	Author       string
 	Branch       string
+	SourceBranch string
 	Type         string
 	Status       string
 	Deployment   string
@@ -57,14 +58,19 @@ JSON answer and --cursor.
 
 With --project, --pr and --type review, the first run is the Review run of the
 current revision of the change; its commitSha is the head commit it ran on.
-A project or branch that does not exist is an error. An empty list has two
-causes: the run does not exist yet, or a filter value is wrong. A page can
-hold fewer runs than --limit, or none, and still have a next page.`,
+--branch of a review run is the target branch of the change; --source-branch
+selects the runs of the changes that come from a branch, and its name is not
+checked. A project or --branch that does not exist is an error. An empty list
+has two causes: the run does not exist yet, or a filter value is wrong. A page
+can hold fewer runs than --limit, or none, and still have a next page.`,
 		Example: `  # Last 10 pipeline runs
   krci pipelinerun list
 
   # Review runs of a change; the first one is for the current revision
   krci pipelinerun list --project my-app --pr 42 --type review
+
+  # Review runs of the changes that come from a feature branch
+  krci pipelinerun list --project my-app --source-branch feature-x --type review
 
   # Build runs of a branch
   krci pipelinerun list --project my-app --branch main --type build
@@ -91,12 +97,16 @@ hold fewer runs than --limit, or none, and still have a next page.`,
 		},
 	}
 
-	cmd.Flags().StringVar(&opts.Project, "project", "", "Filter by project name (deploy runs: use --deployment and --env)")
+	cmd.Flags().StringVar(&opts.Project, flagProject, "",
+		"Filter by project name (deploy runs: use --deployment and --env)")
 	cmd.Flags().IntVar(&opts.PRNumber, "pr", 0,
 		"Filter by the change number: pull request or merge request (needs --project)")
 	cmd.Flags().StringVar(&opts.Author, "author", "", "Filter by the Git author of the change")
 	cmd.Flags().StringVar(&opts.Branch, "branch", "",
-		"Filter by Git branch; for a review run, the target branch (needs --project)")
+		"Filter by Git branch (needs --project); for a review run, the target branch: "+
+			"--source-branch takes the branch of the change")
+	cmd.Flags().StringVar(&opts.SourceBranch, "source-branch", "",
+		"Filter by the Git branch that a change comes from (needs --project)")
 	cmd.Flags().StringVar(&opts.Type, "type", "", "Filter by pipeline type (review, build, deploy, clean, ...)")
 	cmd.Flags().StringVar(&opts.Status, "status", "",
 		"Filter by status, any case ("+strings.Join(portal.PipelineRunStatuses(), ", ")+")")
@@ -130,13 +140,19 @@ func (opts *ListOptions) validate(changed func(string) bool) error {
 	}
 
 	for _, needs := range []struct{ flag, required, why string }{
-		{"pr", "project", "a change number is unique within a project"},
-		{"branch", "project", "a branch name is unique within a project"},
+		{"pr", flagProject, "a change number is unique within a project"},
+		{"branch", flagProject, "a branch name is unique within a project"},
+		{"source-branch", flagProject, "the runs of a source branch are found within one project"},
 		{"env", "deployment", "an env is a stage of a deployment"},
 	} {
 		if changed(needs.flag) && !changed(needs.required) {
 			return fmt.Errorf("--%s requires --%s: %s", needs.flag, needs.required, needs.why)
 		}
+	}
+
+	err := cmdutil.ValidateNonEmptyFlag("source-branch", changed("source-branch"), opts.SourceBranch)
+	if err != nil {
+		return err
 	}
 
 	if changed("deployment") {
@@ -156,15 +172,16 @@ func (opts *ListOptions) validate(changed func(string) bool) error {
 
 func (opts *ListOptions) query() portal.PipelineRunQuery {
 	q := portal.PipelineRunQuery{
-		Project:     opts.Project,
-		Author:      opts.Author,
-		Branch:      opts.Branch,
-		Type:        opts.Type,
-		Status:      opts.Status,
-		Deployment:  opts.Deployment,
-		Environment: opts.Env,
-		Limit:       opts.Limit,
-		Cursor:      opts.Cursor,
+		Project:      opts.Project,
+		Author:       opts.Author,
+		Branch:       opts.Branch,
+		SourceBranch: opts.SourceBranch,
+		Type:         opts.Type,
+		Status:       opts.Status,
+		Deployment:   opts.Deployment,
+		Environment:  opts.Env,
+		Limit:        opts.Limit,
+		Cursor:       opts.Cursor,
 	}
 
 	if opts.PRNumber > 0 {
@@ -227,6 +244,8 @@ func renderTable(w io.Writer, isTTY bool, opts *ListOptions, page *portal.Pipeli
 
 // maxLimit is the contract maximum of the list call limit.
 const maxLimit = 50
+
+const flagProject = "project"
 
 // moreRunsNote leaves out the cursor: it is for scripts, in the JSON output.
 func moreRunsNote(shown, limit int) string {

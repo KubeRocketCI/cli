@@ -3,11 +3,14 @@
   "namespace": "ns",
   "project": "my-app",
   "branch": "main",
+  "sourceBranch": null,
   "changeNumber": null,
   "changeUrl": null,
   "author": null,
   "type": "build",
   "pipeline": "my-app-build-semver",
+  "deployment": null,
+  "environment": null,
   "status": "Failed",
   "message": "Tasks Completed: 2 (Failed: 1, Cancelled 0), Skipped: 1",
   "startTime": "2026-01-02T09:00:00Z",
@@ -20,6 +23,7 @@
     {
       "name": "fetch-repository",
       "status": "Succeeded",
+      "message": "All Steps have completed executing",
       "startTime": "2026-01-02T09:00:02Z",
       "completionTime": "2026-01-02T09:00:14Z",
       "retries": 0,
@@ -36,6 +40,7 @@
     {
       "name": "compile",
       "status": "Failed",
+      "message": "\"step-build\" exited with code 2: Error",
       "startTime": "2026-01-02T09:00:15Z",
       "completionTime": "2026-01-02T09:04:30Z",
       "retries": 0,
@@ -59,6 +64,7 @@
     {
       "name": "git-tag",
       "status": "Cancelled",
+      "message": null,
       "startTime": null,
       "completionTime": null,
       "retries": 0,

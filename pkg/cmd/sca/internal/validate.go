@@ -39,16 +39,6 @@ const SeverityFlagUsage = "minimum severity to include (inclusive). " +
 	"'high' returns high+critical; 'medium' returns medium+high+critical; etc. " +
 	"INFO includes UNASSIGNED."
 
-// ValidateNonEmptyFlag rejects a flag that was explicitly supplied with an
-// empty value. changed is true when the flag was set on the command line.
-func ValidateNonEmptyFlag(name string, changed bool, value string) error {
-	if changed && value == "" {
-		return fmt.Errorf("--%s requires a non-empty value", name)
-	}
-
-	return nil
-}
-
 // ValidatePageBounds rejects out-of-range --page / --page-size values. Shared
 // between every paginated sca verb so the ceiling is enforced uniformly.
 func ValidatePageBounds(page, pageSize int) error {
@@ -73,7 +63,7 @@ func ValidateCodebaseCommand(cmd *cobra.Command, outputFormat, codebase, branch 
 		return err
 	}
 
-	return ValidateNonEmptyFlag("branch", cmd.Flags().Changed("branch"), branch)
+	return cmdutil.ValidateNonEmptyFlag("branch", cmd.Flags().Changed("branch"), branch)
 }
 
 // Canonical Dep-Track severity values.

@@ -913,6 +913,9 @@ type PipelineRunListParams struct {
 	// Branch The Git branch name, as the Git server names it. For a Review run, the target branch. Needs `project`.
 	Branch *string `form:"branch,omitempty" json:"branch,omitempty"`
 
+	// SourceBranch The Git branch that a change comes from, as the Git server names it. Matches each run type with a change number. Needs `project`. The Portal does not check the name against the Git server.
+	SourceBranch *string `form:"sourceBranch,omitempty" json:"sourceBranch,omitempty"`
+
 	// Type The pipeline type, for example `build`, `review`, `deploy`.
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
 
@@ -2039,6 +2042,22 @@ func NewPipelineRunListRequest(server string, params *PipelineRunListParams) (*h
 		if params.Branch != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.SourceBranch != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "sourceBranch", runtime.ParamLocationQuery, *params.SourceBranch); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -3802,16 +3821,25 @@ type PipelineRunListResponse struct {
 			// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
 			CommitSha      nullable.Nullable[string] `json:"commitSha"`
 			CompletionTime nullable.Nullable[string] `json:"completionTime"`
-			Message        nullable.Nullable[string] `json:"message"`
-			Name           string                    `json:"name"`
-			Namespace      string                    `json:"namespace"`
+
+			// Deployment The Deployment of a deploy or clean run.
+			Deployment nullable.Nullable[string] `json:"deployment"`
+
+			// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+			Environment nullable.Nullable[string] `json:"environment"`
+			Message     nullable.Nullable[string] `json:"message"`
+			Name        string                    `json:"name"`
+			Namespace   string                    `json:"namespace"`
 
 			// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 			Origin    PipelineRunList200ItemsOrigin `json:"origin"`
 			Pipeline  nullable.Nullable[string]     `json:"pipeline"`
 			PortalUrl nullable.Nullable[string]     `json:"portalUrl"`
 			Project   nullable.Nullable[string]     `json:"project"`
-			StartTime nullable.Nullable[string]     `json:"startTime"`
+
+			// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+			SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+			StartTime    nullable.Nullable[string] `json:"startTime"`
 
 			// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 			Status PipelineRunList200ItemsStatus `json:"status"`
@@ -3874,16 +3902,25 @@ type PipelineRunBuild2000 struct {
 		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
 		CommitSha      nullable.Nullable[string] `json:"commitSha"`
 		CompletionTime nullable.Nullable[string] `json:"completionTime"`
-		Message        nullable.Nullable[string] `json:"message"`
-		Name           string                    `json:"name"`
-		Namespace      string                    `json:"namespace"`
+
+		// Deployment The Deployment of a deploy or clean run.
+		Deployment nullable.Nullable[string] `json:"deployment"`
+
+		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+		Environment nullable.Nullable[string] `json:"environment"`
+		Message     nullable.Nullable[string] `json:"message"`
+		Name        string                    `json:"name"`
+		Namespace   string                    `json:"namespace"`
 
 		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 		Origin    PipelineRunBuild2000PipelineRunOrigin `json:"origin"`
 		Pipeline  nullable.Nullable[string]             `json:"pipeline"`
 		PortalUrl nullable.Nullable[string]             `json:"portalUrl"`
 		Project   nullable.Nullable[string]             `json:"project"`
-		StartTime nullable.Nullable[string]             `json:"startTime"`
+
+		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+		StartTime    nullable.Nullable[string] `json:"startTime"`
 
 		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 		Status PipelineRunBuild2000PipelineRunStatus `json:"status"`
@@ -4029,7 +4066,13 @@ type PipelineRunGetResponse struct {
 		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
 		CommitSha      nullable.Nullable[string] `json:"commitSha"`
 		CompletionTime nullable.Nullable[string] `json:"completionTime"`
-		FailureCause   nullable.Nullable[struct {
+
+		// Deployment The Deployment of a deploy or clean run.
+		Deployment nullable.Nullable[string] `json:"deployment"`
+
+		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+		Environment  nullable.Nullable[string] `json:"environment"`
+		FailureCause nullable.Nullable[struct {
 			// Excerpt The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.
 			Excerpt nullable.Nullable[string] `json:"excerpt"`
 
@@ -4054,15 +4097,21 @@ type PipelineRunGetResponse struct {
 			// Value An array or object value is JSON text.
 			Value string `json:"value"`
 		} `json:"results"`
-		StartTime nullable.Nullable[string] `json:"startTime"`
+
+		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+		StartTime    nullable.Nullable[string] `json:"startTime"`
 
 		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 		Status PipelineRunGet200Status `json:"status"`
 		Tasks  []struct {
 			CompletionTime nullable.Nullable[string] `json:"completionTime"`
-			Name           string                    `json:"name"`
-			Retries        int                       `json:"retries"`
-			StartTime      nullable.Nullable[string] `json:"startTime"`
+
+			// Message The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.
+			Message   nullable.Nullable[string] `json:"message"`
+			Name      string                    `json:"name"`
+			Retries   int                       `json:"retries"`
+			StartTime nullable.Nullable[string] `json:"startTime"`
 
 			// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 			Status PipelineRunGet200TasksStatus `json:"status"`
@@ -5197,16 +5246,25 @@ func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse,
 				// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
 				CommitSha      nullable.Nullable[string] `json:"commitSha"`
 				CompletionTime nullable.Nullable[string] `json:"completionTime"`
-				Message        nullable.Nullable[string] `json:"message"`
-				Name           string                    `json:"name"`
-				Namespace      string                    `json:"namespace"`
+
+				// Deployment The Deployment of a deploy or clean run.
+				Deployment nullable.Nullable[string] `json:"deployment"`
+
+				// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+				Environment nullable.Nullable[string] `json:"environment"`
+				Message     nullable.Nullable[string] `json:"message"`
+				Name        string                    `json:"name"`
+				Namespace   string                    `json:"namespace"`
 
 				// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 				Origin    PipelineRunList200ItemsOrigin `json:"origin"`
 				Pipeline  nullable.Nullable[string]     `json:"pipeline"`
 				PortalUrl nullable.Nullable[string]     `json:"portalUrl"`
 				Project   nullable.Nullable[string]     `json:"project"`
-				StartTime nullable.Nullable[string]     `json:"startTime"`
+
+				// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+				SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+				StartTime    nullable.Nullable[string] `json:"startTime"`
 
 				// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 				Status PipelineRunList200ItemsStatus `json:"status"`
@@ -5486,7 +5544,13 @@ func ParsePipelineRunGetResponse(rsp *http.Response) (*PipelineRunGetResponse, e
 			// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
 			CommitSha      nullable.Nullable[string] `json:"commitSha"`
 			CompletionTime nullable.Nullable[string] `json:"completionTime"`
-			FailureCause   nullable.Nullable[struct {
+
+			// Deployment The Deployment of a deploy or clean run.
+			Deployment nullable.Nullable[string] `json:"deployment"`
+
+			// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+			Environment  nullable.Nullable[string] `json:"environment"`
+			FailureCause nullable.Nullable[struct {
 				// Excerpt The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.
 				Excerpt nullable.Nullable[string] `json:"excerpt"`
 
@@ -5511,15 +5575,21 @@ func ParsePipelineRunGetResponse(rsp *http.Response) (*PipelineRunGetResponse, e
 				// Value An array or object value is JSON text.
 				Value string `json:"value"`
 			} `json:"results"`
-			StartTime nullable.Nullable[string] `json:"startTime"`
+
+			// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+			SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+			StartTime    nullable.Nullable[string] `json:"startTime"`
 
 			// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 			Status PipelineRunGet200Status `json:"status"`
 			Tasks  []struct {
 				CompletionTime nullable.Nullable[string] `json:"completionTime"`
-				Name           string                    `json:"name"`
-				Retries        int                       `json:"retries"`
-				StartTime      nullable.Nullable[string] `json:"startTime"`
+
+				// Message The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.
+				Message   nullable.Nullable[string] `json:"message"`
+				Name      string                    `json:"name"`
+				Retries   int                       `json:"retries"`
+				StartTime nullable.Nullable[string] `json:"startTime"`
 
 				// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 				Status PipelineRunGet200TasksStatus `json:"status"`

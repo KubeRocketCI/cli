@@ -17,16 +17,6 @@ import (
 // verb, mirroring the shared Zod schema cap on portal-side.
 const MaxPageSize = 500
 
-// ValidateNonEmptyFlag rejects a flag that was explicitly supplied with an
-// empty value. changed is true when the flag was set on the command line.
-func ValidateNonEmptyFlag(name string, changed bool, value string) error {
-	if changed && value == "" {
-		return fmt.Errorf("--%s requires a non-empty value", name)
-	}
-
-	return nil
-}
-
 // ValidateScopeMutex rejects commands that set both --pr and --branch,
 // since SonarQube treats the two as mutually exclusive scope selectors.
 func ValidateScopeMutex(pullRequest, branch string) error {
@@ -49,11 +39,11 @@ func ValidateProjectCommand(cmd *cobra.Command, outputFormat, project, pullReque
 		return err
 	}
 
-	if err := ValidateNonEmptyFlag("pr", cmd.Flags().Changed("pr"), pullRequest); err != nil {
+	if err := cmdutil.ValidateNonEmptyFlag("pr", cmd.Flags().Changed("pr"), pullRequest); err != nil {
 		return err
 	}
 
-	if err := ValidateNonEmptyFlag("branch", cmd.Flags().Changed("branch"), branch); err != nil {
+	if err := cmdutil.ValidateNonEmptyFlag("branch", cmd.Flags().Changed("branch"), branch); err != nil {
 		return err
 	}
 

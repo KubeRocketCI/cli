@@ -60,11 +60,14 @@ type PipelineRun struct {
 	Namespace      string  `json:"namespace"`
 	Project        *string `json:"project"`
 	Branch         *string `json:"branch"`
+	SourceBranch   *string `json:"sourceBranch"`
 	ChangeNumber   *string `json:"changeNumber"`
 	ChangeURL      *string `json:"changeUrl"`
 	Author         *string `json:"author"`
 	Type           *string `json:"type"`
 	Pipeline       *string `json:"pipeline"`
+	Deployment     *string `json:"deployment"`
+	Environment    *string `json:"environment"`
 	Status         string  `json:"status"`
 	Message        *string `json:"message"`
 	StartTime      *string `json:"startTime"`
@@ -103,6 +106,7 @@ type PipelineRunResult struct {
 type PipelineRunTask struct {
 	Name           string            `json:"name"`
 	Status         string            `json:"status"`
+	Message        *string           `json:"message"`
 	StartTime      *string           `json:"startTime"`
 	CompletionTime *string           `json:"completionTime"`
 	Retries        int               `json:"retries"`

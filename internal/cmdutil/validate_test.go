@@ -92,6 +92,15 @@ func TestValidateStringFlags(t *testing.T) {
 	}
 }
 
+func TestValidateNonEmptyFlag(t *testing.T) {
+	t.Parallel()
+
+	require.NoError(t, ValidateNonEmptyFlag("pr", false, ""), "a flag that is not set")
+	require.NoError(t, ValidateNonEmptyFlag("pr", true, "123"))
+	require.EqualError(t, ValidateNonEmptyFlag("pr", true, ""), "--pr requires a non-empty value")
+	require.EqualError(t, ValidateNonEmptyFlag("branch", true, ""), "--branch requires a non-empty value")
+}
+
 func TestIsValidDNS1123Label(t *testing.T) {
 	t.Parallel()
 

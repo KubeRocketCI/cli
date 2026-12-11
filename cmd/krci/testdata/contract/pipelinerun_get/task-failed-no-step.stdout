@@ -1,0 +1,46 @@
+{
+  "name": "deploy-demo-dev-n0p0d",
+  "namespace": "ns",
+  "project": null,
+  "branch": null,
+  "sourceBranch": null,
+  "changeNumber": null,
+  "changeUrl": null,
+  "author": null,
+  "type": "deploy",
+  "pipeline": "deploy",
+  "deployment": "demo",
+  "environment": "dev",
+  "status": "Failed",
+  "message": "Tasks Completed: 1 (Failed: 1, Cancelled 0), Skipped: 2",
+  "startTime": "2026-01-02T09:30:00Z",
+  "completionTime": "2026-01-02T09:30:01Z",
+  "commitSha": null,
+  "origin": "archived",
+  "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/deploy-demo-dev-n0p0d",
+  "results": [],
+  "tasks": [
+    {
+      "name": "deploy-app",
+      "status": "Failed",
+      "message": "failed to create task run pod \"deploy-demo-dev-n0p0d-deploy-app\": translating TaskSpec to Pod: serviceaccounts \"deployer\" not found. Maybe invalid TaskSpec",
+      "startTime": "2026-01-02T09:30:00Z",
+      "completionTime": "2026-01-02T09:30:00Z",
+      "retries": 0,
+      "steps": [
+        {
+          "name": "deploy",
+          "status": "Unknown",
+          "exitCode": null,
+          "startTime": null,
+          "completionTime": null
+        }
+      ]
+    }
+  ],
+  "failureCause": {
+    "task": "deploy-app",
+    "step": null,
+    "excerpt": null
+  }
+}

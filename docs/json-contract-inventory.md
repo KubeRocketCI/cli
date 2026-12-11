@@ -19,6 +19,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-list)
 |---|---|---|---|---|
 | page | `krci pipelinerun list -o json` | 0 | bare | empty |
 | review-of-change | `krci pipelinerun list --project my-app --pr 42 --type review --status failed -o json` | 0 | bare | empty |
+| source-branch | `krci pipelinerun list --project my-app --source-branch feature-x -o json` | 0 | bare | empty |
+| source-branch-without-project | `krci pipelinerun list --source-branch feature-x -o json` | 1 | empty | `Error: --source-branch requires --project: the runs of a source branch are found within one project` |
 | live-only-new-values | `krci pipelinerun list -o json` | 0 | bare | empty |
 | unauthorized | `krci pipelinerun list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci pipelinerun list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
@@ -31,6 +33,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-get-name)
 |---|---|---|---|---|
 | succeeded | `krci pipelinerun get review-my-app-main-s1a2b -o json` | 0 | bare | empty |
 | failure-cause | `krci pipelinerun get build-my-app-main-f9x8y -o json` | 0 | bare | empty |
+| task-failed-no-step | `krci pipelinerun get deploy-demo-dev-n0p0d -o json` | 0 | bare | empty |
 | wait-failed | `krci pipelinerun get build-my-app-main-f9x8y --wait -o json` | 1 | bare | `Error: pipeline run "build-my-app-main-f9x8y" ended with status Failed` |
 | not-found | `krci pipelinerun get ghost -o json` | 1 | empty | `Error: The namespace ns has no PipelineRun ghost. The list call gives the PipelineRun names.` |
 | permission-denied | `krci pipelinerun get build-my-app-main-f9x8y -o json` | 1 | empty | `Error: The Caller has no permission to get PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |

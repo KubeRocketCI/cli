@@ -46,18 +46,19 @@ const pageBody = `{
   "items": [
     {
       "name": "review-my-app-main-a1b2c", "namespace": "ns", "project": "my-app", "branch": "main",
-      "changeNumber": "42", "changeUrl": "https://git.example.com/my-app/merge_requests/42",
-      "author": "dev", "type": "review", "pipeline": "review-pipeline", "status": "Failed",
+      "sourceBranch": "feature-x", "changeNumber": "42",
+      "changeUrl": "https://git.example.com/my-app/merge_requests/42", "author": "dev", "type": "review",
+      "pipeline": "review-pipeline", "deployment": null, "environment": null, "status": "Failed",
       "message": null, "startTime": "2026-01-02T10:00:00Z", "completionTime": "2026-01-02T10:05:00Z",
       "commitSha": "0123456789abcdef0123456789abcdef01234567", "origin": "archived",
       "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/review-my-app-main-a1b2c",
       "addedLater": {"x": 1}
     },
     {
-      "name": "build-my-app-main-q1w2e", "namespace": "ns", "project": "my-app", "branch": "main",
-      "changeNumber": null, "changeUrl": null, "author": null, "type": "build", "pipeline": null,
-      "status": "Queued", "message": null, "startTime": null, "completionTime": null,
-      "commitSha": null, "origin": "live", "portalUrl": null
+      "name": "deploy-demo-dev-q1w2e", "namespace": "ns", "project": null, "branch": null,
+      "sourceBranch": null, "changeNumber": null, "changeUrl": null, "author": null, "type": "deploy",
+      "pipeline": null, "deployment": "demo", "environment": "dev", "status": "Queued", "message": null,
+      "startTime": null, "completionTime": null, "commitSha": null, "origin": "live", "portalUrl": null
     }
   ],
   "nextCursor": "c2",
@@ -80,13 +81,13 @@ func TestList_SendsEachFilterUnderItsContractName(t *testing.T) {
 		{
 			name: "every filter and the page",
 			query: PipelineRunQuery{
-				Project: "my-app", ChangeNumber: "42", Author: "dev", Branch: "main", Type: "review",
-				Status: StatusFailed, Deployment: "demo", Environment: "dev", Limit: 50, Cursor: "c1",
+				Project: "my-app", ChangeNumber: "42", Author: "dev", Branch: "main", SourceBranch: "feature-x",
+				Type: "review", Status: StatusFailed, Deployment: "demo", Environment: "dev", Limit: 50, Cursor: "c1",
 			},
 			want: url.Values{
 				"namespace": {testNamespace}, "project": {"my-app"}, "changeNumber": {"42"}, "author": {"dev"},
-				"branch": {"main"}, "type": {"review"}, "status": {"Failed"}, "deployment": {"demo"},
-				"environment": {"dev"}, "limit": {"50"}, "cursor": {"c1"},
+				"branch": {"main"}, "sourceBranch": {"feature-x"}, "type": {"review"}, "status": {"Failed"},
+				"deployment": {"demo"}, "environment": {"dev"}, "limit": {"50"}, "cursor": {"c1"},
 			},
 		},
 	}
@@ -126,7 +127,12 @@ func TestList_DecodesThePageAndToleratesNewContractValues(t *testing.T) {
 	assert.Equal(t, "42", *page.Items[0].ChangeNumber)
 	assert.Equal(t, "0123456789abcdef0123456789abcdef01234567", *page.Items[0].CommitSHA)
 	assert.Equal(t, "archived", page.Items[0].Origin)
+	assert.Equal(t, "feature-x", *page.Items[0].SourceBranch)
+	assert.Nil(t, page.Items[0].Deployment)
 	assert.Nil(t, page.Items[1].ChangeNumber)
+	assert.Nil(t, page.Items[1].SourceBranch)
+	assert.Equal(t, "demo", *page.Items[1].Deployment)
+	assert.Equal(t, "dev", *page.Items[1].Environment)
 	assert.Equal(t, "Queued", page.Items[1].Status, "an unknown enum value is kept")
 	assert.Equal(t, "c2", *page.NextCursor)
 	assert.Equal(t, ArchiveReady, page.Archive)
@@ -139,15 +145,16 @@ func TestList_DecodesThePageAndToleratesNewContractValues(t *testing.T) {
 
 const detailBody = `{
   "name": "review-my-app-main-a1b2c", "namespace": "ns", "project": "my-app", "branch": "main",
-  "changeNumber": "42", "changeUrl": null, "author": "dev", "type": "review", "pipeline": "review-pipeline",
+  "sourceBranch": "feature-x", "changeNumber": "42", "changeUrl": null, "author": "dev", "type": "review",
+  "pipeline": "review-pipeline", "deployment": null, "environment": null,
   "status": "Failed", "message": "Tasks Completed: 2 (Failed: 1, Cancelled 0), Skipped: 1",
   "startTime": "2026-01-02T10:00:00Z", "completionTime": "2026-01-02T10:05:00Z", "commitSha": null,
   "origin": "archived", "portalUrl": null,
   "results": [{"name": "VCS_TAG", "value": "build/1.2.3"}],
   "tasks": [
     {
-      "name": "compile", "status": "Failed", "startTime": "2026-01-02T10:01:00Z",
-      "completionTime": "2026-01-02T10:04:00Z", "retries": 1,
+      "name": "compile", "status": "Failed", "message": "\"step-build\" exited with code 2",
+      "startTime": "2026-01-02T10:01:00Z", "completionTime": "2026-01-02T10:04:00Z", "retries": 1,
       "steps": [
         {"name": "build", "status": "Failed", "exitCode": 2, "startTime": "2026-01-02T10:01:05Z",
          "completionTime": "2026-01-02T10:04:00Z"},
@@ -175,6 +182,8 @@ func TestGet_DecodesTheRead(t *testing.T) {
 	assert.Equal(t, []PipelineRunResult{{Name: "VCS_TAG", Value: "build/1.2.3"}}, run.Results)
 	require.Len(t, run.Tasks, 1)
 	assert.Equal(t, 1, run.Tasks[0].Retries)
+	assert.Equal(t, `"step-build" exited with code 2`, *run.Tasks[0].Message)
+	assert.Equal(t, "feature-x", *run.SourceBranch)
 	require.Len(t, run.Tasks[0].Steps, 2)
 	assert.Equal(t, 2, *run.Tasks[0].Steps[0].ExitCode)
 	assert.Nil(t, run.Tasks[0].Steps[1].ExitCode)

@@ -77,8 +77,11 @@ const (
 	nameDeploymentNotFound = "deployment-not-found"
 	nameEnvNotFound        = "env-not-found"
 
-	runSucceeded = "review-my-app-main-s1a2b"
-	runFailed    = "build-my-app-main-f9x8y"
+	runSucceeded    = "review-my-app-main-s1a2b"
+	runFailed       = "build-my-app-main-f9x8y"
+	runFailedNoStep = "deploy-demo-dev-n0p0d"
+
+	sourceBranch = "feature-x"
 
 	startPipeline = "my-app-release"
 	buildProject  = "my-app"
@@ -159,12 +162,18 @@ var contractRows = []contractRow{
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs", name: "page"},
 	{cmd: cmdPipelineRunList, args: []string{"--project", projectName, "--pr", "42", "--type", "review", "--status", "failed"},
 		format: formatJSON, fixture: "runs-review", name: "review-of-change"},
+	{cmd: cmdPipelineRunList, args: []string{"--project", projectName, "--source-branch", sourceBranch},
+		format: formatJSON, fixture: "runs-source-branch", name: "source-branch"},
+	{cmd: cmdPipelineRunList, args: []string{"--source-branch", sourceBranch}, format: formatJSON, fixture: "none",
+		wantExit: 1, name: "source-branch-without-project"},
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-live-only", name: "live-only-new-values"},
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-401", wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdPipelineRunList, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
 
 	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, fixture: "run-succeeded", name: "succeeded"},
 	{cmd: cmdPipelineRunGet, args: []string{runFailed}, format: formatJSON, fixture: "run-failed", name: "failure-cause"},
+	{cmd: cmdPipelineRunGet, args: []string{runFailedNoStep}, format: formatJSON, fixture: "run-failed-no-step",
+		name: "task-failed-no-step"},
 	{cmd: cmdPipelineRunGet, args: []string{runFailed, "--wait"}, format: formatJSON, fixture: "run-failed",
 		wantExit: 1, name: "wait-failed"},
 	{cmd: cmdPipelineRunGet, args: []string{"ghost"}, format: formatJSON, fixture: "run-404", wantExit: 1,
@@ -430,6 +439,9 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"namespace": {baseNamespace}, "project": {projectName}, "changeNumber": {"42"}, "type": {"review"},
 		"status": {"Failed"},
 	}, "runs-review")
+	sourceBranchRuns := getQuery(pathRuns, url.Values{
+		"namespace": {baseNamespace}, "project": {projectName}, "sourceBranch": {sourceBranch},
+	}, "runs-source-branch")
 	liveOnly := runs
 	liveOnly.body = file("runs-live-only")
 	inNamespace := url.Values{"namespace": {baseNamespace}}
@@ -529,10 +541,12 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	return map[string][]route{
 		"runs":                 {runs},
 		"runs-review":          {reviewRuns},
+		"runs-source-branch":   {sourceBranchRuns},
 		"runs-live-only":       {liveOnly},
 		"runs-401":             {deny(runs)},
 		"run-succeeded":        {runRead(runSucceeded, "run-succeeded")},
 		"run-failed":           {runRead(runFailed, "run-failed")},
+		"run-failed-no-step":   {runRead(runFailedNoStep, "run-failed-no-step")},
 		"run-404":              {fail(runRead("ghost", "run-succeeded"), http.StatusNotFound, file("run-not-found"))},
 		"run-403":              {fail(runRead(runFailed, "run-failed"), http.StatusForbidden, file("permission-denied"))},
 		"logs":                 {logs},

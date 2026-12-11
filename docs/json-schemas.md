@@ -744,11 +744,14 @@ KubeRocketCI API, the run the Portal created: the
     "namespace": "ns",
     "project": "my-app",
     "branch": "main",
+    "sourceBranch": null,
     "changeNumber": null,
     "changeUrl": null,
     "author": null,
     "type": "build",
     "pipeline": "my-app-build-semver",
+    "deployment": null,
+    "environment": null,
     "status": "Pending",
     "message": null,
     "startTime": null,
@@ -1058,11 +1061,14 @@ Bare object, no envelope: the answer of the list call of the KubeRocketCI API
       "namespace": "ns",
       "project": "my-app",
       "branch": "main",
+      "sourceBranch": "feature-x",
       "changeNumber": "42",
       "changeUrl": "https://git.example.com/acme/my-app/-/merge_requests/42",
       "author": "dev-user",
       "type": "review",
       "pipeline": "my-app-review",
+      "deployment": null,
+      "environment": null,
       "status": "Failed",
       "message": "Tasks Completed: 3 (Failed: 1, Cancelled 0), Skipped: 2",
       "startTime": "2026-01-02T09:40:00Z",
@@ -1088,10 +1094,12 @@ present; a field the run does not have is `null`.
 | `name`, `namespace` | The run reference |
 | `project` | Project name; `null` for deploy and clean runs |
 | `branch` | Git branch name; for a Review run, the target branch of the change |
+| `sourceBranch` | Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge; `null` for a run with no change number, and for a Gerrit change |
 | `changeNumber`, `changeUrl` | Number and URL of the pull request or merge request |
 | `author` | Git author of the change |
 | `type` | Pipeline type: `review`, `build`, `deploy`, ... |
 | `pipeline` | Tekton Pipeline name |
+| `deployment`, `environment` | Deployment and environment of a deploy or clean run, the values `--deployment` and `--env` take; `null` for other runs. An archived item of `items` has them only when the run history keeps the two run labels; `pipelinerun get` has them for each run |
 | `status` | `Pending`, `Running` and `Cancelling` mean in progress; `Succeeded`, `Failed`, `Timeout`, `Cancelled` and `Unknown` are end statuses |
 | `message` | Status message; can be `null` for an archived run |
 | `startTime`, `completionTime` | RFC 3339 times |
@@ -1107,6 +1115,9 @@ Rules:
   run of the current revision of the change; compare its `commitSha` with the
   head commit.
 - A `--project` or `--branch` that does not exist is an error, exit `1`.
+- `--branch` filters by `branch`, `--source-branch` by `sourceBranch`. The
+  runs of a feature branch are found with `--source-branch`; a name with no
+  run gives an empty `items`.
 - An empty `items` exits `0`. It has two causes: the run does not exist yet,
   or a filter value is wrong.
 - `nextCursor` is `null` on the last page; pass it to `--cursor`, with the
@@ -1134,11 +1145,14 @@ Bare object, no envelope: the answer of the read call of the KubeRocketCI API
   "namespace": "ns",
   "project": "my-app",
   "branch": "main",
+  "sourceBranch": null,
   "changeNumber": null,
   "changeUrl": null,
   "author": null,
   "type": "build",
   "pipeline": "my-app-build-semver",
+  "deployment": null,
+  "environment": null,
   "status": "Failed",
   "message": "Tasks Completed: 2 (Failed: 1, Cancelled 0), Skipped: 1",
   "startTime": "2026-01-02T09:00:00Z",
@@ -1151,6 +1165,7 @@ Bare object, no envelope: the answer of the read call of the KubeRocketCI API
     {
       "name": "compile",
       "status": "Failed",
+      "message": "\"step-build\" exited with code 2: Error",
       "startTime": "2026-01-02T09:00:15Z",
       "completionTime": "2026-01-02T09:04:30Z",
       "retries": 0,
@@ -1177,13 +1192,19 @@ Rules:
 
 - `results` lists the pipeline results as `name` and `value`, for example
   `VCS_TAG` of a build; an array or object value is JSON text.
-- `tasks[]` has each task with its `retries` and its `steps[]`; a step has
-  its `exitCode`, `null` before it ends.
+- `tasks[]` has each task with its `message`, its `retries` and its
+  `steps[]`; a step has its `exitCode`, `null` before it ends.
+- `message` of a task is the message of its Tekton condition, for each status;
+  a task that passed has a standard text. It is `null` when the task has no
+  condition or an empty message.
 - `failureCause` is `null` for a run that did not fail. `task` is the failed
   task, `step` the first step with an exit code that is not zero, `excerpt`
   the last 25 lines of its log. `excerpt` is `null` while the run history has
   no log of the step; read it later with
   [`pipelinerun logs`](#krci-pipelinerun-logs-name).
+- A task can fail with no failed step, for example when its pod cannot be
+  created. `failureCause.step` is then `null` and the `message` of the task
+  holds the cause.
 - The same fields for a live and an archived run; only `origin` differs.
 - `--wait` reads the run every 10 seconds until an end status; details in
   [Waiting for a run](pipelinerun.md#waiting-for-a-run---wait). A run that

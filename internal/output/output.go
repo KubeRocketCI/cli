@@ -455,10 +455,15 @@ type DetailLine struct {
 }
 
 // PrintDetailLines writes one "<label>: <value>" line per entry, each on one
-// row with its control characters visible. Plain output pads "<label>:" to
-// detailLabelWidth columns. When isTTY, labels use LabelStyle and a non-zero
-// Styled replaces the ValueStyle rendering of Value.
+// row with its control characters visible. The "<label>:" column is
+// detailLabelWidth columns, or as wide as the longest label of lines needs to
+// keep one space before its value. When isTTY, labels use LabelStyle and a
+// non-zero Styled replaces the ValueStyle rendering of Value.
 func PrintDetailLines(w io.Writer, isTTY bool, lines []DetailLine) error {
+	longest := LabelWidth(lines) + len(":")
+	plainWidth := max(detailLabelWidth, longest+1)
+	labelStyle := LabelStyle.Width(max(detailLabelWidth, longest))
+
 	for _, l := range lines {
 		label, value := cell(l.Label), cell(l.Value)
 
@@ -470,9 +475,9 @@ func PrintDetailLines(w io.Writer, isTTY bool, lines []DetailLine) error {
 				value = l.Styled.styled
 			}
 
-			_, err = fmt.Fprintf(w, "%s %s\n", LabelStyle.Render(label+":"), value)
+			_, err = fmt.Fprintf(w, "%s %s\n", labelStyle.Render(label+":"), value)
 		} else {
-			_, err = fmt.Fprintf(w, "%-*s%s\n", detailLabelWidth, label+":", value)
+			_, err = fmt.Fprintf(w, "%-*s%s\n", plainWidth, label+":", value)
 		}
 
 		if err != nil {
