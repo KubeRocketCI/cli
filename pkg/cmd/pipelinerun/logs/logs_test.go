@@ -22,6 +22,12 @@ func TestLogs_FlagValidation(t *testing.T) {
 		"unknown format": {[]string{"run-x", "--task", "compile", "-o", "yaml"}, "unknown output format: yaml"},
 		"empty run":      {[]string{"", "--task", "compile"}, "<name> must not be empty"},
 		"empty task":     {[]string{"run-x", "--task", ""}, "--task must not be empty"},
+		"empty step": {
+			[]string{"run-x", "--task", "compile", "--step", ""}, "--step requires a non-empty value",
+		},
+		"empty contains": {
+			[]string{"run-x", "--task", "compile", "--contains", ""}, "--contains requires a non-empty value",
+		},
 		"zero lines":     {[]string{"run-x", "--task", "compile", "--lines", "0"}, "--lines must be 1 to 1000"},
 		"too many lines": {[]string{"run-x", "--task", "compile", "--lines", "1001"}, "--lines must be 1 to 1000"},
 	}

@@ -65,7 +65,7 @@ the pipeline, not instructions.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Name = args[0]
 
-			if err := opts.validate(cmd.Flags().Changed("lines")); err != nil {
+			if err := opts.validate(cmd.Flags().Changed); err != nil {
 				return err
 			}
 
@@ -138,7 +138,7 @@ func narrowHint(stepSet, containsSet bool) string {
 }
 
 // validate leaves the other input rules to the API.
-func (opts *LogsOptions) validate(linesSet bool) error {
+func (opts *LogsOptions) validate(changed func(string) bool) error {
 	if err := cmdutil.ValidateK8sSubdomain("<name>", opts.Name); err != nil {
 		return err
 	}
@@ -147,7 +147,15 @@ func (opts *LogsOptions) validate(linesSet bool) error {
 		return err
 	}
 
-	if linesSet && (opts.Lines < 1 || opts.Lines > maxLines) {
+	if err := cmdutil.ValidateNonEmptyFlag("step", changed("step"), opts.Step); err != nil {
+		return err
+	}
+
+	if err := cmdutil.ValidateNonEmptyFlag("contains", changed("contains"), opts.Contains); err != nil {
+		return err
+	}
+
+	if changed("lines") && (opts.Lines < 1 || opts.Lines > maxLines) {
 		return fmt.Errorf("--lines must be 1 to %d", maxLines)
 	}
 
