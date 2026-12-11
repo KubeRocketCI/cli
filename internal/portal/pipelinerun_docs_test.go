@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -17,7 +16,10 @@ func TestContractVersion_DocumentedInReadmeAndPipelinerunDocs(t *testing.T) {
 	for _, path := range []string{"../../README.md", "../../docs/pipelinerun.md"} {
 		raw, err := os.ReadFile(path)
 		require.NoError(t, err)
-		assert.Contains(t, string(raw), want, path)
+
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("%s does not name %q", path, want)
+		}
 	}
 }
 
