@@ -3,7 +3,7 @@
   "info": {
     "title": "KubeRocketCI Portal API",
     "description": "Contract rule: a client ignores unknown response fields and accepts an unknown enum value in a response.",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "servers": [
     {
@@ -213,7 +213,8 @@
                                   "SUCCESS",
                                   "FAILURE",
                                   "TIMEOUT",
-                                  "CANCELLED"
+                                  "CANCELLED",
+                                  "UNRECOGNIZED"
                                 ],
                                 "default": "UNKNOWN"
                               },
@@ -699,6 +700,17 @@
           },
           {
             "in": "query",
+            "name": "sourceBranch",
+            "description": "The Git branch that a change comes from, as the Git server names it. Matches each run type with a change number. Needs `project`. The Portal does not check the name against the Git server.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "The Git branch that a change comes from, as the Git server names it. Matches each run type with a change number. Needs `project`. The Portal does not check the name against the Git server."
+            }
+          },
+          {
+            "in": "query",
             "name": "type",
             "description": "The pipeline type, for example `build`, `review`, `deploy`.",
             "schema": {
@@ -802,6 +814,11 @@
                             "nullable": true,
                             "description": "Git branch name. For a Review run, the target Branch of the change."
                           },
+                          "sourceBranch": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change."
+                          },
                           "changeNumber": {
                             "type": "string",
                             "nullable": true
@@ -821,6 +838,16 @@
                           "pipeline": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "deployment": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The Deployment of a deploy or clean run."
+                          },
+                          "environment": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The Environment name in the Deployment: the value that the list filter `environment` takes."
                           },
                           "status": {
                             "type": "string",
@@ -871,11 +898,14 @@
                           "namespace",
                           "project",
                           "branch",
+                          "sourceBranch",
                           "changeNumber",
                           "changeUrl",
                           "author",
                           "type",
                           "pipeline",
+                          "deployment",
+                          "environment",
                           "status",
                           "message",
                           "startTime",
@@ -1123,6 +1153,11 @@
                               "nullable": true,
                               "description": "Git branch name. For a Review run, the target Branch of the change."
                             },
+                            "sourceBranch": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change."
+                            },
                             "changeNumber": {
                               "type": "string",
                               "nullable": true
@@ -1142,6 +1177,16 @@
                             "pipeline": {
                               "type": "string",
                               "nullable": true
+                            },
+                            "deployment": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The Deployment of a deploy or clean run."
+                            },
+                            "environment": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The Environment name in the Deployment: the value that the list filter `environment` takes."
                             },
                             "status": {
                               "type": "string",
@@ -1192,11 +1237,14 @@
                             "namespace",
                             "project",
                             "branch",
+                            "sourceBranch",
                             "changeNumber",
                             "changeUrl",
                             "author",
                             "type",
                             "pipeline",
+                            "deployment",
+                            "environment",
                             "status",
                             "message",
                             "startTime",
@@ -1721,6 +1769,11 @@
                       "nullable": true,
                       "description": "Git branch name. For a Review run, the target Branch of the change."
                     },
+                    "sourceBranch": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change."
+                    },
                     "changeNumber": {
                       "type": "string",
                       "nullable": true
@@ -1740,6 +1793,16 @@
                     "pipeline": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "deployment": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The Deployment of a deploy or clean run."
+                    },
+                    "environment": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The Environment name in the Deployment: the value that the list filter `environment` takes."
                     },
                     "status": {
                       "type": "string",
@@ -1825,6 +1888,11 @@
                             ],
                             "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
                           },
+                          "message": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message."
+                          },
                           "startTime": {
                             "type": "string",
                             "nullable": true
@@ -1885,6 +1953,7 @@
                         "required": [
                           "name",
                           "status",
+                          "message",
                           "startTime",
                           "completionTime",
                           "retries",
@@ -1923,11 +1992,14 @@
                     "namespace",
                     "project",
                     "branch",
+                    "sourceBranch",
                     "changeNumber",
                     "changeUrl",
                     "author",
                     "type",
                     "pipeline",
+                    "deployment",
+                    "environment",
                     "status",
                     "message",
                     "startTime",

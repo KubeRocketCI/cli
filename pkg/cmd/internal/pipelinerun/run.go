@@ -124,9 +124,12 @@ func runLines(run *portal.PipelineRunDetail, now time.Time) []output.DetailLine 
 		{"Pipeline", run.Pipeline, nil},
 		{"Project", run.Project, nil},
 		{"Branch", run.Branch, nil},
+		{"Source branch", run.SourceBranch, nil},
 		{"Change", run.ChangeNumber, run.ChangeURL},
 		{"Author", run.Author, nil},
 		{"Type", run.Type, nil},
+		{"Deployment", run.Deployment, nil},
+		{"Environment", run.Environment, nil},
 		{"Commit", run.CommitSHA, nil},
 		{"Started", run.StartTime, nil},
 	}
@@ -177,6 +180,10 @@ func renderTasks(w io.Writer, isTTY bool, tasks []portal.PipelineRunTask, now ti
 
 		if t.Status == portal.StatusSucceeded {
 			continue
+		}
+
+		if message := output.SingleLine(ptr.Deref(t.Message, "")); message != "" {
+			lines = append(lines, output.DetailLine{Value: message})
 		}
 
 		for _, s := range t.Steps {

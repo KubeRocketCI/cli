@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "name": "build-my-app-main-m3r9e",
+      "namespace": "ns",
+      "project": "my-app",
+      "branch": "main",
+      "sourceBranch": "feature-x",
+      "changeNumber": "42",
+      "changeUrl": "https://git.example.com/acme/my-app/-/merge_requests/42",
+      "author": "dev-user",
+      "type": "build",
+      "pipeline": "my-app-build-semver",
+      "deployment": null,
+      "environment": null,
+      "status": "Succeeded",
+      "message": "Tasks Completed: 9 (Failed: 0, Cancelled 0), Skipped: 0",
+      "startTime": "2026-01-02T09:55:00Z",
+      "completionTime": "2026-01-02T10:01:40Z",
+      "commitSha": "9f2c4e6a8b0d1f3a5c7e9b1d3f5a7c9e1b3d5f70",
+      "origin": "archived",
+      "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-m3r9e"
+    },
+    {
+      "name": "review-my-app-main-s1a2b",
+      "namespace": "ns",
+      "project": "my-app",
+      "branch": "main",
+      "sourceBranch": "feature-x",
+      "changeNumber": "42",
+      "changeUrl": "https://git.example.com/acme/my-app/-/merge_requests/42",
+      "author": "dev-user",
+      "type": "review",
+      "pipeline": "my-app-review",
+      "deployment": null,
+      "environment": null,
+      "status": "Failed",
+      "message": "Tasks Completed: 3 (Failed: 1, Cancelled 0), Skipped: 2",
+      "startTime": "2026-01-02T09:40:00Z",
+      "completionTime": "2026-01-02T09:46:12Z",
+      "commitSha": "3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
+      "origin": "archived",
+      "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/review-my-app-main-s1a2b"
+    }
+  ],
+  "nextCursor": null,
+  "archive": "ready"
+}

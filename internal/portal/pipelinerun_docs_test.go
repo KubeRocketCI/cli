@@ -4,7 +4,22 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+func TestContractVersion_DocumentedInReadmeAndPipelinerunDocs(t *testing.T) {
+	t.Parallel()
+
+	want := "API contract " + specNode(t, readSpec(t), "info", "version").(string)
+
+	for _, path := range []string{"../../README.md", "../../docs/pipelinerun.md"} {
+		raw, err := os.ReadFile(path)
+		require.NoError(t, err)
+		assert.Contains(t, string(raw), want, path)
+	}
+}
 
 // TestPipelineRunStatuses_DocumentedInPipelinerunDocs pins the --status row
 // of docs/pipelinerun.md to the status enum of the contract.

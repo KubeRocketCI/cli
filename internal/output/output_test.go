@@ -250,6 +250,47 @@ func TestPrintDetailLines(t *testing.T) {
 	}
 }
 
+func TestPrintDetailLines_ALabelAsWideAsTheColumnWidensTheBlock(t *testing.T) {
+	t.Parallel()
+
+	lines := []DetailLine{
+		{Label: "Name", Value: "foo"},
+		{Label: "Source branch", Value: "feature-x"},
+		{Label: "Deploy Pipeline", Value: "deploy"},
+	}
+
+	cases := []struct {
+		name  string
+		isTTY bool
+		lines []DetailLine
+		want  string
+	}{
+		{"plain keeps a space after the widest label", false, lines[:2],
+			"Name:          foo\nSource branch: feature-x\n"},
+		{"styled keeps the 14-column label style for a label that fits it", true, lines[:2],
+			"Name:          foo\nSource branch: feature-x\n"},
+		{"plain with a label wider than the column", false, lines,
+			"Name:            foo\nSource branch:   feature-x\nDeploy Pipeline: deploy\n"},
+		{"styled with a label wider than the column stays on one row", true, lines,
+			"Name:            foo\nSource branch:   feature-x\nDeploy Pipeline: deploy\n"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var buf bytes.Buffer
+			if err := PrintDetailLines(&buf, tc.isTTY, tc.lines); err != nil {
+				t.Fatalf("PrintDetailLines: %v", err)
+			}
+
+			if got := sgr.ReplaceAllString(buf.String(), ""); got != tc.want {
+				t.Errorf("PrintDetailLines(isTTY=%v) = %q, want %q", tc.isTTY, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestPrintAligned_Empty(t *testing.T) {
 	t.Parallel()
 

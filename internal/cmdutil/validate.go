@@ -57,6 +57,16 @@ func validateStringFlags(cmd *cobra.Command) error {
 	return nil
 }
 
+// ValidateNonEmptyFlag rejects a flag that was explicitly supplied with an
+// empty value. changed is true when the flag was set on the command line.
+func ValidateNonEmptyFlag(name string, changed bool, value string) error {
+	if changed && value == "" {
+		return fmt.Errorf("--%s requires a non-empty value", name)
+	}
+
+	return nil
+}
+
 // DNS-1123 label: lowercase alphanumerics and '-', 1..63 chars, start/end with
 // alphanumeric. Boolean check for discovered config values; user-typed
 // resource names go through ValidateK8sName or ValidateK8sSubdomain.

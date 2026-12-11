@@ -27,6 +27,7 @@ type PipelineRunQuery struct {
 	ChangeNumber string
 	Author       string
 	Branch       string
+	SourceBranch string
 	Type         string
 	Status       string
 	Deployment   string
@@ -42,6 +43,7 @@ func (s *PipelineRunService) List(ctx context.Context, q PipelineRunQuery) (*Pip
 		ChangeNumber: optional(q.ChangeNumber),
 		Author:       optional(q.Author),
 		Branch:       optional(q.Branch),
+		SourceBranch: optional(q.SourceBranch),
 		Type:         optional(q.Type),
 		Deployment:   optional(q.Deployment),
 		Environment:  optional(q.Environment),

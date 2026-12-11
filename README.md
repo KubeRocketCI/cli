@@ -136,7 +136,7 @@ if (($path -split ";") -notcontains $dir) { [Environment]::SetEnvironmentVariabl
 Check the installation with `krci version` (on Windows, in a new terminal).
 
 `krci pipelinerun list`, `get`, `logs` and `krci project build` need
-KubeRocketCI 3.17 or later (krci-portal 0.11.0 or later, API contract 1.1.0).
+KubeRocketCI 3.17 or later (krci-portal 0.11.0 or later, API contract 1.2.0).
 Against an older Portal they fail with
 `portal has no endpoint for this command (...); upgrade the portal`.
 

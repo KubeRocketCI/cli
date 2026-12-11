@@ -5,7 +5,7 @@ in `../test-cases.md`. Files are the source of truth — apply with
 `kubectl apply -f` and the cluster matches what's checked in (no drift).
 
 All pipelines run a single inline `taskSpec` that calls `busybox`; it echoes
-its inputs or emits fixed results. None of them reach external systems, push artifacts, or write to
+its inputs or emits fixed results (the task of `pipeline-no-pod.yaml` never starts). None of them reach external systems, push artifacts, or write to
 git. They are safe to start repeatedly. All resource names use a synthetic
 `krci-cli-e2e-*` prefix and the manifests carry no organisation-specific
 identifiers — drop them into any namespace on any KubeRocketCI cluster.
@@ -14,12 +14,13 @@ identifiers — drop them into any namespace on any KubeRocketCI cluster.
 
 | File | Resource | Purpose | Test rows |
 |---|---|---|---|
-| `pipeline-noop.yaml` | Pipeline `krci-cli-e2e-noop` | All params have defaults; `should-fail=true` makes the run exit non-zero, `sleep-seconds=<n>` keeps it in progress. | `PR-S-1`, `PR-S-2`, `PR-S-3`, `PR-S-LABEL`, `PR-S-DRY-YAML`, `PR-S-DRY-JSON`, `PR-S-RACE`, `PR-S-GENNAME`, `PR-S-COL-EQ`, `PR-GE-14` to `PR-GE-21`, `PR-LG-01` to `PR-LG-16` |
+| `pipeline-noop.yaml` | Pipeline `krci-cli-e2e-noop` | All params have defaults; `should-fail=true` makes the run exit non-zero, `sleep-seconds=<n>` keeps it in progress. | `PR-S-1`, `PR-S-2`, `PR-S-3`, `PR-S-LABEL`, `PR-S-DRY-YAML`, `PR-S-DRY-JSON`, `PR-S-RACE`, `PR-S-GENNAME`, `PR-S-COL-EQ`, `PR-GE-14` to `PR-GE-22`, `PR-GE-25`, `PR-LG-01` to `PR-LG-16` |
 | `pipeline-required.yaml` | Pipeline `krci-cli-e2e-required` | Declares a no-default param. Documents the portal's empty-string synthesis: omitting `--param message=...` produces `spec.params[0].value: ""`, **not** an admission rejection. The fixture's spec.description still references the old (incorrect) intent — left untouched to avoid drift; see `PR-S-PARAM-SYNTHESIZED` for the actual contract. | `PR-S-PARAM-SYNTHESIZED` |
 | `pipeline-broken-tt.yaml` | Pipeline `krci-cli-e2e-broken-tt` | Carries an `app.edp.epam.com/triggertemplate` label pointing at a TT that does not exist. | `PR-S-TT-MISSING` |
 | `pipeline-bare.yaml` | Pipeline `krci-cli-e2e-bare` | No KRCI labels at all. Proves the CLI can start any valid Tekton Pipeline regardless of the KubeRocketCI labelling convention. | `PR-S-BARE` |
 | `pipeline-with-tt.yaml` | Pipeline `krci-cli-e2e-with-tt` | Paired with `trigger-template.yaml`. Exercises the TriggerTemplate branch of `createPipelineRunDraftFromPipeline` — placeholder resolution and label sanitization. | `PR-S-TT-OK`, `PR-S-TT-DRY` |
 | `trigger-template.yaml` | TriggerTemplate `krci-cli-e2e-tt` | Resourcetemplate uses `$(tt.params.X)` placeholders that resolve against `pipeline-with-tt.yaml`'s param defaults. | (paired with above) |
+| `pipeline-no-pod.yaml` | Pipeline `krci-cli-e2e-no-pod` | The step requests more CPU than its limit: the task fails before its pod exists, with no failed step and the cause in the task message (`NO_STEP_RUN_NAME`). | `PR-GE-23`, `PR-GE-24` |
 | `pipeline-results.yaml` | Pipeline `krci-cli-e2e-results` | Labelled `pipelinetype: build`; emits the `VCS_TAG` result of a build. A started run is a build run with results (`BUILD_RUN_NAME`). | `PR-J-05` |
 
 ## Apply
@@ -75,6 +76,9 @@ selector.
 
 # TriggerTemplate happy path — real run.
 ./dist/krci pipelinerun start krci-cli-e2e-with-tt -o json
+
+# A task that fails with no failed step (NO_STEP_RUN_NAME).
+./dist/krci pipelinerun start krci-cli-e2e-no-pod -o json
 
 # A build run with a VCS_TAG result (BUILD_RUN_NAME).
 ./dist/krci pipelinerun start krci-cli-e2e-results -o json

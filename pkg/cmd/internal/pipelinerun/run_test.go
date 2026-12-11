@@ -9,6 +9,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
+	"github.com/KubeRocketCI/cli/internal/ptr"
 )
 
 func TestStatusColor(t *testing.T) {
@@ -60,30 +61,27 @@ func TestDuration(t *testing.T) {
 func TestRenderRun_PlainOutput(t *testing.T) {
 	t.Parallel()
 
-	str := func(s string) *string { return &s }
-	code := func(c int) *int { return &c }
-
 	run := &portal.PipelineRunDetail{
 		PipelineRun: portal.PipelineRun{
-			Name: "review-my-app-main-a1b2c", Namespace: "ns", Project: str("my-app"), Branch: str("main"),
-			ChangeNumber: str("42"), ChangeURL: str("https://git.example.com/mr/42"), Type: str("review"),
-			Pipeline: str("review-pipeline"), Status: "Failed",
-			CommitSHA: str("0123456789abcdef0123456789abcdef01234567"),
-			StartTime: str("2026-01-02T10:00:00Z"), CompletionTime: str("2026-01-02T10:05:00Z"), Origin: "archived",
+			Name: "review-my-app-main-a1b2c", Namespace: "ns", Project: ptr.To("my-app"), Branch: ptr.To("main"),
+			SourceBranch: ptr.To("feature-x"), ChangeNumber: ptr.To("42"), ChangeURL: ptr.To("https://git.example.com/mr/42"), Type: ptr.To("review"),
+			Pipeline: ptr.To("review-pipeline"), Status: "Failed",
+			CommitSHA: ptr.To("0123456789abcdef0123456789abcdef01234567"),
+			StartTime: ptr.To("2026-01-02T10:00:00Z"), CompletionTime: ptr.To("2026-01-02T10:05:00Z"), Origin: "archived",
 		},
 		Results: []portal.PipelineRunResult{{Name: "VCS_TAG", Value: "build/1.2.3"}},
 		Tasks: []portal.PipelineRunTask{
-			{Name: "fetch", Status: "Succeeded", StartTime: str("2026-01-02T10:00:00Z"),
-				CompletionTime: str("2026-01-02T10:00:10Z"),
-				Steps:          []portal.PipelineRunStep{{Name: "clone", Status: "Succeeded", ExitCode: code(0)}}},
-			{Name: "compile", Status: "Failed", Retries: 1, StartTime: str("2026-01-02T10:00:10Z"),
-				CompletionTime: str("2026-01-02T10:04:10Z"),
+			{Name: "fetch", Status: "Succeeded", Message: ptr.To("All Steps have completed executing"),
+				StartTime: ptr.To("2026-01-02T10:00:00Z"), CompletionTime: ptr.To("2026-01-02T10:00:10Z"),
+				Steps: []portal.PipelineRunStep{{Name: "clone", Status: "Succeeded", ExitCode: ptr.To(0)}}},
+			{Name: "compile", Status: "Failed", Message: ptr.To("\"step-build\" exited with code 2\n"), Retries: 1,
+				StartTime: ptr.To("2026-01-02T10:00:10Z"), CompletionTime: ptr.To("2026-01-02T10:04:10Z"),
 				Steps: []portal.PipelineRunStep{
-					{Name: "build", Status: "Failed", ExitCode: code(2)},
+					{Name: "build", Status: "Failed", ExitCode: ptr.To(2)},
 					{Name: "push", Status: "Cancelled"},
 				}},
 		},
-		FailureCause: &portal.FailureCause{Task: "compile", Step: str("build"), Excerpt: str("error: one\nerror: two")},
+		FailureCause: &portal.FailureCause{Task: "compile", Step: ptr.To("build"), Excerpt: ptr.To("error: one\nerror: two")},
 	}
 
 	var out bytes.Buffer
@@ -91,21 +89,23 @@ func TestRenderRun_PlainOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	const want = "Name:         review-my-app-main-a1b2c\n" +
-		"Status:       Failed\n" +
-		"Pipeline:     review-pipeline\n" +
-		"Project:      my-app\n" +
-		"Branch:       main\n" +
-		"Change:       42\n" +
-		"Type:         review\n" +
-		"Commit:       0123456789abcdef0123456789abcdef01234567\n" +
-		"Started:      2026-01-02T10:00:00Z\n" +
-		"Duration:     5m 0s\n" +
-		"Result:       VCS_TAG=build/1.2.3\n" +
+	const want = "Name:          review-my-app-main-a1b2c\n" +
+		"Status:        Failed\n" +
+		"Pipeline:      review-pipeline\n" +
+		"Project:       my-app\n" +
+		"Branch:        main\n" +
+		"Source branch: feature-x\n" +
+		"Change:        42\n" +
+		"Type:          review\n" +
+		"Commit:        0123456789abcdef0123456789abcdef01234567\n" +
+		"Started:       2026-01-02T10:00:00Z\n" +
+		"Duration:      5m 0s\n" +
+		"Result:        VCS_TAG=build/1.2.3\n" +
 		"\n" +
 		"Tasks:\n" +
 		"  fetch     Succeeded  10s\n" +
 		"  compile   Failed  4m 0s  1 retry\n" +
+		"            \"step-build\" exited with code 2\n" +
 		"    build   Failed  exit code 2\n" +
 		"    push    Cancelled\n" +
 		"\n" +
@@ -118,6 +118,69 @@ func TestRenderRun_PlainOutput(t *testing.T) {
 
 	if out.String() != want {
 		t.Errorf("RenderRun mismatch:\ngot:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+func TestRenderRun_DeployRunWithATaskThatFailedWithNoStep(t *testing.T) {
+	t.Parallel()
+
+	run := &portal.PipelineRunDetail{
+		PipelineRun: portal.PipelineRun{
+			Name: "deploy-demo-dev-d4e5f", Namespace: "ns", Type: ptr.To("deploy"), Pipeline: ptr.To("deploy"),
+			Deployment: ptr.To("demo"), Environment: ptr.To("dev"), Status: "Failed", Origin: "live",
+		},
+		Tasks: []portal.PipelineRunTask{
+			{Name: "deploy-app", Status: "Failed",
+				Message: ptr.To("failed to create task run pod \"deploy-app\":\n\tpods is forbidden\x1b[31m: exceeded quota")},
+			{Name: "notify", Status: "Cancelled"},
+			{Name: "report", Status: "Cancelled", Message: ptr.To(" \n")},
+		},
+		FailureCause: &portal.FailureCause{Task: "deploy-app"},
+	}
+
+	var out bytes.Buffer
+	if err := RenderRun(&out, false, run, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+
+	const want = "Name:         deploy-demo-dev-d4e5f\n" +
+		"Status:       Failed\n" +
+		"Pipeline:     deploy\n" +
+		"Type:         deploy\n" +
+		"Deployment:   demo\n" +
+		"Environment:  dev\n" +
+		"\n" +
+		"Tasks:\n" +
+		"  deploy-app   Failed\n" +
+		"               failed to create task run pod \"deploy-app\": pods is forbidden^[[31m: exceeded quota\n" +
+		"  notify       Cancelled\n" +
+		"  report       Cancelled\n" +
+		"\n" +
+		"Failure cause:\n" +
+		"  Task   deploy-app\n" +
+		"No log excerpt yet. Read the log: krci pipelinerun logs deploy-demo-dev-d4e5f --task deploy-app\n"
+
+	if out.String() != want {
+		t.Errorf("RenderRun mismatch:\ngot:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+func TestRenderRun_TerminalShowsTheControlCharactersOfATaskMessage(t *testing.T) {
+	t.Parallel()
+
+	message := "pods is forbidden\x1b[31m\x1b]0;title\x07\nnext line"
+	run := &portal.PipelineRunDetail{
+		PipelineRun: portal.PipelineRun{Name: "run-x", Status: "Failed"},
+		Tasks:       []portal.PipelineRunTask{{Name: "deploy-app", Status: "Failed", Message: &message}},
+	}
+
+	var out bytes.Buffer
+	if err := RenderRun(&out, true, run, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+
+	if want := "pods is forbidden^[[31m^[]0;title^G next line\n"; !strings.Contains(out.String(), want) {
+		t.Errorf("want %q in:\n%q", want, out.String())
 	}
 }
 

@@ -437,8 +437,9 @@ func TestBuildService_Build_DecodesThePipelineRun(t *testing.T) {
 			"row": {"name": "build-my-app-main-x9k2p", "status": "Pending", "project": "my-app", "pr": "",
 				"author": "", "type": "build", "started": "", "duration": ""},
 			"pipelineRun": {"name": "build-my-app-main-x9k2p", "namespace": "edp", "project": "my-app",
-				"branch": "main", "changeNumber": null, "changeUrl": null, "author": null, "type": "build",
-				"pipeline": "my-app-build", "status": "Pending", "message": null, "startTime": null,
+				"branch": "main", "sourceBranch": null, "changeNumber": null, "changeUrl": null, "author": null,
+				"type": "build", "pipeline": "my-app-build", "deployment": null, "environment": null,
+				"status": "Pending", "message": null, "startTime": null,
 				"completionTime": null, "commitSha": null, "origin": "live",
 				"portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/edp/build-my-app-main-x9k2p"}
 		}`))

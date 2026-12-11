@@ -71,7 +71,7 @@ func NewCmdFindings(f *cmdutil.Factory, runF func(*FindingsOptions) error) *cobr
 				return err
 			}
 
-			if err := scainternal.ValidateNonEmptyFlag(
+			if err := cmdutil.ValidateNonEmptyFlag(
 				"source", cmd.Flags().Changed("source"), opts.Source,
 			); err != nil {
 				return err

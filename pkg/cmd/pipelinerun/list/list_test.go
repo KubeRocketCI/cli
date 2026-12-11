@@ -26,6 +26,12 @@ func TestList_FlagValidation(t *testing.T) {
 		"pr without project":     {[]string{"--pr", "42"}, "--pr requires --project"},
 		"zero pr":                {[]string{"--project", "my-app", "--pr", "0"}, "--pr must be a positive number"},
 		"branch without project": {[]string{"--branch", "main"}, "--branch requires --project"},
+		"source branch without project": {
+			[]string{"--source-branch", "feature-x"}, "--source-branch requires --project",
+		},
+		"empty source branch": {
+			[]string{"--project", "my-app", "--source-branch", ""}, "--source-branch requires a non-empty value",
+		},
 		"env without deployment": {[]string{"--env", "dev"}, "--env requires --deployment"},
 		"empty deployment":       {[]string{"--deployment", ""}, "--deployment must not be empty"},
 		"empty env":              {[]string{"--deployment", "demo", "--env", ""}, "--env must not be empty"},
@@ -86,8 +92,9 @@ func TestList_FlagsReachTheListCall(t *testing.T) {
 	}))
 
 	err := cmdtest.Execute(NewCmdList, f, []string{
-		"--project", "my-app", "--pr", "42", "--author", "dev", "--branch", "main", "--type", "review",
-		"--status", "failed", "--deployment", "demo", "--env", "dev", "--limit", "5", "--cursor", "c1", "-o", "json",
+		"--project", "my-app", "--pr", "42", "--author", "dev", "--branch", "main", "--source-branch", "feature/x",
+		"--type", "review", "--status", "failed", "--deployment", "demo", "--env", "dev", "--limit", "5",
+		"--cursor", "c1", "-o", "json",
 	})
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
@@ -95,8 +102,8 @@ func TestList_FlagsReachTheListCall(t *testing.T) {
 
 	want := url.Values{
 		"namespace": {"ns"}, "project": {"my-app"}, "changeNumber": {"42"}, "author": {"dev"}, "branch": {"main"},
-		"type": {"review"}, "status": {"Failed"}, "deployment": {"demo"}, "environment": {"dev"}, "limit": {"5"},
-		"cursor": {"c1"},
+		"sourceBranch": {"feature/x"}, "type": {"review"}, "status": {"Failed"}, "deployment": {"demo"},
+		"environment": {"dev"}, "limit": {"5"}, "cursor": {"c1"},
 	}
 
 	if calls != 1 || query.Encode() != want.Encode() {

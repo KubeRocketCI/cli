@@ -24,9 +24,11 @@ populate from your own portal):
 | `{{PR}}`      | A change number (PR or MR) with at least one run for PROJECT. | `1`      |
 | `{{AUTHOR}}`  | An author with at least one run.                 | `krci-cli-e2e-bot`    |
 | `{{BRANCH}}`  | A branch of PROJECT with at least one run; for a review run, the target branch. | `main` |
+| `{{SOURCE_BRANCH}}` | The branch that a change of PROJECT with a review run comes from (copy from `list -o json`, `.items[].sourceBranch`). Not available on Gerrit. | `feature-x` |
 | `{{RUN_NAME}}` | A real run name (copy from `list -o json`, `.items[].name`). | `krci-cli-e2e-noop-run-m8z4m` |
 | `{{FAILED_RUN_NAME}}` | An ended run of `krci-cli-e2e-noop --param should-fail=true` (status Failed; task `echo`, step `hello`). The `logs` rows need the run history to hold its log. | `krci-cli-e2e-noop-run-a1b2c` |
 | `{{SUCCEEDED_RUN_NAME}}` | An ended run of `krci-cli-e2e-noop` with default params (status Succeeded; task `echo`, step `hello`). The `logs` rows need the run history to hold its log. | `krci-cli-e2e-noop-run-k7p2q` |
+| `{{NO_STEP_RUN_NAME}}` | An ended run of `krci-cli-e2e-no-pod` (status Failed; task `echo` fails with no failed step, the cause is in its message). | `krci-cli-e2e-no-pod-run-c2tsn` |
 | `{{BUILD_RUN_NAME}}` | A succeeded build run still in the cluster: start `krci-cli-e2e-results` and wait for it to succeed right before the run. | `krci-cli-e2e-results-run-b3n9d` |
 | `{{RUNNING_RUN_NAME}}` | A run that stays in progress while the rows execute: start `krci-cli-e2e-noop` with `--param sleep-seconds=600` right before the run. | `krci-cli-e2e-noop-run-x7k2p` |
 | `{{CURSOR}}`  | `.nextCursor` of `list --limit 1 -o json`, read right before the row that uses it. | `eyJvIjoiYzMifQ` |
@@ -65,14 +67,14 @@ Fast, idempotent, no portal — these are the first line of defence.
 |----------|------------------------------------------|---------|-------|-------------------------------------------------------------------------------------------------------------------------|
 | PR-H-01  | `krci pipelinerun --help`                | offline | —     | `exit=0; stdout~/Manage pipeline runs/; stdout~/^Aliases:$/; stdout~/^\s+pipelinerun, run$/; stdout~/^\s+list\s/; stdout~/^\s+get\s/; stdout~/^\s+logs\s/` |
 | PR-H-02  | `krci run --help`                        | offline | —     | `exit=0; stdout~/Manage pipeline runs/`                                                                                 |
-| PR-H-03  | `krci pipelinerun list --help`           | offline | —     | `exit=0; stdout~/--project string/; stdout~/--pr int/; stdout~/--author string/; stdout~/--branch string/; stdout~/--type string/; stdout~/--status string/; stdout~/--limit int/; stdout~/--cursor string/; stdout~/-o, --output string/; stdout~/^Aliases:$/; stdout~/^\s+list, ls$/` |
+| PR-H-03  | `krci pipelinerun list --help`           | offline | —     | `exit=0; stdout~/--project string/; stdout~/--pr int/; stdout~/--author string/; stdout~/--branch string/; stdout~/--source-branch string/; stdout~/--type string/; stdout~/--status string/; stdout~/--limit int/; stdout~/--cursor string/; stdout~/-o, --output string/; stdout~/^Aliases:$/; stdout~/^\s+list, ls$/` |
 | PR-H-04  | `krci pipelinerun ls --help`             | offline | —     | `exit=0; stdout~/List pipeline runs, live and archived, newest first/`                                                  |
 | PR-H-05  | `krci pipelinerun get --help`            | offline | —     | `exit=0; stdout~/^Usage:$/; stdout~/^\s+krci pipelinerun get <name> \[flags\]$/; stdout~/--wait/; stdout~/-o, --output string/; stdout!~/--project/` |
 | PR-H-06  | `krci run get --help`                    | offline | —     | `exit=0; stdout~/Get a pipeline run, live or archived/`                                                                 |
 | PR-H-07  | `krci pipelinerun`                       | offline | —     | `exit=0; stdout~/^Available Commands:$/; stdout~/^\s+list\s/; stdout~/^\s+get\s/; stdout~/^\s+logs\s/`                   |
 | PR-H-08  | `krci pipelinerun get --help`            | offline | —     | `exit=0; stdout~/--wait/; stdout~/--timeout duration/; stdout~/default 1h0m0s/`                                          |
 | PR-H-09  | `krci pipelinerun list --help`           | offline | —     | `exit=0; stdout~/--deployment string/; stdout~/--env string/; stdout~/review, build, deploy, clean/`                     |
-| PR-H-10  | `krci pipelinerun list --help`           | offline | —     | `exit=0; stdout~/Pending, Running, Cancelling, Succeeded, Failed, Timeout, Cancelled, Unknown/; stdout~/--limit int\s+Maximum number of runs, 1 to 50 \(default 10\)/; stdout~/--cursor string\s+The nextCursor of the last page/; stdout~/--pr int\s.*\(needs --project\)/; stdout~/--branch string\s.*\(needs --project\)/` |
+| PR-H-10  | `krci pipelinerun list --help`           | offline | —     | `exit=0; stdout~/Pending, Running, Cancelling, Succeeded, Failed, Timeout, Cancelled, Unknown/; stdout~/--limit int\s+Maximum number of runs, 1 to 50 \(default 10\)/; stdout~/--cursor string\s+For scripts: the nextCursor of the -o json output/; stdout~/--pr int\s.*\(needs --project\)/; stdout~/--branch string\s.*\(needs --project\).*the target branch.*--source-branch/; stdout~/--source-branch string\s.*\(needs --project\)/` |
 | PR-H-11  | `krci pipelinerun get --help`            | offline | —     | `exit=0; stdout~/failure cause/; stdout~/The full log of a task or a step: krci pipelinerun logs/; stdout~/--timeout duration/` |
 | PR-H-12  | `krci pipelinerun lst`                   | offline | —     | `exit=1; stderr~/unknown command "lst" for "krci pipelinerun"/; stdout!~/^Available Commands:$/`                    |
 | PR-H-13  | `krci pipelinerun logs --help`           | offline | —     | `exit=0; stdout~/^Usage:$/; stdout~/^\s+krci pipelinerun logs <name> \[flags\]$/; stdout~/--task string\s+Task name, as 'krci pipelinerun get' shows it \(required\)/; stdout~/--step string/; stdout~/--lines int\s+Maximum number of lines, the newest, 1 to 1000 \(default 100\)/; stdout~/--contains string/; stdout~/-o, --output string/; stdout!~/--project/` |
@@ -113,10 +115,15 @@ flag-value guard (`cmdutil.FinalizeTree`).
 | PR-V-25  | `krci pipelinerun list --pr 0 --project app`                    | offline | —     | `exit=1; stderr~/--pr must be a positive number/`                                                |
 | PR-V-26  | `krci pipelinerun list --limit abc`                             | offline | —     | `exit=1; stderr~/invalid argument "abc" for "--limit" flag/`                                     |
 | PR-V-27  | `krci pipelinerun list --cursor`                                | offline | —     | `exit=1; stderr~/flag needs an argument: --cursor/`                                              |
+| PR-V-45  | `krci pipelinerun list --source-branch feature-x`               | offline | —     | `exit=1; stderr~/--source-branch requires --project/`                                            |
+| PR-V-46  | `krci pipelinerun list --project app --source-branch ""`        | offline | —     | `exit=1; stderr~/--source-branch requires a non-empty value/`                                    |
+| PR-V-47  | `krci pipelinerun list --source-branch --project app`           | offline | —     | `exit=1; stderr~/flag needs an argument: --source-branch/`                                       |
+| PR-V-48  | `krci pipelinerun list --source-branch feature-x -o json`       | offline | —     | `exit=1; stdout_empty; stderr~/--source-branch requires --project/` _(rejected before the call)_ |
 | PR-V-32  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list -o yaml` | offline | —     | `exit=1; stderr~/unknown output format: yaml/; stderr!~/invalid\.example\.invalid/` _(`-o` is checked before the call)_ |
 | PR-V-33  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun get some-run -o yaml` | offline | —     | `exit=1; stderr~/unknown output format: yaml/; stderr!~/invalid\.example\.invalid/`            |
 | PR-V-34  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list --status rUnNiNg` | offline | —     | `exit=1; stderr~/status=Running/; stderr!~/invalid --status/` _(any case is accepted and sent in the contract spelling)_ |
 | PR-V-35  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list --project app --pr 5 --limit 7 --cursor abc` | offline | —     | `exit=1; stderr~/project=app/; stderr~/changeNumber=5/; stderr~/limit=7/; stderr~/cursor=abc/` _(the flags reach the request)_ |
+| PR-V-49  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list --project app --source-branch feat/x` | offline | —     | `exit=1; stderr~/project=app/; stderr~/sourceBranch=feat%2Fx/` _(the flag is sent as `sourceBranch`)_ |
 | PR-V-36  | `krci pipelinerun logs`                                         | offline | —     | `exit=1; stderr~/requires a pipeline run name/; stderr~/Hint: to find run names: krci pipelinerun list/` |
 | PR-V-37  | `krci pipelinerun logs one two --task t`                        | offline | —     | `exit=1; stderr~/requires a pipeline run name/`                                                  |
 | PR-V-38  | `krci pipelinerun logs some-run`                                | offline | —     | `exit=1; stderr~/required flag\(s\) "task" not set/`                                             |
@@ -167,11 +174,14 @@ case; the rows use both spellings.
 | PR-L-15  | `krci pipelinerun list --project {{PROJECT}} --status failed --type review -o json`      | portal | combined filter has data          | `exit=0; stdout_json.items:exists`                                                                |
 | PR-L-16  | `krci pipelinerun list --project does-not-exist-{{NONCE}} -o json`                       | portal | nonexistent project               | `exit=1; stdout_empty; stderr~/has no Project does-not-exist-{{NONCE}}/` _(a missing project is an API error, not an empty list)_ |
 | PR-L-17  | `krci pipelinerun list --project {{PROJECT}} --author no-such-author-{{NONCE}}`           | portal | no run matches, table mode        | `exit=0; stdout~/No pipeline runs found/`                                                                |
-| PR-L-24  | `krci pipelinerun list --deployment {{DEPLOYMENT}} --env {{ENV}} --type deploy -o json`  | portal | environment has deploy runs       | `exit=0; stdout_json.items.0.type=deploy; stdout-json~/.items[0].project == null/` _(deploy runs carry no project)_ |
-| PR-L-25  | `krci pipelinerun list --deployment {{DEPLOYMENT}} -o json`                              | portal | deployment has deploy runs        | `exit=0; stdout_json.items.0.type!=review; stdout_json.items.0.type!=build`                    |
+| PR-L-24  | `krci pipelinerun list --deployment {{DEPLOYMENT}} --env {{ENV}} --type deploy -o json`  | portal | environment has deploy runs       | `exit=0; stdout_json.items.0.type=deploy; stdout-json~/.items[0].project == null/; stdout_json.items.0.deployment={{DEPLOYMENT}}; stdout_json.items.0.environment={{ENV}}` _(deploy runs carry no project; each names its deployment and environment)_ |
+| PR-L-25  | `krci pipelinerun list --deployment {{DEPLOYMENT}} -o json`                              | portal | deployment has deploy runs        | `exit=0; stdout_json.items.0.type!=review; stdout_json.items.0.type!=build; stdout_json.items.0.deployment={{DEPLOYMENT}}; stdout_json.items.0.environment:exists` _(the environment tells the runs of a deployment apart)_ |
 | PR-L-26  | `krci pipelinerun list --deployment {{DEPLOYMENT}} --env does-not-exist-{{NONCE}} -o json` | portal | nonexistent environment          | `exit=0; stdout_json.items:len=0`                                         |
 | PR-L-29  | `krci pipelinerun list --status FAILED -o json`                                          | portal | any failed run exists             | `exit=0; stdout_json.items.0.status=Failed` _(any case)_                 |
 | PR-L-30  | `krci pipelinerun list --project {{PROJECT}} --pr {{PR}} --type review --limit 1 -o json` | portal | PR has a review run               | `exit=0; stdout_json.items:len=1; stdout_json.items.0.type=review; stdout_json.items.0.commitSha:exists` _(the first item is the Review run of the current revision)_ |
+| PR-L-31  | `krci pipelinerun list --project {{PROJECT}} --source-branch {{SOURCE_BRANCH}} --type review -o json` | portal | a change from SOURCE_BRANCH has a review run | `exit=0; stdout_json.items.0.type=review; stdout_json.items.0.sourceBranch={{SOURCE_BRANCH}}; stdout_json.items.0.changeNumber:exists` _(`branch` of the item is the target branch)_ |
+| PR-L-32  | `krci pipelinerun list --project {{PROJECT}} --source-branch does-not-exist-{{NONCE}} -o json` | portal | no change comes from the branch | `exit=0; stdout_json.items:len=0` _(a source branch is not checked; an unknown `--branch` is an API error)_ |
+| PR-L-33  | `krci pipelinerun list --project {{PROJECT}} --branch does-not-exist-{{NONCE}} -o json`  | portal | nonexistent branch                | `exit=1; stdout_empty; stderr~/has no Branch does-not-exist-{{NONCE}}/` |
 
 ## 5. `list --limit` / `--cursor` (env: `portal`)
 
@@ -220,6 +230,10 @@ list is rejected before the call. The format-specific output needs `portal`.
 | PR-GE-19 | `krci pipelinerun get {{RUNNING_RUN_NAME}} -o json`                | portal | run still running         | `exit=0; stdout_json.status=Running; stdout-json~/.failureCause == null/; stdout-json~/.completionTime == null/` |
 | PR-GE-20 | `krci pipelinerun get {{RUNNING_RUN_NAME}}`                        | portal | run still running         | `exit=0; stdout~/^Status:\s+Running/; stdout!~/^Failure cause:$/`                        |
 | PR-GE-21 | `krci pipelinerun get {{RUNNING_RUN_NAME}} --wait --timeout 1s`    | portal | run still running         | `exit=1; stderr~/timed out after 1s waiting for pipeline run "{{RUNNING_RUN_NAME}}" to end/` |
+| PR-GE-22 | `krci pipelinerun get {{FAILED_RUN_NAME}}`                         | portal | failed run exists         | `exit=0; stdout~/^\s+echo\s+Failed/; stdout~/^\s+"step-hello" exited with code 1/` _(the message of a task that did not succeed, under the task)_ |
+| PR-GE-23 | `krci pipelinerun get {{NO_STEP_RUN_NAME}}`                        | portal | run of `krci-cli-e2e-no-pod`, ended | `exit=0; stdout~/^Status:\s+Failed/; stdout~/^\s+echo\s+Failed/; stdout~/^\s+\S.*limit/; stdout~/^\s+Task\s+echo$/; stdout!~/^\s+Step\s/` _(a task that failed with no failed step: its message, a CPU request above the limit, is the cause)_ |
+| PR-GE-24 | `krci pipelinerun get {{NO_STEP_RUN_NAME}} -o json`                | portal | run of `krci-cli-e2e-no-pod`, ended | `exit=0; stdout_json.tasks.0.status=Failed; stdout_json.tasks.0.message~/limit/; stdout_json.failureCause.task=echo; stdout-json~/.failureCause.step == null/` |
+| PR-GE-25 | `krci pipelinerun get {{SUCCEEDED_RUN_NAME}}`                      | portal | succeeded run             | `exit=0; stdout~/^\s+echo\s+Succeeded/; stdout!~/All Steps have completed executing/` _(the table has no message for a task that succeeded; the JSON has it)_ |
 
 ## 8. `logs <name> --task <task>` (env: `portal`)
 
@@ -254,10 +268,10 @@ These rows nail down the shape the docs promise in `docs/pipelinerun.md` and
 
 | ID       | Command                                                              | Env    | Setup      | Expect                                                                                                    |
 |----------|-----------------------------------------------------------------------|--------|------------|-----------------------------------------------------------------------------------------------------------|
-| PR-J-01  | `krci pipelinerun list --project {{PROJECT}} -o json`                | portal | has data   | `exit=0; stdout_json.items.0.name:exists; stdout_json.items.0.namespace:exists; stdout_json.items.0.status:exists; stdout_json.items.0.project:exists; stdout_json.items.0.pipeline:exists; stdout_json.items.0.message:exists; stdout_json.items.0.startTime:exists; stdout_json.items.0.completionTime:exists; stdout_json.items.0.type:exists; stdout_json.items.0.origin:exists; stdout_json.items.0.portalUrl:exists` |
-| PR-J-02  | `krci pipelinerun list --project {{PROJECT}} --pr {{PR}} -o json`    | portal | PR run has git metadata | `exit=0; stdout_json.items.0.changeNumber:exists; stdout_json.items.0.changeUrl:exists; stdout_json.items.0.branch:exists; stdout_json.items.0.commitSha:exists; stdout_json.items.0.author:exists` |
+| PR-J-01  | `krci pipelinerun list --project {{PROJECT}} -o json`                | portal | has data   | `exit=0; stdout_json.items.0.name:exists; stdout_json.items.0.namespace:exists; stdout_json.items.0.status:exists; stdout_json.items.0.project:exists; stdout_json.items.0.pipeline:exists; stdout_json.items.0.message:exists; stdout_json.items.0.startTime:exists; stdout_json.items.0.completionTime:exists; stdout_json.items.0.type:exists; stdout_json.items.0.origin:exists; stdout_json.items.0.portalUrl:exists; stdout_json.items.0.sourceBranch:exists; stdout_json.items.0.deployment:exists; stdout_json.items.0.environment:exists` |
+| PR-J-02  | `krci pipelinerun list --project {{PROJECT}} --pr {{PR}} -o json`    | portal | PR run has git metadata | `exit=0; stdout_json.items.0.changeNumber:exists; stdout_json.items.0.changeUrl:exists; stdout_json.items.0.branch:exists; stdout_json.items.0.sourceBranch:exists; stdout_json.items.0.commitSha:exists; stdout_json.items.0.author:exists` |
 | PR-J-03  | `krci pipelinerun get {{RUN_NAME}} -o json`                          | portal | run exists | `exit=0; stdout_json.portalUrl:exists; stdout_json.origin:exists; stdout_json.namespace:exists`           |
-| PR-J-04  | `krci pipelinerun get {{FAILED_RUN_NAME}} -o json`                  | portal | failed run | `exit=0; stdout_json.tasks.0.name:exists; stdout_json.tasks.0.status:exists; stdout_json.tasks.0.retries:exists; stdout_json.tasks.0.steps:exists` |
+| PR-J-04  | `krci pipelinerun get {{FAILED_RUN_NAME}} -o json`                  | portal | failed run | `exit=0; stdout_json.tasks.0.name:exists; stdout_json.tasks.0.status:exists; stdout_json.tasks.0.message:exists; stdout_json.tasks.0.retries:exists; stdout_json.tasks.0.steps:exists; stdout_json.sourceBranch:exists; stdout_json.deployment:exists; stdout_json.environment:exists` |
 | PR-J-05  | `krci pipelinerun get {{BUILD_RUN_NAME}} -o json`                   | portal | run of `krci-cli-e2e-results`, succeeded | `exit=0; stdout_json.type=build; stdout_json.results.0.name=VCS_TAG; stdout_json.results.0.value:exists`   |
 
 ## 10. Auth gating (env: `auth` absent)
@@ -300,16 +314,19 @@ Each of the following must be covered by ≥1 row above. Tick as you add.
 - [x] `list --pr`
 - [x] `list --author`
 - [x] `list --branch`
-- [x] `--pr` and `--branch` need `--project`; `--pr` must be positive
+- [x] `list --source-branch` (runs of the changes from a branch; unknown name gives an empty list)
+- [x] `--pr`, `--branch` and `--source-branch` need `--project`; `--pr` must be positive; `--source-branch` takes a non-empty value
 - [x] `list --type` (review / build / deploy / release)
 - [x] `list --status` (Pending, Running, Cancelling, Succeeded, Failed, Timeout, Cancelled, Unknown; any case), unknown value rejected
 - [x] `list --deployment` / `--env` (runs of an environment), empty and `--env`-only validation, no positional args
+- [x] `deployment` and `environment` of each deploy run in the JSON
 - [x] `list --limit` / `--cursor` (page size, next page, rejected values)
 - [x] `list` combined filters, Review run of a change (`--limit 1`)
 - [x] `list` empty result (table + JSON)
 - [x] `-o json` / `-o table` / unknown `-o` (checked before the call, list + get + logs)
 - [x] `get <name>` default
 - [x] `get` failure cause and tasks with steps (table + JSON); run that succeeded and run in progress
+- [x] `get` task message: a failed step, a task that failed with no failed step (table + JSON), no message line for a task that succeeded
 - [x] a rejected flag prints no JSON
 - [x] `get <name> -o json` (the run object, no wrapper)
 - [x] `get` nonexistent name

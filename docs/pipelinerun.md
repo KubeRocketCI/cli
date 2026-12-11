@@ -20,7 +20,7 @@ or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
 `-o`) — see below.
 
 `list`, `get`, `logs` and `project build` need KubeRocketCI 3.17 or later
-(krci-portal 0.11.0 or later, API contract 1.1.0); an older Portal answers
+(krci-portal 0.11.0 or later, API contract 1.2.0); an older Portal answers
 `portal has no endpoint for this command (...); upgrade the portal`.
 
 A run is **live** while the cluster holds it, and **archived** once the run
@@ -66,7 +66,8 @@ All filters combine with AND logic.
 | `--project`    | Project name                                                                         |
 | `--pr`         | Change number: pull request or merge request; needs `--project`                      |
 | `--author`     | Git author of the change                                                             |
-| `--branch`     | Git branch name; for a review run, the target branch; needs `--project`              |
+| `--branch`     | Git branch name; for a review run, the target branch (the branch of the change: `--source-branch`); needs `--project` |
+| `--source-branch` | Git branch that a change comes from; needs `--project`                            |
 | `--type`       | `review`, `build`, `deploy`, `clean`, `release`, `security`, `tests`                 |
 | `--status`     | `Pending`, `Running`, `Cancelling`, `Succeeded`, `Failed`, `Timeout`, `Cancelled`, `Unknown`; any case |
 | `--deployment` | Runs of a deployment (deploy and clean runs)                                         |
@@ -76,11 +77,14 @@ All filters combine with AND logic.
 
 Deploy and clean runs carry no project: select them with `--deployment` and
 `--env`, the names `krci env get <deployment> <env>` takes, and add
-`--type deploy` for deploy runs only. `--env` needs `--deployment`. To find
-where a project is deployed, run `krci project deployments <project>`.
+`--type deploy` for deploy runs only. `--env` needs `--deployment`. The JSON
+output names the `deployment` and the `environment` of each of these runs, so
+a list by `--deployment` alone tells the environments apart. To find where a
+project is deployed, run `krci project deployments <project>`.
 
-A project or branch that does not exist is an error with the message of the
-API. An empty list has two causes: the run does not exist yet, or a filter
+A project or a `--branch` that does not exist is an error with the message of
+the API. A `--source-branch` is not checked: a name with no run gives an empty
+list. An empty list has two causes: the run does not exist yet, or a filter
 value is wrong. When the run history is not configured or does not answer, the list
 holds the live runs only and stderr says so.
 
@@ -94,6 +98,19 @@ The first item is the Review run of the current revision of the change. Its
 `commitSha` is the head commit the run checked out: compare it with the head
 of the change. For some seconds after a push, the first item can still be the
 run of the older revision.
+
+### The runs of a feature branch
+
+```bash
+krci run list --project keycloak-operator --source-branch fix/login-redirect --type review
+```
+
+`--branch` of a Review run is the target branch of the change, so it does not
+find the runs of a feature branch. `--source-branch` takes the branch that the
+change comes from. It matches each run with a change number: the Review runs
+of the change, and the Build run that Git starts after the merge. The field
+`sourceBranch` is `null` for a run with no change number, and for a Gerrit
+change.
 
 ## `pipelinerun get`
 
@@ -114,6 +131,7 @@ Duration:     4m 31s
 Tasks:
   fetch-repository   Succeeded  12s
   compile            Failed  4m 15s
+                     "step-build" exited with code 2: Error
     build            Failed  exit code 2
     push             Cancelled
 
@@ -126,10 +144,40 @@ FAIL	github.com/epam/edp-keycloak-operator [build failed]
 ```
 
 `get` shows the fields of the run, its pipeline results (such as `VCS_TAG`, the
-Git tag of a build), its tasks, the steps of each task that did not succeed,
-and for a failed run the failure cause: the failed task, the failed step (the
-first step with an exit code that is not zero) and the last 25 lines of its
-log. A task with retries shows their number; its log holds every attempt.
+Git tag of a build), its tasks, the message and the steps of each task that did
+not succeed, and for a failed run the failure cause: the failed task, the
+failed step (the first step with an exit code that is not zero) and the last
+25 lines of its log. A task with retries shows their number; its log holds
+every attempt.
+
+A run of a change has the line `Source branch`, the branch that the change
+comes from; `Branch` is then the target branch. A deploy or clean run has the
+lines `Deployment` and `Environment`.
+
+A task can fail with no failed step, for example when its pod cannot be
+created. The message of the task is then the cause, the failure cause names
+the task only, and the task has no log lines:
+
+```
+Name:         deploy-demo-dev-n0p0d
+Status:       Failed
+Message:      Tasks Completed: 1 (Failed: 1, Cancelled 0), Skipped: 2
+Pipeline:     deploy
+Type:         deploy
+Deployment:   demo
+Environment:  dev
+Started:      2026-04-21T08:30:00Z
+Duration:     1s
+
+Tasks:
+  deploy-app   Failed  0s
+               failed to create task run pod "deploy-demo-dev-n0p0d-deploy-app": translating TaskSpec to Pod: serviceaccounts "deployer" not found. Maybe invalid TaskSpec
+    deploy     Unknown
+
+Failure cause:
+  Task   deploy-app
+No log excerpt yet. Read the log: krci pipelinerun logs deploy-demo-dev-n0p0d --task deploy-app
+```
 
 The log excerpt exists once the run history has the log of the step, about one
 second after the task ends. Until then `get` prints the `pipelinerun logs`
@@ -283,11 +331,14 @@ krci run list --project keycloak-operator --pr 336 --type review -o json
       "namespace": "krci",
       "project": "keycloak-operator",
       "branch": "master",
+      "sourceBranch": "fix/login-redirect",
       "changeNumber": "336",
       "changeUrl": "https://github.com/epam/edp-keycloak-operator/pull/336",
       "author": "jane-doe",
       "type": "review",
       "pipeline": "github-go-keycloak-operator-app-review",
+      "deployment": null,
+      "environment": null,
       "status": "Failed",
       "message": "Tasks Completed: 3 (Failed: 1, Cancelled 0), Skipped: 2",
       "startTime": "2026-04-21T08:04:25Z",

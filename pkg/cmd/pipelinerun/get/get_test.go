@@ -181,3 +181,27 @@ func TestGet_NotFoundKeepsTheAPIMessageAndSentinel(t *testing.T) {
 		t.Errorf("errors.Is(%q, portal.ErrNotFound) = false, want true", err)
 	}
 }
+
+func TestGet_TableShowsTheMessageOfATaskThatFailedWithNoStep(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, `{"name":"deploy-demo-dev-n0p0d","namespace":"ns","type":"deploy","deployment":"demo",
+		"environment":"dev","status":"Failed","origin":"archived","results":[],
+		"tasks":[{"name":"deploy-app","status":"Failed","message":"failed to create task run pod: no service account",
+		"retries":0,"steps":[{"name":"deploy","status":"Unknown","exitCode":null}]}],
+		"failureCause":{"task":"deploy-app","step":null,"excerpt":null}}`)
+
+	if err := execute(f, "deploy-demo-dev-n0p0d"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	for _, want := range []string{
+		"Deployment:   demo\n",
+		"Environment:  dev\n",
+		"  deploy-app   Failed\n               failed to create task run pod: no service account\n    deploy     Unknown\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("want %q in:\n%s", want, out.String())
+		}
+	}
+}

@@ -94,38 +94,6 @@ func TestValidateEnumCSV(t *testing.T) {
 	})
 }
 
-func TestValidateNonEmptyFlag(t *testing.T) {
-	t.Parallel()
-
-	// Flag not set — empty value is fine (flag just omitted).
-	if err := ValidateNonEmptyFlag("pr", false, ""); err != nil {
-		t.Errorf("unchanged empty: want nil, got %v", err)
-	}
-
-	// Flag set to an explicit empty string — rejected, error names the flag.
-	err := ValidateNonEmptyFlag("pr", true, "")
-	if err == nil {
-		t.Fatal("changed empty: expected error")
-	}
-	if !strings.Contains(err.Error(), "--pr requires a non-empty value") {
-		t.Errorf("want '--pr requires a non-empty value' in error, got %v", err)
-	}
-
-	// Same helper, different flag name — error interpolates it correctly.
-	err = ValidateNonEmptyFlag("branch", true, "")
-	if err == nil {
-		t.Fatal("branch changed empty: expected error")
-	}
-	if !strings.Contains(err.Error(), "--branch requires a non-empty value") {
-		t.Errorf("want '--branch requires a non-empty value' in error, got %v", err)
-	}
-
-	// Flag set to a non-empty value — accepted.
-	if err := ValidateNonEmptyFlag("pr", true, "123"); err != nil {
-		t.Errorf("changed non-empty: want nil, got %v", err)
-	}
-}
-
 // scopeFlag is one of the two optional scope flags accepted by the sonar
 // project-scoped verbs. newTestCmd registers both flags unconditionally so
 // ValidateProjectCommand can call cmd.Flags().Changed(...) on either.
@@ -199,7 +167,7 @@ func TestValidateProjectCommand(t *testing.T) {
 	t.Run("invalid project short-circuits before scope-flag validation", func(t *testing.T) {
 		t.Parallel()
 
-		// --pr is changed and empty (would be rejected by ValidateNonEmptyFlag),
+		// --pr is changed and empty (would be rejected by cmdutil.ValidateNonEmptyFlag),
 		// but project error must fire first.
 		cmd := newTestCmd(scopeFlag{changed: true, value: ""}, scopeFlag{})
 		err := ValidateProjectCommand(cmd, "", "", "", "")
