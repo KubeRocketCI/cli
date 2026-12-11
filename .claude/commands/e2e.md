@@ -136,13 +136,15 @@ portal data — never fabricate.
 ### pipelinerun
 
 ```bash
-# One call gives PROJECT + PR + AUTHOR + BRANCH from the first complete row.
+# One call gives PROJECT + PR + AUTHOR + BRANCH from the first complete row,
+# and SOURCE_BRANCH when that row has one (a Gerrit change has none).
 ./dist/krci pipelinerun list -o json \
   | jq -r '.items
       | map(select(.project != null and .changeNumber != null
                    and .branch != null and .author != null))
       | .[0]
-      | "PROJECT=\(.project)\nPR=\(.changeNumber)\nAUTHOR=\(.author)\nBRANCH=\(.branch)"'
+      | "PROJECT=\(.project)\nPR=\(.changeNumber)\nAUTHOR=\(.author)\nBRANCH=\(.branch)"
+        + (if .sourceBranch then "\nSOURCE_BRANCH=\(.sourceBranch)" else "" end)'
 
 # Most recent successful and failed runs for get-by-name / failureCause rows.
 ./dist/krci pipelinerun list --status Succeeded -o json \
@@ -164,6 +166,7 @@ Proposed e2e/pipelinerun/fixtures.env (from live portal):
     PR=<discovered>
     AUTHOR=<discovered>
     BRANCH=<discovered>
+    SOURCE_BRANCH=<discovered>
     RUN_NAME=<discovered>
     FAILED_RUN_NAME=<discovered>
     NONCE=test-<epoch>
