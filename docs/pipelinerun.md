@@ -20,7 +20,7 @@ or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
 `-o`) — see below.
 
 `list`, `get`, `logs` and `project build` need KubeRocketCI 3.17 or later
-(krci-portal 0.11.0 or later, API contract 1.2.0); an older Portal answers
+(krci-portal 0.11.0 or later, API contract 1.3.0); an older Portal answers
 `portal has no endpoint for this command (...); upgrade the portal`.
 
 A run is **live** while the cluster holds it, and **archived** once the run

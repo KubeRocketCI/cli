@@ -31,7 +31,7 @@ PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
 
 # PORTAL_API_VERSION: the krci-portal commit SHA or release tag of the contract document.
 # SPEC is a byte copy of that document.
-PORTAL_API_VERSION ?= 3248c93a41e76da5659df9b857f7db756c40b2a8
+PORTAL_API_VERSION ?= 28f8c9a313414f1f6d3b1c4d89f1619b8f219b89
 PORTAL_SPEC_URL := https://raw.githubusercontent.com/KubeRocketCI/krci-portal/$(PORTAL_API_VERSION)/packages/trpc/api/openapi.json
 SPEC := internal/portal/openapi/spec.json
 GENERATED_CLIENT_DIR := internal/portal/restapi

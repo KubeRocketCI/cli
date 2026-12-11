@@ -191,7 +191,7 @@ type BuildResult struct {
 
 func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*BuildResult, error) {
 	body := restapi.PipelineRunBuildJSONRequestBody{
-		Namespace: s.namespace,
+		Namespace: ptr.To(s.namespace),
 		Project:   ptr.To(in.Project),
 	}
 
