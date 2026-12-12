@@ -3,7 +3,7 @@
   "info": {
     "title": "KubeRocketCI Portal API",
     "description": "Contract rule: a client ignores unknown response fields and accepts an unknown enum value in a response.",
-    "version": "1.3.0"
+    "version": "2.5.0"
   },
   "servers": [
     {
@@ -38,13 +38,18 @@
                     },
                     "dependencyTrackWebUrl": {
                       "type": "string"
+                    },
+                    "contractVersion": {
+                      "type": "string",
+                      "description": "Contract version of this Portal, major.minor.patch: `info.version` of its contract document."
                     }
                   },
                   "required": [
                     "clusterName",
                     "defaultNamespace",
                     "sonarWebUrl",
-                    "dependencyTrackWebUrl"
+                    "dependencyTrackWebUrl",
+                    "contractVersion"
                   ]
                 }
               }
@@ -105,6 +110,799 @@
                     "oidcIssuerUrl",
                     "oidcEnabled"
                   ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deployments": {
+      "get": {
+        "operationId": "deployment-list",
+        "summary": "List the Deployments of a namespace, sorted by name",
+        "tags": [
+          "deployment"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "namespace",
+            "description": "Default: the default namespace of the Portal.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Default: the default namespace of the Portal."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "description": "The maximum number of items. Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "The maximum number of items. Default 50."
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "description": "The `nextCursor` of the last answer, with the same filters.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8192,
+              "description": "The `nextCursor` of the last answer, with the same filters."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "namespace": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "projects": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The names of the Projects that the Deployment deploys."
+                          },
+                          "environments": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The Environment names in the Deployment, by the order of the Environment, then by name. The PipelineRun list filter `environment` finds the runs of an Environment whose resource name is `<deployment>-<name>`: the name that the Portal gives."
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                          },
+                          "message": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The detailed message of the status."
+                          },
+                          "available": {
+                            "type": "boolean",
+                            "description": "False until the platform has set up the Deployment."
+                          },
+                          "portalUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Link to the Deployment page. Null when the Portal has no cluster name."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "namespace",
+                          "description",
+                          "projects",
+                          "environments",
+                          "status",
+                          "message",
+                          "available",
+                          "portalUrl"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Null at the end of the list."
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deployments/{deployment}": {
+      "get": {
+        "operationId": "deployment-get",
+        "summary": "Read one Deployment by its name",
+        "tags": [
+          "deployment"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deployment",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "description": "Default: the default namespace of the Portal.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Default: the default namespace of the Portal."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "namespace": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "projects": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The names of the Projects that the Deployment deploys."
+                    },
+                    "environments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The Environment names in the Deployment, by the order of the Environment, then by name. The PipelineRun list filter `environment` finds the runs of an Environment whose resource name is `<deployment>-<name>`: the name that the Portal gives."
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The detailed message of the status."
+                    },
+                    "available": {
+                      "type": "boolean",
+                      "description": "False until the platform has set up the Deployment."
+                    },
+                    "portalUrl": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Link to the Deployment page. Null when the Portal has no cluster name."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "namespace",
+                    "description",
+                    "projects",
+                    "environments",
+                    "status",
+                    "message",
+                    "available",
+                    "portalUrl"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deployments/{deployment}/environments": {
+      "get": {
+        "operationId": "environment-list",
+        "summary": "List the Environments of a Deployment, by the order of the Environment, then by name",
+        "tags": [
+          "environment"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deployment",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "description": "Default: the default namespace of the Portal.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Default: the default namespace of the Portal."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "description": "The maximum number of items. Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "The maximum number of items. Default 50."
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "description": "The `nextCursor` of the last answer, with the same filters.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8192,
+              "description": "The `nextCursor` of the last answer, with the same filters."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "The Environment name in the Deployment."
+                          },
+                          "deployment": {
+                            "type": "string"
+                          },
+                          "order": {
+                            "type": "integer",
+                            "description": "The place of the Environment in the Deployment."
+                          },
+                          "cluster": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The target cluster of the deploy. `in-cluster`: the cluster of the platform."
+                          },
+                          "namespace": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The target namespace of the deploy, not the namespace of the Deployment."
+                          },
+                          "triggerType": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "One of: `Auto`, `Manual`, `Auto-stable`."
+                          },
+                          "deployPipeline": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The Pipeline of a deploy run. Null when the Pipeline cannot be determined."
+                          },
+                          "cleanPipeline": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`."
+                          },
+                          "qualityGates": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "description": "One of: `manual`, `autotests`."
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "autotestProject": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "description": "The Project of the autotests. Null for a gate with no autotests."
+                                },
+                                "autotestBranch": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "description": "The Git branch name of the autotest Project. Null for a gate with no autotests."
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "name",
+                                "autotestProject",
+                                "autotestBranch"
+                              ]
+                            }
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                          },
+                          "message": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The detailed message of the status."
+                          },
+                          "available": {
+                            "type": "boolean",
+                            "description": "False until the platform has set up the Environment."
+                          },
+                          "portalUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "deployment",
+                          "order",
+                          "cluster",
+                          "namespace",
+                          "triggerType",
+                          "deployPipeline",
+                          "cleanPipeline",
+                          "qualityGates",
+                          "status",
+                          "message",
+                          "available",
+                          "portalUrl"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Null at the end of the list."
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deployments/{deployment}/environments/{environment}": {
+      "get": {
+        "operationId": "environment-get",
+        "summary": "Read one Environment of a Deployment by its name",
+        "tags": [
+          "environment"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deployment",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "environment",
+            "description": "The Environment name in the Deployment. Two Environments with this name: the answer is the one with a Portal page, else the first of the list.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "The Environment name in the Deployment. Two Environments with this name: the answer is the one with a Portal page, else the first of the list."
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "description": "Default: the default namespace of the Portal.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Default: the default namespace of the Portal."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The Environment name in the Deployment."
+                    },
+                    "deployment": {
+                      "type": "string"
+                    },
+                    "order": {
+                      "type": "integer",
+                      "description": "The place of the Environment in the Deployment."
+                    },
+                    "cluster": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The target cluster of the deploy. `in-cluster`: the cluster of the platform."
+                    },
+                    "namespace": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The target namespace of the deploy, not the namespace of the Deployment."
+                    },
+                    "triggerType": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "One of: `Auto`, `Manual`, `Auto-stable`."
+                    },
+                    "deployPipeline": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The Pipeline of a deploy run. Null when the Pipeline cannot be determined."
+                    },
+                    "cleanPipeline": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`."
+                    },
+                    "qualityGates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "description": "One of: `manual`, `autotests`."
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "autotestProject": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The Project of the autotests. Null for a gate with no autotests."
+                          },
+                          "autotestBranch": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The Git branch name of the autotest Project. Null for a gate with no autotests."
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "name",
+                          "autotestProject",
+                          "autotestBranch"
+                        ]
+                      }
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The detailed message of the status."
+                    },
+                    "available": {
+                      "type": "boolean",
+                      "description": "False until the platform has set up the Environment."
+                    },
+                    "portalUrl": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "deployment",
+                    "order",
+                    "cluster",
+                    "namespace",
+                    "triggerType",
+                    "deployPipeline",
+                    "cleanPipeline",
+                    "qualityGates",
+                    "status",
+                    "message",
+                    "available",
+                    "portalUrl"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
                 }
               }
             }
@@ -1349,6 +2147,7 @@
     "/v1/pipelineruns/start": {
       "post": {
         "operationId": "pipelineRun-start",
+        "summary": "Start a PipelineRun of a Pipeline",
         "tags": [
           "pipelinerun"
         ],
@@ -1368,7 +2167,8 @@
                     "type": "string",
                     "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "minLength": 1,
-                    "maxLength": 253
+                    "maxLength": 253,
+                    "description": "Default: the default namespace of the Portal."
                   },
                   "pipeline": {
                     "type": "string",
@@ -1395,7 +2195,6 @@
                   }
                 },
                 "required": [
-                  "namespace",
                   "pipeline"
                 ],
                 "additionalProperties": false
@@ -1456,12 +2255,134 @@
                             "type",
                             "started",
                             "duration"
+                          ],
+                          "deprecated": true,
+                          "description": "Deprecated: `pipelineRun` holds the new run."
+                        },
+                        "pipelineRun": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "namespace": {
+                              "type": "string"
+                            },
+                            "project": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "branch": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "Git branch name. For a Review run, the target Branch of the change."
+                            },
+                            "sourceBranch": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change."
+                            },
+                            "changeNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "changeUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "author": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "type": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "pipeline": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "deployment": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The Deployment of a deploy or clean run."
+                            },
+                            "environment": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The Environment name in the Deployment: the value that the list filter `environment` takes."
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "Pending",
+                                "Running",
+                                "Cancelling",
+                                "Succeeded",
+                                "Failed",
+                                "Timeout",
+                                "Cancelled",
+                                "Unknown"
+                              ],
+                              "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
+                            },
+                            "message": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "startTime": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "completionTime": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "commitSha": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "A full commit SHA of 40 hexadecimal characters, or null."
+                            },
+                            "origin": {
+                              "type": "string",
+                              "enum": [
+                                "live",
+                                "archived"
+                              ],
+                              "description": "`live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read."
+                            },
+                            "portalUrl": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "namespace",
+                            "project",
+                            "branch",
+                            "sourceBranch",
+                            "changeNumber",
+                            "changeUrl",
+                            "author",
+                            "type",
+                            "pipeline",
+                            "deployment",
+                            "environment",
+                            "status",
+                            "message",
+                            "startTime",
+                            "completionTime",
+                            "commitSha",
+                            "origin",
+                            "portalUrl"
                           ]
                         }
                       },
                       "required": [
                         "kind",
-                        "row"
+                        "row",
+                        "pipelineRun"
                       ]
                     },
                     {
@@ -1544,6 +2465,7 @@
     "/v1/pipelineruns/stop": {
       "post": {
         "operationId": "pipelineRun-stop",
+        "summary": "Stop PipelineRuns that are in progress",
         "tags": [
           "pipelinerun"
         ],
@@ -1568,7 +2490,8 @@
                           "type": "string",
                           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                           "minLength": 1,
-                          "maxLength": 253
+                          "maxLength": 253,
+                          "description": "Default: the default namespace of the Portal."
                         },
                         "name": {
                           "type": "string",
@@ -1578,7 +2501,6 @@
                         }
                       },
                       "required": [
-                        "namespace",
                         "name"
                       ],
                       "additionalProperties": false
@@ -2366,6 +3288,831 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/error.SERVICE_UNAVAILABLE"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects": {
+      "get": {
+        "operationId": "project-list",
+        "summary": "List the Projects of a namespace, sorted by name",
+        "tags": [
+          "project"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "namespace",
+            "description": "Default: the default namespace of the Portal.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Default: the default namespace of the Portal."
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "description": "The exact Project type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "application",
+                "autotest",
+                "library",
+                "infrastructure",
+                "system"
+              ],
+              "description": "The exact Project type."
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "description": "A part of the Project name: letters, digits, hyphens and dots. Not case-sensitive.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9.-]+$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "A part of the Project name: letters, digits, hyphens and dots. Not case-sensitive."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "description": "The maximum number of items. Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "The maximum number of items. Default 50."
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "description": "The `nextCursor` of the last answer, with the same filters.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8192,
+              "description": "The `nextCursor` of the last answer, with the same filters."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "namespace": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The value that the list filter `type` takes."
+                          },
+                          "language": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "buildTool": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "framework": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "gitServer": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The name of the Git server that holds the repository."
+                          },
+                          "gitUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The web address of the repository. Null until the platform sets it."
+                          },
+                          "defaultBranch": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The Git branch name of the default Branch."
+                          },
+                          "ciTool": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "`tekton` or `gitlab`. The build call starts a build only for `tekton`."
+                          },
+                          "versioningType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                          },
+                          "message": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The detailed message of the status."
+                          },
+                          "available": {
+                            "type": "boolean",
+                            "description": "False until the platform has set up the Project."
+                          },
+                          "portalUrl": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "namespace",
+                          "type",
+                          "language",
+                          "buildTool",
+                          "framework",
+                          "gitServer",
+                          "gitUrl",
+                          "defaultBranch",
+                          "ciTool",
+                          "versioningType",
+                          "status",
+                          "message",
+                          "available",
+                          "portalUrl"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Null at the end of the list."
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}": {
+      "get": {
+        "operationId": "project-get",
+        "summary": "Read one Project by its name",
+        "tags": [
+          "project"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "description": "Default: the default namespace of the Portal.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Default: the default namespace of the Portal."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "namespace": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The value that the list filter `type` takes."
+                    },
+                    "language": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "buildTool": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "framework": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "gitServer": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The name of the Git server that holds the repository."
+                    },
+                    "gitUrl": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The web address of the repository. Null until the platform sets it."
+                    },
+                    "defaultBranch": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The Git branch name of the default Branch."
+                    },
+                    "ciTool": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "`tekton` or `gitlab`. The build call starts a build only for `tekton`."
+                    },
+                    "versioningType": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The detailed message of the status."
+                    },
+                    "available": {
+                      "type": "boolean",
+                      "description": "False until the platform has set up the Project."
+                    },
+                    "portalUrl": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "namespace",
+                    "type",
+                    "language",
+                    "buildTool",
+                    "framework",
+                    "gitServer",
+                    "gitUrl",
+                    "defaultBranch",
+                    "ciTool",
+                    "versioningType",
+                    "status",
+                    "message",
+                    "available",
+                    "portalUrl"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/branches": {
+      "get": {
+        "operationId": "branch-list",
+        "summary": "List the Branches of a Project, sorted by the Git branch name",
+        "tags": [
+          "branch"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "description": "Default: the default namespace of the Portal.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Default: the default namespace of the Portal."
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "description": "The maximum number of items. Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "The maximum number of items. Default 50."
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "description": "The `nextCursor` of the last answer, with the same filters.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8192,
+              "description": "The `nextCursor` of the last answer, with the same filters."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "The Git branch name. It identifies the Branch in its Project."
+                          },
+                          "project": {
+                            "type": "string"
+                          },
+                          "default": {
+                            "type": "boolean",
+                            "description": "True when the name is equal to the `defaultBranch` of the Project."
+                          },
+                          "release": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Null when the versioning type of the Project gives a Branch no version."
+                          },
+                          "buildPipeline": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reviewPipeline": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "securityPipeline": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "lastSuccessfulBuild": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Build number. Null before the first successful build."
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                          },
+                          "message": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The detailed message of the status."
+                          },
+                          "available": {
+                            "type": "boolean",
+                            "description": "True when the status is `created`. The build call starts a build only then."
+                          },
+                          "portalUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "project",
+                          "default",
+                          "release",
+                          "version",
+                          "buildPipeline",
+                          "reviewPipeline",
+                          "securityPipeline",
+                          "lastSuccessfulBuild",
+                          "status",
+                          "message",
+                          "available",
+                          "portalUrl"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Null at the end of the list."
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/branches/{branch}": {
+      "get": {
+        "operationId": "branch-get",
+        "summary": "Read one Branch of a Project by its Git branch name",
+        "tags": [
+          "branch"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "branch",
+            "description": "The Git branch name. Send each slash as `%2F`.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "The Git branch name. Send each slash as `%2F`."
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "description": "Default: the default namespace of the Portal.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Default: the default namespace of the Portal."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The Git branch name. It identifies the Branch in its Project."
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "default": {
+                      "type": "boolean",
+                      "description": "True when the name is equal to the `defaultBranch` of the Project."
+                    },
+                    "release": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Null when the versioning type of the Project gives a Branch no version."
+                    },
+                    "buildPipeline": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reviewPipeline": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "securityPipeline": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "lastSuccessfulBuild": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Build number. Null before the first successful build."
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The detailed message of the status."
+                    },
+                    "available": {
+                      "type": "boolean",
+                      "description": "True when the status is `created`. The build call starts a build only then."
+                    },
+                    "portalUrl": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "project",
+                    "default",
+                    "release",
+                    "version",
+                    "buildPipeline",
+                    "reviewPipeline",
+                    "securityPipeline",
+                    "lastSuccessfulBuild",
+                    "status",
+                    "message",
+                    "available",
+                    "portalUrl"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.CONFLICT"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
                 }
               }
             }
@@ -4675,7 +6422,7 @@
           "reason": {
             "type": "string",
             "enum": [
-              "codebase_not_found",
+              "project_not_found",
               "default_branch_missing"
             ]
           },
@@ -5392,14 +7139,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5409,6 +7157,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5455,14 +7204,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5472,6 +7222,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5518,14 +7269,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5535,6 +7287,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5581,14 +7334,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5598,6 +7352,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5644,14 +7399,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5661,6 +7417,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5707,14 +7464,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5724,6 +7482,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5770,14 +7529,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5787,6 +7547,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5833,14 +7594,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5850,6 +7612,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5896,14 +7659,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5913,6 +7677,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -5959,14 +7724,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -5976,6 +7742,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6022,14 +7789,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6039,6 +7807,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6085,14 +7854,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6102,6 +7872,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6148,14 +7919,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6165,6 +7937,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6211,14 +7984,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6228,6 +8002,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6274,14 +8049,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6291,6 +8067,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6337,14 +8114,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6354,6 +8132,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6400,14 +8179,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6417,6 +8197,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6463,14 +8244,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6480,6 +8262,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6526,14 +8309,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6543,6 +8327,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6589,14 +8374,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6606,6 +8392,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6652,14 +8439,15 @@
                 "x-krci-reasons": [
                   "archive_not_configured",
                   "archive_unreachable",
+                  "branch_ambiguous",
+                  "branch_not_found",
+                  "branch_not_ready",
                   "branch_not_specified",
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
-                  "codebase_branch_ambiguous",
-                  "codebase_branch_not_found",
-                  "codebase_branch_not_ready",
-                  "codebase_not_found",
+                  "deployment_not_found",
+                  "environment_not_found",
                   "git_server_not_found",
                   "gitlab_ci_not_supported",
                   "invalid_input",
@@ -6669,6 +8457,7 @@
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
+                  "project_not_found",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"

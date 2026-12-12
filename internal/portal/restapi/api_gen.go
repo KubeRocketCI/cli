@@ -52,8 +52,8 @@ const (
 
 // Defines values for ScaBranchResolutionErrorReason.
 const (
-	CodebaseNotFound     ScaBranchResolutionErrorReason = "codebase_not_found"
 	DefaultBranchMissing ScaBranchResolutionErrorReason = "default_branch_missing"
+	ProjectNotFound      ScaBranchResolutionErrorReason = "project_not_found"
 )
 
 // Defines values for SonarGateProjectStatusStatus.
@@ -123,6 +123,15 @@ const (
 	Succeeded  PipelineRunListParamsStatus = "Succeeded"
 	Timeout    PipelineRunListParamsStatus = "Timeout"
 	Unknown    PipelineRunListParamsStatus = "Unknown"
+)
+
+// Defines values for ProjectListParamsType.
+const (
+	Application    ProjectListParamsType = "application"
+	Autotest       ProjectListParamsType = "autotest"
+	Infrastructure ProjectListParamsType = "infrastructure"
+	Library        ProjectListParamsType = "library"
+	System         ProjectListParamsType = "system"
 )
 
 // Defines values for ScaComponentsParamsOnlyOutdated.
@@ -874,6 +883,42 @@ type ErrorUNSUPPORTEDMEDIATYPE struct {
 	} `json:"error"`
 }
 
+// DeploymentListParams defines parameters for DeploymentList.
+type DeploymentListParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+
+	// Limit The maximum number of items. Default 50.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `nextCursor` of the last answer, with the same filters.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// DeploymentGetParams defines parameters for DeploymentGet.
+type DeploymentGetParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
+// EnvironmentListParams defines parameters for EnvironmentList.
+type EnvironmentListParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+
+	// Limit The maximum number of items. Default 50.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `nextCursor` of the last answer, with the same filters.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// EnvironmentGetParams defines parameters for EnvironmentGet.
+type EnvironmentGetParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
 // TektonResultsGetPipelineRunResultsParams defines parameters for TektonResultsGetPipelineRunResults.
 type TektonResultsGetPipelineRunResultsParams struct {
 	Namespace string   `form:"namespace" json:"namespace"`
@@ -955,9 +1000,11 @@ type PipelineRunBuildJSONBody struct {
 
 // PipelineRunStartJSONBody defines parameters for PipelineRunStart.
 type PipelineRunStartJSONBody struct {
-	DryRun    *bool              `json:"dryRun,omitempty"`
-	Labels    *map[string]string `json:"labels,omitempty"`
-	Namespace string             `json:"namespace"`
+	DryRun *bool              `json:"dryRun,omitempty"`
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string            `json:"namespace,omitempty"`
 	Params    *map[string]string `json:"params,omitempty"`
 	Pipeline  string             `json:"pipeline"`
 }
@@ -965,8 +1012,10 @@ type PipelineRunStartJSONBody struct {
 // PipelineRunStopJSONBody defines parameters for PipelineRunStop.
 type PipelineRunStopJSONBody struct {
 	Runs []struct {
-		Name      string `json:"name"`
-		Namespace string `json:"namespace"`
+		Name string `json:"name"`
+
+		// Namespace Default: the default namespace of the Portal.
+		Namespace *string `json:"namespace,omitempty"`
 	} `json:"runs"`
 }
 
@@ -992,6 +1041,51 @@ type PipelineRunLogsParams struct {
 
 	// Contains Literal text, not case sensitive. Selects the lines that hold it, before the line limit.
 	Contains *string `form:"contains,omitempty" json:"contains,omitempty"`
+}
+
+// ProjectListParams defines parameters for ProjectList.
+type ProjectListParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+
+	// Type The exact Project type.
+	Type *ProjectListParamsType `form:"type,omitempty" json:"type,omitempty"`
+
+	// Search A part of the Project name: letters, digits, hyphens and dots. Not case-sensitive.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Limit The maximum number of items. Default 50.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `nextCursor` of the last answer, with the same filters.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ProjectListParamsType defines parameters for ProjectList.
+type ProjectListParamsType string
+
+// ProjectGetParams defines parameters for ProjectGet.
+type ProjectGetParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
+// BranchListParams defines parameters for BranchList.
+type BranchListParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+
+	// Limit The maximum number of items. Default 50.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `nextCursor` of the last answer, with the same filters.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// BranchGetParams defines parameters for BranchGet.
+type BranchGetParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
 }
 
 // K8sGetJSONBody defines parameters for K8sGet.
@@ -1230,6 +1324,18 @@ type ClientInterface interface {
 	// ConfigOidc request
 	ConfigOidc(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeploymentList request
+	DeploymentList(ctx context.Context, params *DeploymentListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeploymentGet request
+	DeploymentGet(ctx context.Context, deployment string, params *DeploymentGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EnvironmentList request
+	EnvironmentList(ctx context.Context, deployment string, params *EnvironmentListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EnvironmentGet request
+	EnvironmentGet(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// TektonResultsGetPipelineRunResults request
 	TektonResultsGetPipelineRunResults(ctx context.Context, params *TektonResultsGetPipelineRunResultsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1265,6 +1371,18 @@ type ClientInterface interface {
 
 	// PipelineRunLogs request
 	PipelineRunLogs(ctx context.Context, name string, params *PipelineRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ProjectList request
+	ProjectList(ctx context.Context, params *ProjectListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ProjectGet request
+	ProjectGet(ctx context.Context, project string, params *ProjectGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BranchList request
+	BranchList(ctx context.Context, project string, params *BranchListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BranchGet request
+	BranchGet(ctx context.Context, project string, branch string, params *BranchGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// K8sGetWithBody request with any body
 	K8sGetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1318,6 +1436,54 @@ func (c *Client) ConfigGet(ctx context.Context, reqEditors ...RequestEditorFn) (
 
 func (c *Client) ConfigOidc(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConfigOidcRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeploymentList(ctx context.Context, params *DeploymentListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeploymentListRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeploymentGet(ctx context.Context, deployment string, params *DeploymentGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeploymentGetRequest(c.Server, deployment, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) EnvironmentList(ctx context.Context, deployment string, params *EnvironmentListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvironmentListRequest(c.Server, deployment, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) EnvironmentGet(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvironmentGetRequest(c.Server, deployment, environment, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1474,6 +1640,54 @@ func (c *Client) PipelineRunGet(ctx context.Context, name string, params *Pipeli
 
 func (c *Client) PipelineRunLogs(ctx context.Context, name string, params *PipelineRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPipelineRunLogsRequest(c.Server, name, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ProjectList(ctx context.Context, params *ProjectListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProjectListRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ProjectGet(ctx context.Context, project string, params *ProjectGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProjectGetRequest(c.Server, project, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BranchList(ctx context.Context, project string, params *BranchListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBranchListRequest(c.Server, project, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BranchGet(ctx context.Context, project string, branch string, params *BranchGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBranchGetRequest(c.Server, project, branch, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1684,6 +1898,294 @@ func NewConfigOidcRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeploymentListRequest generates requests for DeploymentList
+func NewDeploymentListRequest(server string, params *DeploymentListParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/deployments")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "cursor", runtime.ParamLocationQuery, *params.Cursor); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeploymentGetRequest generates requests for DeploymentGet
+func NewDeploymentGetRequest(server string, deployment string, params *DeploymentGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "deployment", runtime.ParamLocationPath, deployment)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/deployments/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEnvironmentListRequest generates requests for EnvironmentList
+func NewEnvironmentListRequest(server string, deployment string, params *EnvironmentListParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "deployment", runtime.ParamLocationPath, deployment)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/deployments/%s/environments", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "cursor", runtime.ParamLocationQuery, *params.Cursor); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEnvironmentGetRequest generates requests for EnvironmentGet
+func NewEnvironmentGetRequest(server string, deployment string, environment string, params *EnvironmentGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "deployment", runtime.ParamLocationPath, deployment)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "environment", runtime.ParamLocationPath, environment)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/deployments/%s/environments/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -2448,6 +2950,326 @@ func NewPipelineRunLogsRequest(server string, name string, params *PipelineRunLo
 		if params.Contains != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "contains", runtime.ParamLocationQuery, *params.Contains); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewProjectListRequest generates requests for ProjectList
+func NewProjectListRequest(server string, params *ProjectListParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/projects")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "type", runtime.ParamLocationQuery, *params.Type); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "search", runtime.ParamLocationQuery, *params.Search); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "cursor", runtime.ParamLocationQuery, *params.Cursor); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewProjectGetRequest generates requests for ProjectGet
+func NewProjectGetRequest(server string, project string, params *ProjectGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project", runtime.ParamLocationPath, project)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/projects/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewBranchListRequest generates requests for BranchList
+func NewBranchListRequest(server string, project string, params *BranchListParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project", runtime.ParamLocationPath, project)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/projects/%s/branches", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "cursor", runtime.ParamLocationQuery, *params.Cursor); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewBranchGetRequest generates requests for BranchGet
+func NewBranchGetRequest(server string, project string, branch string, params *BranchGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project", runtime.ParamLocationPath, project)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "branch", runtime.ParamLocationPath, branch)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/projects/%s/branches/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -3545,6 +4367,18 @@ type ClientWithResponsesInterface interface {
 	// ConfigOidcWithResponse request
 	ConfigOidcWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ConfigOidcResponse, error)
 
+	// DeploymentListWithResponse request
+	DeploymentListWithResponse(ctx context.Context, params *DeploymentListParams, reqEditors ...RequestEditorFn) (*DeploymentListResponse, error)
+
+	// DeploymentGetWithResponse request
+	DeploymentGetWithResponse(ctx context.Context, deployment string, params *DeploymentGetParams, reqEditors ...RequestEditorFn) (*DeploymentGetResponse, error)
+
+	// EnvironmentListWithResponse request
+	EnvironmentListWithResponse(ctx context.Context, deployment string, params *EnvironmentListParams, reqEditors ...RequestEditorFn) (*EnvironmentListResponse, error)
+
+	// EnvironmentGetWithResponse request
+	EnvironmentGetWithResponse(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*EnvironmentGetResponse, error)
+
 	// TektonResultsGetPipelineRunResultsWithResponse request
 	TektonResultsGetPipelineRunResultsWithResponse(ctx context.Context, params *TektonResultsGetPipelineRunResultsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetPipelineRunResultsResponse, error)
 
@@ -3580,6 +4414,18 @@ type ClientWithResponsesInterface interface {
 
 	// PipelineRunLogsWithResponse request
 	PipelineRunLogsWithResponse(ctx context.Context, name string, params *PipelineRunLogsParams, reqEditors ...RequestEditorFn) (*PipelineRunLogsResponse, error)
+
+	// ProjectListWithResponse request
+	ProjectListWithResponse(ctx context.Context, params *ProjectListParams, reqEditors ...RequestEditorFn) (*ProjectListResponse, error)
+
+	// ProjectGetWithResponse request
+	ProjectGetWithResponse(ctx context.Context, project string, params *ProjectGetParams, reqEditors ...RequestEditorFn) (*ProjectGetResponse, error)
+
+	// BranchListWithResponse request
+	BranchListWithResponse(ctx context.Context, project string, params *BranchListParams, reqEditors ...RequestEditorFn) (*BranchListResponse, error)
+
+	// BranchGetWithResponse request
+	BranchGetWithResponse(ctx context.Context, project string, branch string, params *BranchGetParams, reqEditors ...RequestEditorFn) (*BranchGetResponse, error)
 
 	// K8sGetWithBodyWithResponse request with any body
 	K8sGetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*K8sGetResponse, error)
@@ -3623,7 +4469,10 @@ type ConfigGetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		ClusterName           string `json:"clusterName"`
+		ClusterName string `json:"clusterName"`
+
+		// ContractVersion Contract version of this Portal, major.minor.patch: `info.version` of its contract document.
+		ContractVersion       string `json:"contractVersion"`
 		DefaultNamespace      string `json:"defaultNamespace"`
 		DependencyTrackWebUrl string `json:"dependencyTrackWebUrl"`
 		SonarWebUrl           string `json:"sonarWebUrl"`
@@ -3669,6 +4518,255 @@ func (r ConfigOidcResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ConfigOidcResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeploymentListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Items []struct {
+			// Available False until the platform has set up the Deployment.
+			Available   bool                      `json:"available"`
+			Description nullable.Nullable[string] `json:"description"`
+
+			// Environments The Environment names in the Deployment, by the order of the Environment, then by name. The PipelineRun list filter `environment` finds the runs of an Environment whose resource name is `<deployment>-<name>`: the name that the Portal gives.
+			Environments []string `json:"environments"`
+
+			// Message The detailed message of the status.
+			Message   nullable.Nullable[string] `json:"message"`
+			Name      string                    `json:"name"`
+			Namespace string                    `json:"namespace"`
+
+			// PortalUrl Link to the Deployment page. Null when the Portal has no cluster name.
+			PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+
+			// Projects The names of the Projects that the Deployment deploys.
+			Projects []string `json:"projects"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+		} `json:"items"`
+
+		// NextCursor Null at the end of the list.
+		NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r DeploymentListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeploymentListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeploymentGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Available False until the platform has set up the Deployment.
+		Available   bool                      `json:"available"`
+		Description nullable.Nullable[string] `json:"description"`
+
+		// Environments The Environment names in the Deployment, by the order of the Environment, then by name. The PipelineRun list filter `environment` finds the runs of an Environment whose resource name is `<deployment>-<name>`: the name that the Portal gives.
+		Environments []string `json:"environments"`
+
+		// Message The detailed message of the status.
+		Message   nullable.Nullable[string] `json:"message"`
+		Name      string                    `json:"name"`
+		Namespace string                    `json:"namespace"`
+
+		// PortalUrl Link to the Deployment page. Null when the Portal has no cluster name.
+		PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+
+		// Projects The names of the Projects that the Deployment deploys.
+		Projects []string `json:"projects"`
+
+		// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+		Status nullable.Nullable[string] `json:"status"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r DeploymentGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeploymentGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type EnvironmentListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Items []struct {
+			// Available False until the platform has set up the Environment.
+			Available bool `json:"available"`
+
+			// CleanPipeline The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`.
+			CleanPipeline nullable.Nullable[string] `json:"cleanPipeline"`
+
+			// Cluster The target cluster of the deploy. `in-cluster`: the cluster of the platform.
+			Cluster nullable.Nullable[string] `json:"cluster"`
+
+			// DeployPipeline The Pipeline of a deploy run. Null when the Pipeline cannot be determined.
+			DeployPipeline nullable.Nullable[string] `json:"deployPipeline"`
+			Deployment     string                    `json:"deployment"`
+
+			// Message The detailed message of the status.
+			Message nullable.Nullable[string] `json:"message"`
+
+			// Name The Environment name in the Deployment.
+			Name string `json:"name"`
+
+			// Namespace The target namespace of the deploy, not the namespace of the Deployment.
+			Namespace nullable.Nullable[string] `json:"namespace"`
+
+			// Order The place of the Environment in the Deployment.
+			Order int `json:"order"`
+
+			// PortalUrl Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment.
+			PortalUrl    nullable.Nullable[string] `json:"portalUrl"`
+			QualityGates []struct {
+				// AutotestBranch The Git branch name of the autotest Project. Null for a gate with no autotests.
+				AutotestBranch nullable.Nullable[string] `json:"autotestBranch"`
+
+				// AutotestProject The Project of the autotests. Null for a gate with no autotests.
+				AutotestProject nullable.Nullable[string] `json:"autotestProject"`
+				Name            string                    `json:"name"`
+
+				// Type One of: `manual`, `autotests`.
+				Type string `json:"type"`
+			} `json:"qualityGates"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+
+			// TriggerType One of: `Auto`, `Manual`, `Auto-stable`.
+			TriggerType nullable.Nullable[string] `json:"triggerType"`
+		} `json:"items"`
+
+		// NextCursor Null at the end of the list.
+		NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r EnvironmentListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EnvironmentListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type EnvironmentGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Available False until the platform has set up the Environment.
+		Available bool `json:"available"`
+
+		// CleanPipeline The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`.
+		CleanPipeline nullable.Nullable[string] `json:"cleanPipeline"`
+
+		// Cluster The target cluster of the deploy. `in-cluster`: the cluster of the platform.
+		Cluster nullable.Nullable[string] `json:"cluster"`
+
+		// DeployPipeline The Pipeline of a deploy run. Null when the Pipeline cannot be determined.
+		DeployPipeline nullable.Nullable[string] `json:"deployPipeline"`
+		Deployment     string                    `json:"deployment"`
+
+		// Message The detailed message of the status.
+		Message nullable.Nullable[string] `json:"message"`
+
+		// Name The Environment name in the Deployment.
+		Name string `json:"name"`
+
+		// Namespace The target namespace of the deploy, not the namespace of the Deployment.
+		Namespace nullable.Nullable[string] `json:"namespace"`
+
+		// Order The place of the Environment in the Deployment.
+		Order int `json:"order"`
+
+		// PortalUrl Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment.
+		PortalUrl    nullable.Nullable[string] `json:"portalUrl"`
+		QualityGates []struct {
+			// AutotestBranch The Git branch name of the autotest Project. Null for a gate with no autotests.
+			AutotestBranch nullable.Nullable[string] `json:"autotestBranch"`
+
+			// AutotestProject The Project of the autotests. Null for a gate with no autotests.
+			AutotestProject nullable.Nullable[string] `json:"autotestProject"`
+			Name            string                    `json:"name"`
+
+			// Type One of: `manual`, `autotests`.
+			Type string `json:"type"`
+		} `json:"qualityGates"`
+
+		// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+		Status nullable.Nullable[string] `json:"status"`
+
+		// TriggerType One of: `Auto`, `Manual`, `Auto-stable`.
+		TriggerType nullable.Nullable[string] `json:"triggerType"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r EnvironmentGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EnvironmentGetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -3980,8 +5078,46 @@ type PipelineRunStartResponse struct {
 	JSON500 *ErrorINTERNALSERVERERROR
 }
 type PipelineRunStart2000 struct {
-	Kind PipelineRunStart2000Kind `json:"kind"`
-	Row  struct {
+	Kind        PipelineRunStart2000Kind `json:"kind"`
+	PipelineRun struct {
+		Author nullable.Nullable[string] `json:"author"`
+
+		// Branch Git branch name. For a Review run, the target Branch of the change.
+		Branch       nullable.Nullable[string] `json:"branch"`
+		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
+		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
+
+		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+		CommitSha      nullable.Nullable[string] `json:"commitSha"`
+		CompletionTime nullable.Nullable[string] `json:"completionTime"`
+
+		// Deployment The Deployment of a deploy or clean run.
+		Deployment nullable.Nullable[string] `json:"deployment"`
+
+		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+		Environment nullable.Nullable[string] `json:"environment"`
+		Message     nullable.Nullable[string] `json:"message"`
+		Name        string                    `json:"name"`
+		Namespace   string                    `json:"namespace"`
+
+		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
+		Origin    PipelineRunStart2000PipelineRunOrigin `json:"origin"`
+		Pipeline  nullable.Nullable[string]             `json:"pipeline"`
+		PortalUrl nullable.Nullable[string]             `json:"portalUrl"`
+		Project   nullable.Nullable[string]             `json:"project"`
+
+		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+		StartTime    nullable.Nullable[string] `json:"startTime"`
+
+		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
+		Status PipelineRunStart2000PipelineRunStatus `json:"status"`
+		Type   nullable.Nullable[string]             `json:"type"`
+	} `json:"pipelineRun"`
+
+	// Row Deprecated: `pipelineRun` holds the new run.
+	// Deprecated:
+	Row struct {
 		Author   string `json:"author"`
 		Duration string `json:"duration"`
 		Name     string `json:"name"`
@@ -3993,6 +5129,8 @@ type PipelineRunStart2000 struct {
 	} `json:"row"`
 }
 type PipelineRunStart2000Kind string
+type PipelineRunStart2000PipelineRunOrigin string
+type PipelineRunStart2000PipelineRunStatus string
 type PipelineRunStart2001 struct {
 	Kind     PipelineRunStart2001Kind `json:"kind"`
 	Manifest map[string]interface{}   `json:"manifest"`
@@ -4229,6 +5367,244 @@ func (r PipelineRunLogsResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PipelineRunLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ProjectListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Items []struct {
+			// Available False until the platform has set up the Project.
+			Available bool                      `json:"available"`
+			BuildTool nullable.Nullable[string] `json:"buildTool"`
+
+			// CiTool `tekton` or `gitlab`. The build call starts a build only for `tekton`.
+			CiTool nullable.Nullable[string] `json:"ciTool"`
+
+			// DefaultBranch The Git branch name of the default Branch.
+			DefaultBranch nullable.Nullable[string] `json:"defaultBranch"`
+			Framework     nullable.Nullable[string] `json:"framework"`
+
+			// GitServer The name of the Git server that holds the repository.
+			GitServer nullable.Nullable[string] `json:"gitServer"`
+
+			// GitUrl The web address of the repository. Null until the platform sets it.
+			GitUrl   nullable.Nullable[string] `json:"gitUrl"`
+			Language nullable.Nullable[string] `json:"language"`
+
+			// Message The detailed message of the status.
+			Message   nullable.Nullable[string] `json:"message"`
+			Name      string                    `json:"name"`
+			Namespace string                    `json:"namespace"`
+			PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+
+			// Type The value that the list filter `type` takes.
+			Type           nullable.Nullable[string] `json:"type"`
+			VersioningType nullable.Nullable[string] `json:"versioningType"`
+		} `json:"items"`
+
+		// NextCursor Null at the end of the list.
+		NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r ProjectListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ProjectListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ProjectGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Available False until the platform has set up the Project.
+		Available bool                      `json:"available"`
+		BuildTool nullable.Nullable[string] `json:"buildTool"`
+
+		// CiTool `tekton` or `gitlab`. The build call starts a build only for `tekton`.
+		CiTool nullable.Nullable[string] `json:"ciTool"`
+
+		// DefaultBranch The Git branch name of the default Branch.
+		DefaultBranch nullable.Nullable[string] `json:"defaultBranch"`
+		Framework     nullable.Nullable[string] `json:"framework"`
+
+		// GitServer The name of the Git server that holds the repository.
+		GitServer nullable.Nullable[string] `json:"gitServer"`
+
+		// GitUrl The web address of the repository. Null until the platform sets it.
+		GitUrl   nullable.Nullable[string] `json:"gitUrl"`
+		Language nullable.Nullable[string] `json:"language"`
+
+		// Message The detailed message of the status.
+		Message   nullable.Nullable[string] `json:"message"`
+		Name      string                    `json:"name"`
+		Namespace string                    `json:"namespace"`
+		PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+
+		// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+		Status nullable.Nullable[string] `json:"status"`
+
+		// Type The value that the list filter `type` takes.
+		Type           nullable.Nullable[string] `json:"type"`
+		VersioningType nullable.Nullable[string] `json:"versioningType"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r ProjectGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ProjectGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type BranchListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Items []struct {
+			// Available True when the status is `created`. The build call starts a build only then.
+			Available     bool                      `json:"available"`
+			BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+			// Default True when the name is equal to the `defaultBranch` of the Project.
+			Default bool `json:"default"`
+
+			// LastSuccessfulBuild Build number. Null before the first successful build.
+			LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+			// Message The detailed message of the status.
+			Message nullable.Nullable[string] `json:"message"`
+
+			// Name The Git branch name. It identifies the Branch in its Project.
+			Name string `json:"name"`
+
+			// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+			PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+			Project          string                    `json:"project"`
+			Release          bool                      `json:"release"`
+			ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+			SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+
+			// Version Null when the versioning type of the Project gives a Branch no version.
+			Version nullable.Nullable[string] `json:"version"`
+		} `json:"items"`
+
+		// NextCursor Null at the end of the list.
+		NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r BranchListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BranchListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type BranchGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Available True when the status is `created`. The build call starts a build only then.
+		Available     bool                      `json:"available"`
+		BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+		// Default True when the name is equal to the `defaultBranch` of the Project.
+		Default bool `json:"default"`
+
+		// LastSuccessfulBuild Build number. Null before the first successful build.
+		LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+		// Message The detailed message of the status.
+		Message nullable.Nullable[string] `json:"message"`
+
+		// Name The Git branch name. It identifies the Branch in its Project.
+		Name string `json:"name"`
+
+		// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+		PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+		Project          string                    `json:"project"`
+		Release          bool                      `json:"release"`
+		ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+		SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+		// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+		Status nullable.Nullable[string] `json:"status"`
+
+		// Version Null when the versioning type of the Project gives a Branch no version.
+		Version nullable.Nullable[string] `json:"version"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON409 *ErrorCONFLICT
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r BranchGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BranchGetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -4636,6 +6012,42 @@ func (c *ClientWithResponses) ConfigOidcWithResponse(ctx context.Context, reqEdi
 	return ParseConfigOidcResponse(rsp)
 }
 
+// DeploymentListWithResponse request returning *DeploymentListResponse
+func (c *ClientWithResponses) DeploymentListWithResponse(ctx context.Context, params *DeploymentListParams, reqEditors ...RequestEditorFn) (*DeploymentListResponse, error) {
+	rsp, err := c.DeploymentList(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeploymentListResponse(rsp)
+}
+
+// DeploymentGetWithResponse request returning *DeploymentGetResponse
+func (c *ClientWithResponses) DeploymentGetWithResponse(ctx context.Context, deployment string, params *DeploymentGetParams, reqEditors ...RequestEditorFn) (*DeploymentGetResponse, error) {
+	rsp, err := c.DeploymentGet(ctx, deployment, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeploymentGetResponse(rsp)
+}
+
+// EnvironmentListWithResponse request returning *EnvironmentListResponse
+func (c *ClientWithResponses) EnvironmentListWithResponse(ctx context.Context, deployment string, params *EnvironmentListParams, reqEditors ...RequestEditorFn) (*EnvironmentListResponse, error) {
+	rsp, err := c.EnvironmentList(ctx, deployment, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvironmentListResponse(rsp)
+}
+
+// EnvironmentGetWithResponse request returning *EnvironmentGetResponse
+func (c *ClientWithResponses) EnvironmentGetWithResponse(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*EnvironmentGetResponse, error) {
+	rsp, err := c.EnvironmentGet(ctx, deployment, environment, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvironmentGetResponse(rsp)
+}
+
 // TektonResultsGetPipelineRunResultsWithResponse request returning *TektonResultsGetPipelineRunResultsResponse
 func (c *ClientWithResponses) TektonResultsGetPipelineRunResultsWithResponse(ctx context.Context, params *TektonResultsGetPipelineRunResultsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetPipelineRunResultsResponse, error) {
 	rsp, err := c.TektonResultsGetPipelineRunResults(ctx, params, reqEditors...)
@@ -4748,6 +6160,42 @@ func (c *ClientWithResponses) PipelineRunLogsWithResponse(ctx context.Context, n
 		return nil, err
 	}
 	return ParsePipelineRunLogsResponse(rsp)
+}
+
+// ProjectListWithResponse request returning *ProjectListResponse
+func (c *ClientWithResponses) ProjectListWithResponse(ctx context.Context, params *ProjectListParams, reqEditors ...RequestEditorFn) (*ProjectListResponse, error) {
+	rsp, err := c.ProjectList(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProjectListResponse(rsp)
+}
+
+// ProjectGetWithResponse request returning *ProjectGetResponse
+func (c *ClientWithResponses) ProjectGetWithResponse(ctx context.Context, project string, params *ProjectGetParams, reqEditors ...RequestEditorFn) (*ProjectGetResponse, error) {
+	rsp, err := c.ProjectGet(ctx, project, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProjectGetResponse(rsp)
+}
+
+// BranchListWithResponse request returning *BranchListResponse
+func (c *ClientWithResponses) BranchListWithResponse(ctx context.Context, project string, params *BranchListParams, reqEditors ...RequestEditorFn) (*BranchListResponse, error) {
+	rsp, err := c.BranchList(ctx, project, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBranchListResponse(rsp)
+}
+
+// BranchGetWithResponse request returning *BranchGetResponse
+func (c *ClientWithResponses) BranchGetWithResponse(ctx context.Context, project string, branch string, params *BranchGetParams, reqEditors ...RequestEditorFn) (*BranchGetResponse, error) {
+	rsp, err := c.BranchGet(ctx, project, branch, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBranchGetResponse(rsp)
 }
 
 // K8sGetWithBodyWithResponse request with arbitrary body returning *K8sGetResponse
@@ -4881,7 +6329,10 @@ func ParseConfigGetResponse(rsp *http.Response) (*ConfigGetResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			ClusterName           string `json:"clusterName"`
+			ClusterName string `json:"clusterName"`
+
+			// ContractVersion Contract version of this Portal, major.minor.patch: `info.version` of its contract document.
+			ContractVersion       string `json:"contractVersion"`
 			DefaultNamespace      string `json:"defaultNamespace"`
 			DependencyTrackWebUrl string `json:"dependencyTrackWebUrl"`
 			SonarWebUrl           string `json:"sonarWebUrl"`
@@ -4940,6 +6391,385 @@ func ParseConfigOidcResponse(rsp *http.Response) (*ConfigOidcResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeploymentListResponse parses an HTTP response from a DeploymentListWithResponse call
+func ParseDeploymentListResponse(rsp *http.Response) (*DeploymentListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeploymentListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []struct {
+				// Available False until the platform has set up the Deployment.
+				Available   bool                      `json:"available"`
+				Description nullable.Nullable[string] `json:"description"`
+
+				// Environments The Environment names in the Deployment, by the order of the Environment, then by name. The PipelineRun list filter `environment` finds the runs of an Environment whose resource name is `<deployment>-<name>`: the name that the Portal gives.
+				Environments []string `json:"environments"`
+
+				// Message The detailed message of the status.
+				Message   nullable.Nullable[string] `json:"message"`
+				Name      string                    `json:"name"`
+				Namespace string                    `json:"namespace"`
+
+				// PortalUrl Link to the Deployment page. Null when the Portal has no cluster name.
+				PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+
+				// Projects The names of the Projects that the Deployment deploys.
+				Projects []string `json:"projects"`
+
+				// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+				Status nullable.Nullable[string] `json:"status"`
+			} `json:"items"`
+
+			// NextCursor Null at the end of the list.
+			NextCursor nullable.Nullable[string] `json:"nextCursor"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeploymentGetResponse parses an HTTP response from a DeploymentGetWithResponse call
+func ParseDeploymentGetResponse(rsp *http.Response) (*DeploymentGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeploymentGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Available False until the platform has set up the Deployment.
+			Available   bool                      `json:"available"`
+			Description nullable.Nullable[string] `json:"description"`
+
+			// Environments The Environment names in the Deployment, by the order of the Environment, then by name. The PipelineRun list filter `environment` finds the runs of an Environment whose resource name is `<deployment>-<name>`: the name that the Portal gives.
+			Environments []string `json:"environments"`
+
+			// Message The detailed message of the status.
+			Message   nullable.Nullable[string] `json:"message"`
+			Name      string                    `json:"name"`
+			Namespace string                    `json:"namespace"`
+
+			// PortalUrl Link to the Deployment page. Null when the Portal has no cluster name.
+			PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+
+			// Projects The names of the Projects that the Deployment deploys.
+			Projects []string `json:"projects"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEnvironmentListResponse parses an HTTP response from a EnvironmentListWithResponse call
+func ParseEnvironmentListResponse(rsp *http.Response) (*EnvironmentListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EnvironmentListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []struct {
+				// Available False until the platform has set up the Environment.
+				Available bool `json:"available"`
+
+				// CleanPipeline The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`.
+				CleanPipeline nullable.Nullable[string] `json:"cleanPipeline"`
+
+				// Cluster The target cluster of the deploy. `in-cluster`: the cluster of the platform.
+				Cluster nullable.Nullable[string] `json:"cluster"`
+
+				// DeployPipeline The Pipeline of a deploy run. Null when the Pipeline cannot be determined.
+				DeployPipeline nullable.Nullable[string] `json:"deployPipeline"`
+				Deployment     string                    `json:"deployment"`
+
+				// Message The detailed message of the status.
+				Message nullable.Nullable[string] `json:"message"`
+
+				// Name The Environment name in the Deployment.
+				Name string `json:"name"`
+
+				// Namespace The target namespace of the deploy, not the namespace of the Deployment.
+				Namespace nullable.Nullable[string] `json:"namespace"`
+
+				// Order The place of the Environment in the Deployment.
+				Order int `json:"order"`
+
+				// PortalUrl Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment.
+				PortalUrl    nullable.Nullable[string] `json:"portalUrl"`
+				QualityGates []struct {
+					// AutotestBranch The Git branch name of the autotest Project. Null for a gate with no autotests.
+					AutotestBranch nullable.Nullable[string] `json:"autotestBranch"`
+
+					// AutotestProject The Project of the autotests. Null for a gate with no autotests.
+					AutotestProject nullable.Nullable[string] `json:"autotestProject"`
+					Name            string                    `json:"name"`
+
+					// Type One of: `manual`, `autotests`.
+					Type string `json:"type"`
+				} `json:"qualityGates"`
+
+				// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+				Status nullable.Nullable[string] `json:"status"`
+
+				// TriggerType One of: `Auto`, `Manual`, `Auto-stable`.
+				TriggerType nullable.Nullable[string] `json:"triggerType"`
+			} `json:"items"`
+
+			// NextCursor Null at the end of the list.
+			NextCursor nullable.Nullable[string] `json:"nextCursor"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEnvironmentGetResponse parses an HTTP response from a EnvironmentGetWithResponse call
+func ParseEnvironmentGetResponse(rsp *http.Response) (*EnvironmentGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EnvironmentGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Available False until the platform has set up the Environment.
+			Available bool `json:"available"`
+
+			// CleanPipeline The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`.
+			CleanPipeline nullable.Nullable[string] `json:"cleanPipeline"`
+
+			// Cluster The target cluster of the deploy. `in-cluster`: the cluster of the platform.
+			Cluster nullable.Nullable[string] `json:"cluster"`
+
+			// DeployPipeline The Pipeline of a deploy run. Null when the Pipeline cannot be determined.
+			DeployPipeline nullable.Nullable[string] `json:"deployPipeline"`
+			Deployment     string                    `json:"deployment"`
+
+			// Message The detailed message of the status.
+			Message nullable.Nullable[string] `json:"message"`
+
+			// Name The Environment name in the Deployment.
+			Name string `json:"name"`
+
+			// Namespace The target namespace of the deploy, not the namespace of the Deployment.
+			Namespace nullable.Nullable[string] `json:"namespace"`
+
+			// Order The place of the Environment in the Deployment.
+			Order int `json:"order"`
+
+			// PortalUrl Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment.
+			PortalUrl    nullable.Nullable[string] `json:"portalUrl"`
+			QualityGates []struct {
+				// AutotestBranch The Git branch name of the autotest Project. Null for a gate with no autotests.
+				AutotestBranch nullable.Nullable[string] `json:"autotestBranch"`
+
+				// AutotestProject The Project of the autotests. Null for a gate with no autotests.
+				AutotestProject nullable.Nullable[string] `json:"autotestProject"`
+				Name            string                    `json:"name"`
+
+				// Type One of: `manual`, `autotests`.
+				Type string `json:"type"`
+			} `json:"qualityGates"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+
+			// TriggerType One of: `Auto`, `Manual`, `Auto-stable`.
+			TriggerType nullable.Nullable[string] `json:"triggerType"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ErrorINTERNALSERVERERROR
@@ -5723,6 +7553,380 @@ func ParsePipelineRunLogsResponse(rsp *http.Response) (*PipelineRunLogsResponse,
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseProjectListResponse parses an HTTP response from a ProjectListWithResponse call
+func ParseProjectListResponse(rsp *http.Response) (*ProjectListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ProjectListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []struct {
+				// Available False until the platform has set up the Project.
+				Available bool                      `json:"available"`
+				BuildTool nullable.Nullable[string] `json:"buildTool"`
+
+				// CiTool `tekton` or `gitlab`. The build call starts a build only for `tekton`.
+				CiTool nullable.Nullable[string] `json:"ciTool"`
+
+				// DefaultBranch The Git branch name of the default Branch.
+				DefaultBranch nullable.Nullable[string] `json:"defaultBranch"`
+				Framework     nullable.Nullable[string] `json:"framework"`
+
+				// GitServer The name of the Git server that holds the repository.
+				GitServer nullable.Nullable[string] `json:"gitServer"`
+
+				// GitUrl The web address of the repository. Null until the platform sets it.
+				GitUrl   nullable.Nullable[string] `json:"gitUrl"`
+				Language nullable.Nullable[string] `json:"language"`
+
+				// Message The detailed message of the status.
+				Message   nullable.Nullable[string] `json:"message"`
+				Name      string                    `json:"name"`
+				Namespace string                    `json:"namespace"`
+				PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+
+				// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+				Status nullable.Nullable[string] `json:"status"`
+
+				// Type The value that the list filter `type` takes.
+				Type           nullable.Nullable[string] `json:"type"`
+				VersioningType nullable.Nullable[string] `json:"versioningType"`
+			} `json:"items"`
+
+			// NextCursor Null at the end of the list.
+			NextCursor nullable.Nullable[string] `json:"nextCursor"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseProjectGetResponse parses an HTTP response from a ProjectGetWithResponse call
+func ParseProjectGetResponse(rsp *http.Response) (*ProjectGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ProjectGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Available False until the platform has set up the Project.
+			Available bool                      `json:"available"`
+			BuildTool nullable.Nullable[string] `json:"buildTool"`
+
+			// CiTool `tekton` or `gitlab`. The build call starts a build only for `tekton`.
+			CiTool nullable.Nullable[string] `json:"ciTool"`
+
+			// DefaultBranch The Git branch name of the default Branch.
+			DefaultBranch nullable.Nullable[string] `json:"defaultBranch"`
+			Framework     nullable.Nullable[string] `json:"framework"`
+
+			// GitServer The name of the Git server that holds the repository.
+			GitServer nullable.Nullable[string] `json:"gitServer"`
+
+			// GitUrl The web address of the repository. Null until the platform sets it.
+			GitUrl   nullable.Nullable[string] `json:"gitUrl"`
+			Language nullable.Nullable[string] `json:"language"`
+
+			// Message The detailed message of the status.
+			Message   nullable.Nullable[string] `json:"message"`
+			Name      string                    `json:"name"`
+			Namespace string                    `json:"namespace"`
+			PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+
+			// Type The value that the list filter `type` takes.
+			Type           nullable.Nullable[string] `json:"type"`
+			VersioningType nullable.Nullable[string] `json:"versioningType"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBranchListResponse parses an HTTP response from a BranchListWithResponse call
+func ParseBranchListResponse(rsp *http.Response) (*BranchListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BranchListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []struct {
+				// Available True when the status is `created`. The build call starts a build only then.
+				Available     bool                      `json:"available"`
+				BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+				// Default True when the name is equal to the `defaultBranch` of the Project.
+				Default bool `json:"default"`
+
+				// LastSuccessfulBuild Build number. Null before the first successful build.
+				LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+				// Message The detailed message of the status.
+				Message nullable.Nullable[string] `json:"message"`
+
+				// Name The Git branch name. It identifies the Branch in its Project.
+				Name string `json:"name"`
+
+				// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+				PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+				Project          string                    `json:"project"`
+				Release          bool                      `json:"release"`
+				ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+				SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+				// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+				Status nullable.Nullable[string] `json:"status"`
+
+				// Version Null when the versioning type of the Project gives a Branch no version.
+				Version nullable.Nullable[string] `json:"version"`
+			} `json:"items"`
+
+			// NextCursor Null at the end of the list.
+			NextCursor nullable.Nullable[string] `json:"nextCursor"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBranchGetResponse parses an HTTP response from a BranchGetWithResponse call
+func ParseBranchGetResponse(rsp *http.Response) (*BranchGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BranchGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Available True when the status is `created`. The build call starts a build only then.
+			Available     bool                      `json:"available"`
+			BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+			// Default True when the name is equal to the `defaultBranch` of the Project.
+			Default bool `json:"default"`
+
+			// LastSuccessfulBuild Build number. Null before the first successful build.
+			LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+			// Message The detailed message of the status.
+			Message nullable.Nullable[string] `json:"message"`
+
+			// Name The Git branch name. It identifies the Branch in its Project.
+			Name string `json:"name"`
+
+			// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+			PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+			Project          string                    `json:"project"`
+			Release          bool                      `json:"release"`
+			ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+			SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+
+			// Version Null when the versioning type of the Project gives a Branch no version.
+			Version nullable.Nullable[string] `json:"version"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorCONFLICT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
 
 	}
 

@@ -1001,9 +1001,16 @@ Rules:
   | Expired `KRCI_TOKEN`                                  | `KRCI_TOKEN has expired: supply a fresh token`     |
   | Portal rejects the token (401)                        | `not authenticated: the portal rejected the token` |
   | Portal unreachable or other failure                   | `verifying the token with the portal: <cause>`     |
+  | Portal of an older major API contract version         | `portal API contract 1.3.0 does not match krci API contract 2.4.1; upgrade the portal to API contract 2.x, or use a krci release for API contract 1.x` |
+  | Portal of a newer major API contract version          | `portal API contract 3.0.0 does not match krci API contract 2.4.1; upgrade krci to a release for API contract 3.x` |
+  | Portal sends no `contractVersion`                      | `portal reports no API contract version; krci API contract 2.4.1 needs a portal with API contract 2.x; upgrade the portal` |
+  | Portal sends a `contractVersion` that is not `major.minor.patch` | `portal reports an API contract version that is not in the form major.minor.patch; krci API contract 2.4.1 needs a portal with API contract 2.x; upgrade the portal or krci to one major API contract version` |
   | `KRCI_TOKEN` or unreadable claims, portal URL, cluster name, or namespace not set | `<setting> not configured`, then how to set it |
   | `KRCI_TOKEN` or unreadable claims, portal URL invalid | `invalid portal URL: <reason>`; see [Common messages](#error-envelope) |
   | Config file holds a value of the wrong type           | `loading config: <cause>`                          |
+
+  The version messages show krci at API contract 2.4.1; see
+  [auth.md](auth.md#exit-codes).
 
 - `groups` is always an array (`[]` when none).
 - `expiresAt` is the ID token's `exp`, or the access-token expiry when the ID

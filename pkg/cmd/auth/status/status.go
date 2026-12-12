@@ -53,7 +53,8 @@ Exits 1 when no session is stored or it is not bound to the configured
 portal URL, or the session has expired, so the command works as a shell
 guard. KRCI_TOKEN, and a stored token whose claims cannot be read, are
 checked with one portal call and exit 1 when the portal rejects the token,
-cannot be reached, or does not answer with its config.
+cannot be reached, does not answer with its config, or reports a different
+major API contract version or none.
 With -o json the outcome is a schemaVersion envelope: data.authenticated,
 data.user, data.name, data.groups, and data.expiresAt on success;
 error.message on failure.`,
@@ -127,9 +128,6 @@ func (opts *StatusOptions) resolveStatus(ctx context.Context) (info *auth.UserIn
 	return info, true, nil
 }
 
-// verifySession asks the portal to validate the token through Services and
-// returns the error the command exits with when the portal rejects the token
-// or cannot be asked.
 func (opts *StatusOptions) verifySession(ctx context.Context) error {
 	services, err := opts.Services()
 	if err != nil {
@@ -137,11 +135,14 @@ func (opts *StatusOptions) verifySession(ctx context.Context) error {
 	}
 
 	if err := services.VerifySession(ctx); err != nil {
-		if errors.Is(err, portal.ErrUnauthorized) {
+		switch {
+		case errors.Is(err, portal.ErrUnauthorized):
 			return cmdutil.Rewritef(err, "not authenticated: the portal rejected the token")
+		case errors.Is(err, portal.ErrContractVersion):
+			return err
+		default:
+			return fmt.Errorf("verifying the token with the portal: %w", err)
 		}
-
-		return fmt.Errorf("verifying the token with the portal: %w", err)
 	}
 
 	return nil

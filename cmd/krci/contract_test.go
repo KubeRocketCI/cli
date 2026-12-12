@@ -28,6 +28,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/pkg/cmd/root"
 )
 
@@ -812,6 +813,19 @@ func TestContract_InventoryMatchesRows(t *testing.T) {
 	for name := range tables {
 		assert.True(t, used[name], "fixture %q is used by no row", name)
 	}
+}
+
+func TestContract_ConfigFixtureHasTheContractVersion(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(fixturesDir, "config.json"))
+	require.NoError(t, err)
+
+	var cfg struct {
+		ContractVersion string `json:"contractVersion"`
+	}
+
+	require.NoError(t, json.Unmarshal(raw, &cfg))
+	assert.Equal(t, portal.ContractVersion(), cfg.ContractVersion,
+		"contractVersion of %s/config.json is not info.version of the contract copy", fixturesDir)
 }
 
 // verbPath is the command path of c without the root name.

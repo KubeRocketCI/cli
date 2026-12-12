@@ -97,12 +97,13 @@ func TestFetchClusterConfig(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name        string
-		handler     http.HandlerFunc
-		wantErr     bool
-		wantErrMsg  string
-		wantCluster string
-		wantNS      string
+		name         string
+		handler      http.HandlerFunc
+		wantErr      bool
+		wantErrMsg   string
+		wantCluster  string
+		wantNS       string
+		wantContract string
 	}{
 		{
 			name: "success",
@@ -110,7 +111,18 @@ func TestFetchClusterConfig(t *testing.T) {
 				assert.Equal(t, "/rest/v1/config", r.URL.Path)
 				assert.Equal(t, "Bearer test-token", r.Header.Get("Authorization"))
 				w.Header().Set("Content-Type", "application/json")
-				w.Write([]byte(`{"clusterName":"in-cluster","defaultNamespace":"platform","sonarWebUrl":"","dependencyTrackWebUrl":""}`))
+				w.Write([]byte(`{"clusterName":"in-cluster","defaultNamespace":"platform","sonarWebUrl":"",` +
+					`"dependencyTrackWebUrl":"","contractVersion":"7.1.0"}`))
+			},
+			wantCluster:  "in-cluster",
+			wantNS:       "platform",
+			wantContract: "7.1.0",
+		},
+		{
+			name: "no contractVersion",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.Write([]byte(`{"clusterName":"in-cluster","defaultNamespace":"platform"}`))
 			},
 			wantCluster: "in-cluster",
 			wantNS:      "platform",
@@ -178,6 +190,7 @@ func TestFetchClusterConfig(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantCluster, cfg.ClusterName)
 			assert.Equal(t, tt.wantNS, cfg.DefaultNamespace)
+			assert.Equal(t, tt.wantContract, cfg.ContractVersion)
 		})
 	}
 }

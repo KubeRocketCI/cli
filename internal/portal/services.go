@@ -36,9 +36,12 @@ func (s *Services) VerifySession(ctx context.Context) error {
 		return fmt.Errorf("requesting cluster config: %w", err)
 	}
 
-	_, err = readClusterConfig(resp)
+	cfg, err := readClusterConfig(resp)
+	if err != nil {
+		return err
+	}
 
-	return err
+	return checkContractVersion(ContractVersion(), cfg.ContractVersion)
 }
 
 // Sonar returns the SonarQube service.

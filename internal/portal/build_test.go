@@ -69,9 +69,9 @@ func TestCheckBuildResponse_Reasons(t *testing.T) {
 			wantMsg:  "a parameter is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides",
 		},
 		{
-			name:     "codebase not found",
+			name:     "project not found",
 			status:   http.StatusNotFound,
-			body:     errorBody("NOT_FOUND", "codebase_not_found"),
+			body:     errorBody("NOT_FOUND", "project_not_found"),
 			in:       BuildInput{Project: buildProject},
 			sentinel: ErrProjectNotFound,
 			wantMsg:  "project 'my-app' not found",
@@ -93,33 +93,33 @@ func TestCheckBuildResponse_Reasons(t *testing.T) {
 			wantMsg:  "project 'my-app' has no default branch; pass --branch",
 		},
 		{
-			name:     "codebase branch not found with --branch",
+			name:     "branch not found with --branch",
 			status:   http.StatusNotFound,
-			body:     errorBody("NOT_FOUND", "codebase_branch_not_found"),
+			body:     errorBody("NOT_FOUND", "branch_not_found"),
 			in:       BuildInput{Project: buildProject, Branch: buildBranch},
 			sentinel: ErrBranchNotFound,
 			wantMsg:  "branch 'feat/x' of project 'my-app' not found",
 		},
 		{
-			name:     "codebase branch not found without --branch",
+			name:     "branch not found without --branch",
 			status:   http.StatusNotFound,
-			body:     errorBody("NOT_FOUND", "codebase_branch_not_found"),
+			body:     errorBody("NOT_FOUND", "branch_not_found"),
 			in:       BuildInput{Project: buildProject},
 			sentinel: ErrBranchNotFound,
 			wantMsg:  "the default branch of project 'my-app' not found",
 		},
 		{
-			name:     "codebase branch ambiguous with --branch",
+			name:     "branch ambiguous with --branch",
 			status:   http.StatusConflict,
-			body:     errorBody("CONFLICT", "codebase_branch_ambiguous"),
+			body:     errorBody("CONFLICT", "branch_ambiguous"),
 			in:       BuildInput{Project: buildProject, Branch: buildBranch},
 			sentinel: ErrPlatformReject,
 			wantMsg:  "branch 'feat/x' of project 'my-app' matches more than one CodebaseBranch",
 		},
 		{
-			name:     "codebase branch ambiguous without --branch",
+			name:     "branch ambiguous without --branch",
 			status:   http.StatusConflict,
-			body:     errorBody("CONFLICT", "codebase_branch_ambiguous"),
+			body:     errorBody("CONFLICT", "branch_ambiguous"),
 			in:       BuildInput{Project: buildProject},
 			sentinel: ErrPlatformReject,
 			wantMsg:  "the default branch of project 'my-app' matches more than one CodebaseBranch",
@@ -165,17 +165,17 @@ func TestCheckBuildResponse_Reasons(t *testing.T) {
 			wantMsg:  "no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)",
 		},
 		{
-			name:     "codebase branch not ready with --branch",
+			name:     "branch not ready with --branch",
 			status:   http.StatusConflict,
-			body:     errorBody("CONFLICT", "codebase_branch_not_ready"),
+			body:     errorBody("CONFLICT", "branch_not_ready"),
 			in:       BuildInput{Project: buildProject, Branch: buildBranch},
 			sentinel: ErrBranchNotReady,
 			wantMsg:  "branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app",
 		},
 		{
-			name:     "codebase branch not ready without --branch",
+			name:     "branch not ready without --branch",
 			status:   http.StatusConflict,
-			body:     errorBody("CONFLICT", "codebase_branch_not_ready"),
+			body:     errorBody("CONFLICT", "branch_not_ready"),
 			in:       BuildInput{Project: buildProject},
 			sentinel: ErrBranchNotReady,
 			wantMsg:  "the default branch of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app",
@@ -227,7 +227,7 @@ func TestCheckBuildResponse_Reasons(t *testing.T) {
 func TestCheckBuildResponse_NotFoundSentinelsWrapErrNotFound(t *testing.T) {
 	t.Parallel()
 
-	for _, reason := range []string{"codebase_not_found", "codebase_branch_not_found", "trigger_template_not_found"} {
+	for _, reason := range []string{"project_not_found", "branch_not_found", "trigger_template_not_found"} {
 		t.Run(reason, func(t *testing.T) {
 			t.Parallel()
 

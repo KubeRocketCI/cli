@@ -469,15 +469,15 @@ rejected flag or param is reported on stderr only.
 | Situation (portal reason)                        | Message                                                                                                                       |
 |--------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
 | Reserved param (`managed_param_override`)        | `parameter 'git-source-url' is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides` |
-| Project missing (`codebase_not_found`)           | `project 'my-app' not found`                                                                                                  |
+| Project missing (`project_not_found`)            | `project 'my-app' not found`                                                                                                  |
 | GitLab CI project (`gitlab_ci_not_supported`)    | `project 'my-app' builds via GitLab CI; 'krci project build' does not support it yet, trigger it from the portal`              |
 | No default branch (`branch_not_specified`)       | `project 'my-app' has no default branch; pass --branch`                                                                       |
-| Branch missing (`codebase_branch_not_found`)     | `branch 'feat/x' of project 'my-app' not found`                                                                               |
-| Duplicate branches (`codebase_branch_ambiguous`) | `branch 'feat/x' of project 'my-app' matches more than one CodebaseBranch`                                                     |
+| Branch missing (`branch_not_found`)              | `branch 'feat/x' of project 'my-app' not found`                                                                               |
+| Duplicate branches (`branch_ambiguous`)          | `branch 'feat/x' of project 'my-app' matches more than one CodebaseBranch`                                                     |
 | No build pipeline (`build_pipeline_not_configured`) | `branch 'feat/x' of project 'my-app' has no build pipeline configured`                                                      |
 | Git server missing (`git_server_not_found`)      | `project 'my-app' references a git server that does not exist`                                                                |
 | Template missing or broken (`trigger_template_not_found`, `build_template_misconfigured`) | `no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)`   |
-| Branch not ready (`codebase_branch_not_ready`)   | `branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app`                  |
+| Branch not ready (`branch_not_ready`)            | `branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app`                  |
 | Build running (`build_in_progress`)              | The Portal message, which names the run in progress: `A build of this Branch is in progress: the PipelineRun build-my-app-feat-x-q1w2e in the namespace krci. Start a new build after this PipelineRun ends.` A Portal that sends only the status phrase gives `a build is already running for branch 'feat/x' of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
 | Portal could not evaluate state (`list_truncated`) | `portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
 | Portal too old (route missing)                   | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build not found); upgrade the portal`              |

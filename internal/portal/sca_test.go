@@ -202,12 +202,12 @@ func TestSCAService_Get_OmitsBranchWhenEmpty(t *testing.T) {
 	}
 }
 
-func TestSCAService_Get_404_CodebaseNotFound_WithExplicitBranch(t *testing.T) {
+func TestSCAService_Get_404_ProjectNotFound_WithExplicitBranch(t *testing.T) {
 	t.Parallel()
 
 	handler := func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
-		w.Write([]byte(`{"reason":"codebase_not_found","message":"Codebase 'nope' not found"}`))
+		w.Write([]byte(`{"reason":"project_not_found","message":"Codebase 'nope' not found"}`))
 	}
 	client, closer := newTestClient(t, handler)
 	defer closer()
@@ -243,12 +243,12 @@ func TestSCAService_Get_404_DefaultBranchMissing_DistinguishedInMessage(t *testi
 	}
 }
 
-func TestSCAService_Get_404_CodebaseNotFound_NoBranch_GenericHint(t *testing.T) {
+func TestSCAService_Get_404_ProjectNotFound_NoBranch_GenericHint(t *testing.T) {
 	t.Parallel()
 
 	handler := func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
-		w.Write([]byte(`{"reason":"codebase_not_found","message":"Codebase 'foo' not found"}`))
+		w.Write([]byte(`{"reason":"project_not_found","message":"Codebase 'foo' not found"}`))
 	}
 	client, closer := newTestClient(t, handler)
 	defer closer()

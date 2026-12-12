@@ -290,9 +290,19 @@ func TestBuild_ErrorOutput(t *testing.T) {
 	t.Parallel()
 
 	notFound := cmdtest.PortalReply(http.StatusNotFound,
-		`{"error":{"code":"NOT_FOUND","reason":"codebase_not_found","message":"Not Found"}}`)
+		`{"error":{"code":"NOT_FOUND","reason":"project_not_found","message":"Not Found"}}`)
 	cmdtest.CheckErrorOutput(t, NewCmdBuild, notFound, []string{"my-app"},
 		"project 'my-app' not found")
+
+	branchNotFound := cmdtest.PortalReply(http.StatusNotFound,
+		`{"error":{"code":"NOT_FOUND","reason":"branch_not_found","message":"Not Found"}}`)
+	cmdtest.CheckErrorOutput(t, NewCmdBuild, branchNotFound, []string{"my-app", "--branch", "feat/x"},
+		"branch 'feat/x' of project 'my-app' not found")
+
+	branchNotReady := cmdtest.PortalReply(http.StatusConflict,
+		`{"error":{"code":"CONFLICT","reason":"branch_not_ready","message":"Conflict"}}`)
+	cmdtest.CheckErrorOutput(t, NewCmdBuild, branchNotReady, []string{"my-app", "--branch", "feat/x"},
+		"branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app")
 
 	emptyManifest := cmdtest.PortalReply(http.StatusOK, `{"kind":"dryRun","manifest":null}`)
 	cmdtest.CheckErrorOutput(t, NewCmdBuild, emptyManifest, []string{"my-app", "--dry-run"},

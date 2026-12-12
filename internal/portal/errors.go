@@ -85,6 +85,8 @@ var (
 	// ErrPortalUnsupported is returned when the portal has no route for the
 	// command at all (Fastify route-not-found): it predates the feature.
 	ErrPortalUnsupported = errors.New("portal does not support this command")
+
+	ErrContractVersion = errors.New("portal API contract version not supported")
 )
 
 // richError carries a user-facing message while still matching
