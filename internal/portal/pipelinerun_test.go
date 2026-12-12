@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -298,7 +297,7 @@ func TestCheckTaggedResponse_SentinelOfEachStatus(t *testing.T) {
 		sentinel error
 		not      error
 	}{
-		{http.StatusConflict, "codebase_branch_ambiguous", ErrPlatformReject, ErrBuildInProgress},
+		{http.StatusConflict, "branch_ambiguous", ErrPlatformReject, ErrBuildInProgress},
 		{http.StatusInternalServerError, "list_truncated", ErrUpstreamUnavailable, ErrPlatformReject},
 		{http.StatusBadRequest, "invalid_input", ErrPlatformReject, nil},
 	}
@@ -541,11 +540,8 @@ func TestInProgress(t *testing.T) {
 func readSpec(t *testing.T) map[string]any {
 	t.Helper()
 
-	raw, err := os.ReadFile("openapi/spec.json")
-	require.NoError(t, err)
-
 	var spec map[string]any
-	require.NoError(t, json.Unmarshal(raw, &spec))
+	require.NoError(t, json.Unmarshal(contractDocument, &spec))
 
 	return spec
 }

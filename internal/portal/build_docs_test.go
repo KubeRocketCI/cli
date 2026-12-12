@@ -23,6 +23,10 @@ func TestBuildMessages_DocumentedInProjectDocs(t *testing.T) {
 	args := buildReasonArgs(in)
 
 	for reason, r := range buildReasons {
+		if !strings.Contains(docs, "`"+reason+"`") {
+			t.Errorf("reason %s not in docs/project.md", reason)
+		}
+
 		if msg := r.err(args...).Error(); !strings.Contains(docs, "`"+msg+"`") {
 			t.Errorf("reason %s: message not in docs/project.md:\n%s", reason, msg)
 		}

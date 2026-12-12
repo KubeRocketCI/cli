@@ -41,15 +41,15 @@ var BuildManagedParams = []string{
 // start.
 const (
 	reasonManagedParamOverride       = "managed_param_override"
-	reasonCodebaseNotFound           = "codebase_not_found"
+	reasonProjectNotFound            = "project_not_found"
 	reasonGitLabCINotSupported       = "gitlab_ci_not_supported"
 	reasonBranchNotSpecified         = "branch_not_specified"
-	reasonCodebaseBranchNotFound     = "codebase_branch_not_found"
-	reasonCodebaseBranchAmbiguous    = "codebase_branch_ambiguous"
+	reasonBranchNotFound             = "branch_not_found"
+	reasonBranchAmbiguous            = "branch_ambiguous"
 	reasonBuildPipelineNotConfigured = "build_pipeline_not_configured"
 	reasonGitServerNotFound          = "git_server_not_found"
 	reasonBuildTemplateMisconfigured = "build_template_misconfigured"
-	reasonCodebaseBranchNotReady     = "codebase_branch_not_ready"
+	reasonBranchNotReady             = "branch_not_ready"
 	reasonBuildInProgress            = "build_in_progress"
 	reasonListTruncated              = "list_truncated"
 )
@@ -64,7 +64,7 @@ var buildReasons = reasonTable{
 		sentinel: ErrManagedParam,
 		format:   "%[3]s",
 	},
-	reasonCodebaseNotFound: {
+	reasonProjectNotFound: {
 		sentinel: ErrProjectNotFound,
 		format:   "project '%[1]s' not found",
 	},
@@ -77,11 +77,11 @@ var buildReasons = reasonTable{
 		sentinel: ErrPlatformReject,
 		format:   "project '%[1]s' has no default branch; pass --branch",
 	},
-	reasonCodebaseBranchNotFound: {
+	reasonBranchNotFound: {
 		sentinel: ErrBranchNotFound,
 		format:   "%[2]s of project '%[1]s' not found",
 	},
-	reasonCodebaseBranchAmbiguous: {
+	reasonBranchAmbiguous: {
 		sentinel: ErrPlatformReject,
 		format:   "%[2]s of project '%[1]s' matches more than one CodebaseBranch",
 	},
@@ -101,7 +101,7 @@ var buildReasons = reasonTable{
 		sentinel: ErrPlatformReject,
 		format:   triggerTemplateFormat,
 	},
-	reasonCodebaseBranchNotReady: {
+	reasonBranchNotReady: {
 		sentinel: ErrBranchNotReady,
 		format: "%[2]s of project '%[1]s' is not ready " +
 			"(status must be 'created'); check: krci project get %[1]s",
@@ -247,6 +247,6 @@ func decodeBuildBody(body []byte) (*BuildResult, error) {
 // checkBuildResponse maps a build response. A 404 without a reason tag (e.g.
 // a plain-text 404 from a proxy) maps to ErrProjectNotFound.
 func checkBuildResponse(statusCode int, body []byte, in BuildInput) error {
-	return checkReasonedResponse(statusCode, body, buildReasons, buildReasons[reasonCodebaseNotFound],
+	return checkReasonedResponse(statusCode, body, buildReasons, buildReasons[reasonProjectNotFound],
 		buildReasonArgs(in)...)
 }

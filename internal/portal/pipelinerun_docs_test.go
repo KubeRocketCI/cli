@@ -11,7 +11,7 @@ import (
 func TestContractVersion_DocumentedInReadmeAndPipelinerunDocs(t *testing.T) {
 	t.Parallel()
 
-	want := "API contract " + specNode(t, readSpec(t), "info", "version").(string)
+	want := "API contract " + ContractVersion()
 
 	for _, path := range []string{"../../README.md", "../../docs/pipelinerun.md"} {
 		raw, err := os.ReadFile(path)

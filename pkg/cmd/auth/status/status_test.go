@@ -6,8 +6,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -288,6 +290,15 @@ func TestStatus_Authenticated_Table(t *testing.T) {
 	}
 }
 
+func configBody(contractVersion string) string {
+	if contractVersion == "" {
+		return `{"clusterName":"in-cluster","defaultNamespace":"ns","sonarWebUrl":"","dependencyTrackWebUrl":""}`
+	}
+
+	return `{"clusterName":"in-cluster","defaultNamespace":"ns","sonarWebUrl":"","dependencyTrackWebUrl":"",` +
+		`"contractVersion":"` + contractVersion + `"}`
+}
+
 // fakePortal answers the session check with status and records the calls.
 type fakePortal struct {
 	status int
@@ -311,8 +322,7 @@ func (p *fakePortal) start(t *testing.T) func() (*restapi.ClientWithResponses, e
 		p.authorization = r.Header.Get("Authorization")
 		w.Header().Set("Content-Type", cmp.Or(p.contentType, "application/json"))
 		w.WriteHeader(p.status)
-		_, _ = w.Write([]byte(cmp.Or(p.body,
-			`{"clusterName":"in-cluster","defaultNamespace":"ns","sonarWebUrl":"","dependencyTrackWebUrl":""}`)))
+		_, _ = w.Write([]byte(cmp.Or(p.body, configBody(portal.ContractVersion()))))
 	}))
 	t.Cleanup(srv.Close)
 
@@ -538,6 +548,81 @@ func TestStatus_PortalAnswersNotConfig(t *testing.T) {
 					}
 				})
 			}
+		}
+	}
+}
+
+func otherMajor(t *testing.T, delta int) string {
+	t.Helper()
+
+	major, _, ok := strings.Cut(portal.ContractVersion(), ".")
+	if !ok {
+		t.Fatalf("contract version %q has no '.'", portal.ContractVersion())
+	}
+
+	n, err := strconv.Atoi(major)
+	if err != nil {
+		t.Fatalf("contract version %q: %v", portal.ContractVersion(), err)
+	}
+
+	return fmt.Sprintf("%d.0.0", n+delta)
+}
+
+func TestStatus_ContractVersionMismatch(t *testing.T) {
+	t.Parallel()
+
+	own := portal.ContractVersion()
+
+	cases := map[string]struct{ body, wantPrefix string }{
+		"older major": {
+			body:       configBody(otherMajor(t, -1)),
+			wantPrefix: "portal API contract " + otherMajor(t, -1) + " does not match krci API contract " + own + "; ",
+		},
+		"newer major": {
+			body:       configBody(otherMajor(t, 1)),
+			wantPrefix: "portal API contract " + otherMajor(t, 1) + " does not match krci API contract " + own + "; ",
+		},
+		"no contractVersion": {
+			body:       configBody(""),
+			wantPrefix: "portal reports no API contract version; krci API contract " + own + " ",
+		},
+		"contractVersion not major.minor.patch": {
+			body: configBody("v" + own),
+			wantPrefix: "portal reports an API contract version that is not in the form major.minor.patch; " +
+				"krci API contract " + own + " ",
+		},
+	}
+
+	for name, tc := range cases {
+		for _, format := range []string{"table", "json"} {
+			t.Run(name+"/"+format, func(t *testing.T) {
+				t.Parallel()
+
+				tp := &mockTokenProvider{info: &auth.UserInfo{Email: "ci@example.com", FromEnv: true}}
+				p := &fakePortal{status: http.StatusOK, body: tc.body}
+
+				stdout, err := runStatusWithPortal(t, tp, p.start(t), "-o", format)
+				if !errors.Is(err, portal.ErrContractVersion) {
+					t.Fatalf("err = %v, want it to wrap portal.ErrContractVersion", err)
+				}
+
+				if !strings.HasPrefix(err.Error(), tc.wantPrefix) {
+					t.Errorf("error = %q, want prefix %q", err.Error(), tc.wantPrefix)
+				}
+
+				if format == "table" {
+					if stdout != "" {
+						t.Errorf("stdout should be empty, got %q", stdout)
+					}
+
+					return
+				}
+
+				env := parseEnvelope(t, stdout)
+				if env.Error == nil || env.Data != nil || env.Error.Message != err.Error() {
+					t.Errorf("want an error envelope with message %q and no data, got %s", err.Error(), stdout)
+				}
+			})
 		}
 	}
 }

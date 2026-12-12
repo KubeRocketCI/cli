@@ -175,7 +175,7 @@ func NewSCAService(client *restapi.ClientWithResponses) *SCAService {
 }
 
 // scaBranchNotFoundErr decodes the 404 body returned by the resolveBranch
-// helper on the Portal side. The body distinguishes `codebase_not_found` vs
+// helper on the Portal side. The body distinguishes `project_not_found` vs
 // `default_branch_missing`; the CLI surfaces a matching human-readable message
 // wrapping ErrNotFound so callers can still match with errors.Is.
 func scaBranchNotFoundErr(err error, body []byte, codebase, branch string) error {
@@ -192,7 +192,7 @@ func scaBranchNotFoundErr(err error, body []byte, codebase, branch string) error
 	switch {
 	case branch != "":
 		return newRichErr(fmt.Sprintf("project %s not found", codebase), ErrNotFound)
-	case strings.Contains(bodyLower, "default_branch_missing"):
+	case strings.Contains(bodyLower, string(restapi.DefaultBranchMissing)):
 		return newRichErr(fmt.Sprintf(
 			"project %s has no spec.defaultBranch configured — pass --branch explicitly", codebase),
 			ErrNotFound)

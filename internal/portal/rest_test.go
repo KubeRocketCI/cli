@@ -23,12 +23,52 @@ func TestRouteMissingError(t *testing.T) {
 	}
 
 	for name, body := range map[string]string{
-		"portal envelope": `{"error":{"code":"NOT_FOUND","reason":"codebase_not_found","message":"Not Found"}}`,
+		"portal envelope": `{"error":{"code":"NOT_FOUND","reason":"project_not_found","message":"Not Found"}}`,
 		"plain text":      `not found`,
 		"other message":   `{"message":"gone","error":"Not Found","statusCode":404}`,
 	} {
 		if err := routeMissingError([]byte(body)); err != nil {
 			t.Errorf("%s: expected nil, got %v", name, err)
+		}
+	}
+}
+
+func contractReasons(node any, into map[string]bool) {
+	switch n := node.(type) {
+	case map[string]any:
+		for k, v := range n {
+			if list, ok := v.([]any); ok && k == "x-krci-reasons" {
+				for _, r := range list {
+					into[r.(string)] = true
+				}
+
+				continue
+			}
+
+			contractReasons(v, into)
+		}
+	case []any:
+		for _, v := range n {
+			contractReasons(v, into)
+		}
+	}
+}
+
+func TestReasonTables_AreTagsOfTheContractCopy(t *testing.T) {
+	t.Parallel()
+
+	tags := map[string]bool{}
+	contractReasons(readSpec(t), tags)
+
+	if len(tags) == 0 {
+		t.Fatal("contract copy has no x-krci-reasons")
+	}
+
+	for name, table := range map[string]reasonTable{"build": buildReasons, "start": startReasons} {
+		for reason := range table {
+			if !tags[reason] {
+				t.Errorf("%s reason %q is not a tag of the contract copy", name, reason)
+			}
 		}
 	}
 }

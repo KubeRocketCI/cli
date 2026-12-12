@@ -20,7 +20,11 @@ import (
 func TestServices_VerifySession(t *testing.T) {
 	t.Parallel()
 
-	const configJSON = `{"clusterName":"in-cluster","defaultNamespace":"platform","sonarWebUrl":"","dependencyTrackWebUrl":""}`
+	configOf := func(contractVersion string) string {
+		return `{"clusterName":"in-cluster","defaultNamespace":"platform","sonarWebUrl":"",` +
+			`"dependencyTrackWebUrl":"","contractVersion":"` + contractVersion + `"}`
+	}
+	configJSON := configOf(ContractVersion())
 
 	tests := []struct {
 		name        string
@@ -49,7 +53,34 @@ func TestServices_VerifySession(t *testing.T) {
 		{name: "200 unrelated JSON object", status: http.StatusOK, contentType: "application/json",
 			body: `{"status":"ok"}`, wantErrMsg: "parsing cluster config: response lacks"},
 		{name: "200 config with empty values", status: http.StatusOK, contentType: "application/json",
-			body: `{"clusterName":"","defaultNamespace":""}`},
+			body: `{"clusterName":"","defaultNamespace":"","contractVersion":"` + ContractVersion() + `"}`},
+		{name: "200 config of the same major version", status: http.StatusOK, contentType: "application/json",
+			body: configOf(otherMajor(t, 0))},
+		{name: "200 config of an older major version", status: http.StatusOK, contentType: "application/json",
+			body: configOf(otherMajor(t, -1)), wantErr: ErrContractVersion,
+			wantErrMsg: "portal API contract " + otherMajor(t, -1) + " does not match krci API contract " +
+				ContractVersion() + "; "},
+		{name: "200 config of a newer major version", status: http.StatusOK, contentType: "application/json",
+			body: configOf(otherMajor(t, 1)), wantErr: ErrContractVersion,
+			wantErrMsg: "portal API contract " + otherMajor(t, 1) + " does not match krci API contract " +
+				ContractVersion() + "; "},
+		{name: "200 config without contractVersion", status: http.StatusOK, contentType: "application/json",
+			body:    `{"clusterName":"in-cluster","defaultNamespace":"platform","sonarWebUrl":"","dependencyTrackWebUrl":""}`,
+			wantErr: ErrContractVersion, wantErrMsg: "portal reports no API contract version; krci API contract " +
+				ContractVersion() + " "},
+		{name: "200 config with a contractVersion that is not a string", status: http.StatusOK,
+			contentType: "application/json", body: `{"clusterName":"in-cluster","defaultNamespace":"platform",` +
+				`"contractVersion":2}`,
+			wantErr: ErrContractVersion, wantErrMsg: "portal reports no API contract version; "},
+		{name: "200 config with a null contractVersion", status: http.StatusOK,
+			contentType: "application/json", body: `{"clusterName":"in-cluster","defaultNamespace":"platform",` +
+				`"contractVersion":null}`,
+			wantErr: ErrContractVersion, wantErrMsg: "portal reports no API contract version; "},
+		{name: "200 config with a contractVersion that is not major.minor.patch", status: http.StatusOK,
+			contentType: "application/json", body: configOf("v" + ContractVersion()), wantErr: ErrContractVersion,
+			wantErrMsg: "portal reports an API contract version that is not in the form major.minor.patch; "},
+		{name: "401 without contractVersion", status: http.StatusUnauthorized, contentType: "application/json",
+			body: `{"error":{"code":"UNAUTHORIZED","message":"Unauthorized"}}`, wantErr: ErrUnauthorized},
 	}
 
 	for _, tt := range tests {
@@ -76,13 +107,18 @@ func TestServices_VerifySession(t *testing.T) {
 			err = NewServices(client, Target{}).VerifySession(t.Context())
 			assert.Equal(t, "/rest/v1/config", gotPath)
 
-			switch {
-			case tt.wantErr != nil:
-				require.ErrorIs(t, err, tt.wantErr)
-			case tt.wantErrMsg != "":
-				require.ErrorContains(t, err, tt.wantErrMsg)
-			default:
+			if tt.wantErr == nil && tt.wantErrMsg == "" {
 				require.NoError(t, err)
+
+				return
+			}
+
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+			}
+
+			if tt.wantErrMsg != "" {
+				require.ErrorContains(t, err, tt.wantErrMsg)
 			}
 		})
 	}

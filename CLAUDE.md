@@ -55,3 +55,7 @@ at `PORTAL_API_VERSION` (Makefile); `internal/portal/restapi/api_gen.go` is gene
 from it. **Never hand-edit them.** To move to a new contract: set `PORTAL_API_VERSION`
 to the krci-portal commit SHA or release tag, run `make generate`, commit both files.
 `make verify-spec` (CI) fails when the copy or the client differs from that ref.
+
+The binary embeds `spec.json`; `portal.ContractVersion` is its `info.version`.
+On a new `info.version`, set it in `README.md`, `docs/pipelinerun.md` and
+`cmd/krci/testdata/contract/fixtures/config.json`; tests fail until they match.

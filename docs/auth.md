@@ -90,9 +90,16 @@ Groups:       admin, developers, viewers
 | `KRCI_TOKEN` is a JWT past its `exp`    | `1`  | `KRCI_TOKEN has expired: supply a fresh token` |
 | `KRCI_TOKEN` or unreadable claims, portal rejects the token | `1` | `not authenticated: the portal rejected the token` |
 | `KRCI_TOKEN` or unreadable claims, portal unreachable or the answer is not the portal config | `1` | `verifying the token with the portal: <cause>` |
+| `KRCI_TOKEN` or unreadable claims, portal of an older major API contract version | `1` | `portal API contract 1.3.0 does not match krci API contract 2.4.1; upgrade the portal to API contract 2.x, or use a krci release for API contract 1.x` |
+| `KRCI_TOKEN` or unreadable claims, portal of a newer major API contract version | `1` | `portal API contract 3.0.0 does not match krci API contract 2.4.1; upgrade krci to a release for API contract 3.x` |
+| `KRCI_TOKEN` or unreadable claims, portal sends no `contractVersion` (each portal before the field, also one of the same major API contract version), or `null`, `""` or a value that is not a string | `1` | `portal reports no API contract version; krci API contract 2.4.1 needs a portal with API contract 2.x; upgrade the portal` |
+| `KRCI_TOKEN` or unreadable claims, portal sends a `contractVersion` that is not `major.minor.patch`; the value is not shown | `1` | `portal reports an API contract version that is not in the form major.minor.patch; krci API contract 2.4.1 needs a portal with API contract 2.x; upgrade the portal or krci to one major API contract version` |
 | `KRCI_TOKEN` or unreadable claims, portal URL, cluster name, or namespace not set | `1` | `<setting> not configured`, then how to set it |
 | `KRCI_TOKEN` or unreadable claims, portal URL invalid       | `1` | `invalid portal URL: <reason>`; see [Common messages](json-schemas.md#error-envelope) |
 | Config file holds a value of the wrong type (a YAML syntax error is only a warning) | `1` | `loading config: <cause>` |
+
+The version messages show krci at API contract 2.4.1. A message names the
+portal version only when it is `major.minor.patch`.
 
 The stored session comes from `krci auth login` and is checked locally. Its
 ID token is the bearer; within 30 s of the token's `exp` the CLI refreshes it.
@@ -106,6 +113,10 @@ one call to the portal through the configured portal URL, so the check needs
 the same configuration as every portal command: portal URL, cluster name, and
 namespace. An `http://` portal URL on `localhost` or a loopback IP works as it
 does for the other commands; see [Portal URL](#portal-url).
+The same call reads `contractVersion` of the portal and compares its major
+version with the API contract version of krci, the contract the client is
+generated from. A minor or patch difference passes. Only this check compares
+the versions; a stored session and the other commands get no version check.
 
 With `KRCI_TOKEN` set, `User`, `Groups`, and `Expires` come from its claims,
 not from the stored session. When the portal accepts a token whose claims
@@ -118,6 +129,9 @@ The non-zero exit makes the command a shell guard:
 ```bash
 krci auth status >/dev/null 2>&1 || krci auth login
 ```
+
+The guard also starts a login on an API contract version mismatch; a login
+does not correct it.
 
 ### JSON output
 

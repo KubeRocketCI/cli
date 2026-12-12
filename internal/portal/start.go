@@ -81,7 +81,7 @@ func NewPipelineRunStartService(client *restapi.ClientWithResponses, namespace s
 // checkReasonedResponse.
 func (s *PipelineRunStartService) Start(ctx context.Context, in StartInput) (*StartResult, error) {
 	body := restapi.PipelineRunStartJSONRequestBody{
-		Namespace: s.namespace,
+		Namespace: ptr.To(s.namespace),
 		Pipeline:  in.Pipeline,
 	}
 

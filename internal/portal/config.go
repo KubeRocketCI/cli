@@ -14,6 +14,7 @@ import (
 type ClusterConfig struct {
 	ClusterName      string `json:"clusterName"`
 	DefaultNamespace string `json:"defaultNamespace"`
+	ContractVersion  string `json:"contractVersion"`
 }
 
 const (
@@ -92,7 +93,8 @@ func FetchClusterConfig(ctx context.Context, portalURL, token string) (*ClusterC
 // readClusterConfig reads and closes the body of a /rest/v1/config response.
 // A non-200 status returns the checkResponse error without added context. A
 // 200 body must be a JSON object with the clusterName and defaultNamespace
-// keys; their values may be empty.
+// keys; their values may be empty. A contractVersion that is absent or not a
+// string reads as "".
 func readClusterConfig(resp *http.Response) (*ClusterConfig, error) {
 	defer func() { _ = resp.Body.Close() }()
 
@@ -108,6 +110,7 @@ func readClusterConfig(resp *http.Response) (*ClusterConfig, error) {
 	var raw struct {
 		ClusterName      *string `json:"clusterName"`
 		DefaultNamespace *string `json:"defaultNamespace"`
+		ContractVersion  any     `json:"contractVersion"`
 	}
 
 	if err := json.Unmarshal(body, &raw); err != nil {
@@ -118,7 +121,13 @@ func readClusterConfig(resp *http.Response) (*ClusterConfig, error) {
 		return nil, errors.New("parsing cluster config: response lacks clusterName or defaultNamespace")
 	}
 
-	return &ClusterConfig{ClusterName: *raw.ClusterName, DefaultNamespace: *raw.DefaultNamespace}, nil
+	version, _ := raw.ContractVersion.(string)
+
+	return &ClusterConfig{
+		ClusterName:      *raw.ClusterName,
+		DefaultNamespace: *raw.DefaultNamespace,
+		ContractVersion:  version,
+	}, nil
 }
 
 func restURL(portalURL, path string) string {
