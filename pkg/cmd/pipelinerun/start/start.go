@@ -3,6 +3,7 @@ package start
 
 import (
 	"context"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -16,6 +17,7 @@ import (
 type StartOptions struct {
 	IO           *iostreams.IOStreams
 	Services     func() (*portal.Services, error)
+	Now          func() time.Time
 	Pipeline     string
 	Params       []string
 	Labels       []string
@@ -32,6 +34,7 @@ func NewCmdStart(f *cmdutil.Factory, runF func(*StartOptions) error) *cobra.Comm
 	opts := &StartOptions{
 		IO:       f.IOStreams,
 		Services: f.Services,
+		Now:      f.Now,
 	}
 
 	cmd := &cobra.Command{
@@ -141,5 +144,5 @@ func start(ctx context.Context, opts *StartOptions) error {
 		return err
 	}
 
-	return pipelinerun.PresentResult(opts.IO, opts.OutputFormat, opts.DryRun, result)
+	return pipelinerun.PresentRun(opts.IO, opts.OutputFormat, opts.DryRun, opts.Now(), result)
 }

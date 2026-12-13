@@ -257,9 +257,12 @@ krci pipelinerun start foo-build
 ```
 
 ```
-NAME                  STATUS    PROJECT   PR   AUTHOR   TYPE    STARTED                DURATION
-foo-build-run-zhqvj   Pending   -         -    -        build   2026-05-07T06:14:04Z   -
+NAME                  STATUS    PROJECT   CHANGE   AUTHOR   TYPE    STARTED   DURATION
+foo-build-run-zhqvj   Pending   -         -        -        build   -         -
 ```
+
+The columns are the `pipelinerun list` columns. stderr prints the command that
+follows the run: `krci pipelinerun get <name> --wait`.
 
 ### Flags
 
@@ -292,7 +295,8 @@ krci pipelinerun start foo-build -o json
 
 ### JSON output
 
-`start` uses a wrapped envelope with the row of the start call
+`start` uses a wrapped envelope with the run the Portal created: the
+[PipelineRun object](json-schemas.md#pipelinerun-object) of `list`
 ([schema](json-schemas.md#krci-pipelinerun-start)):
 
 ```json
@@ -300,19 +304,30 @@ krci pipelinerun start foo-build -o json
   "schemaVersion": "1",
   "data": {
     "name": "foo-build-run-zhqvj",
-    "status": "Pending",
+    "namespace": "edp",
     "project": "my-app",
-    "pr": "",
-    "author": "",
+    "branch": null,
+    "sourceBranch": null,
+    "changeNumber": null,
+    "changeUrl": null,
+    "author": null,
     "type": "build",
-    "started": "2026-05-07T06:14:04Z",
-    "duration": ""
+    "pipeline": "foo-build",
+    "deployment": null,
+    "environment": null,
+    "status": "Pending",
+    "message": null,
+    "startTime": null,
+    "completionTime": null,
+    "commitSha": null,
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/edp/foo-build-run-zhqvj"
   }
 }
 ```
 
 For `--dry-run`, `data` is the rendered PipelineRun manifest itself instead
-of the result row. An error prints the
+of the run. An error prints the
 [error envelope](json-schemas.md#error-envelope) instead.
 
 ## JSON output (`list` / `get` / `logs`)

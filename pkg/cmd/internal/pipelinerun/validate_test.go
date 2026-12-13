@@ -145,18 +145,3 @@ func TestParseKeyValueList_NoLastWins(t *testing.T) {
 		t.Fatalf("expected duplicate-key error message, got: %v", err)
 	}
 }
-
-func TestHeaders_Stable(t *testing.T) {
-	t.Parallel()
-
-	want := []string{"NAME", "STATUS", "PROJECT", "PR", "AUTHOR", "TYPE", "STARTED", "DURATION"}
-	if len(Headers) != len(want) {
-		t.Fatalf("headers length: got %d, want %d", len(Headers), len(want))
-	}
-
-	for i, h := range want {
-		if Headers[i] != h {
-			t.Fatalf("Headers[%d]: got %q, want %q", i, Headers[i], h)
-		}
-	}
-}

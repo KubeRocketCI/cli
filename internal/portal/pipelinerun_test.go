@@ -665,10 +665,12 @@ func TestTypes_MatchTheContractCopy(t *testing.T) {
 	assertFieldsMatch(t, reflect.TypeFor[PipelineRunLogs](),
 		response200(t, spec, "/v1/pipelineruns/{name}/logs", "get"), "logs")
 
-	build := response200(t, spec, "/v1/pipelineruns/build", "post")
-	created := build["oneOf"].([]any)[0].(map[string]any)
-	assertFieldsMatch(t, reflect.TypeFor[PipelineRun](),
-		specNode(t, created, "properties", "pipelineRun").(map[string]any), "build.pipelineRun")
+	for _, call := range []string{"build", "start"} {
+		answer := response200(t, spec, "/v1/pipelineruns/"+call, "post")
+		created := answer["oneOf"].([]any)[0].(map[string]any)
+		assertFieldsMatch(t, reflect.TypeFor[PipelineRun](),
+			specNode(t, created, "properties", "pipelineRun").(map[string]any), call+".pipelineRun")
+	}
 }
 
 func TestStatuses_AreTheContractEnum(t *testing.T) {

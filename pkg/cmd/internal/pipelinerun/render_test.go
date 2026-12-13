@@ -4,9 +4,6 @@ import (
 	"bytes"
 	"strings"
 	"testing"
-
-	"github.com/KubeRocketCI/cli/internal/iostreams"
-	"github.com/KubeRocketCI/cli/internal/portal"
 )
 
 // portalManifest is what the Portal procedure returns for `dryRun=true`:
@@ -48,41 +45,6 @@ func TestRenderDryRun_RejectsEmptyManifest(t *testing.T) {
 	err := renderDryRun(out, "", nil)
 	if err == nil {
 		t.Fatal("expected error on empty manifest")
-	}
-}
-
-// goldenStartResult is the fixed StartResult used by the golden-output tests
-// below.
-func goldenStartResult() *portal.StartResult {
-	return &portal.StartResult{
-		Name:     "foo-build-run-abcde",
-		Status:   "Succeeded",
-		Project:  "my-app",
-		PR:       "42",
-		Author:   "jdoe",
-		Type:     "build",
-		Started:  "2024-01-01T00:00:00Z",
-		Duration: "1m2s",
-	}
-}
-
-// TestRenderRow_GoldenTableOutput pins the non-TTY plain-table rendering of
-// RenderRow against goldenStartResult; a byte-for-byte regression guard.
-func TestRenderRow_GoldenTableOutput(t *testing.T) {
-	t.Parallel()
-
-	out := &bytes.Buffer{}
-	io := &iostreams.IOStreams{Out: out, ErrOut: &bytes.Buffer{}}
-
-	if err := renderRow(io, "", goldenStartResult()); err != nil {
-		t.Fatalf("RenderRow: %v", err)
-	}
-
-	const want = "NAME                  STATUS      PROJECT   PR   AUTHOR   TYPE    STARTED                DURATION\n" +
-		"foo-build-run-abcde   Succeeded   my-app    42   jdoe     build   2024-01-01T00:00:00Z   1m2s\n"
-
-	if out.String() != want {
-		t.Errorf("table output mismatch:\ngot:  %q\nwant: %q", out.String(), want)
 	}
 }
 

@@ -166,5 +166,5 @@ func build(ctx context.Context, opts *BuildOptions) error {
 		return err
 	}
 
-	return pipelinerun.PresentBuild(opts.IO, opts.OutputFormat, opts.DryRun, opts.Now(), result)
+	return pipelinerun.PresentRun(opts.IO, opts.OutputFormat, opts.DryRun, opts.Now(), result)
 }

@@ -223,17 +223,17 @@ func TestRunRow_NameLinksOnlyWithAPortalURL(t *testing.T) {
 	}
 }
 
-func TestPresentBuild_TablePrintsTheRunAndTheFollowHint(t *testing.T) {
+func TestPresentRun_TablePrintsTheRunAndTheFollowHint(t *testing.T) {
 	t.Parallel()
 
 	out, errOut := &bytes.Buffer{}, &bytes.Buffer{}
 	ios := &iostreams.IOStreams{Out: out, ErrOut: errOut}
 	start := "2026-01-02T10:00:00Z"
-	result := &portal.BuildResult{PipelineRun: &portal.PipelineRun{
+	result := &portal.RunResult{PipelineRun: &portal.PipelineRun{
 		Name: "build-my-app-main-q1w2e", Status: "Pending", StartTime: &start,
 	}}
 
-	if err := PresentBuild(ios, "", false, time.Date(2026, 1, 2, 10, 0, 5, 0, time.UTC), result); err != nil {
+	if err := PresentRun(ios, "", false, time.Date(2026, 1, 2, 10, 0, 5, 0, time.UTC), result); err != nil {
 		t.Fatal(err)
 	}
 
@@ -248,23 +248,23 @@ func TestPresentBuild_TablePrintsTheRunAndTheFollowHint(t *testing.T) {
 	}
 }
 
-func TestPresentBuild_AnswerOfTheOtherKindIsAnError(t *testing.T) {
+func TestPresentRun_AnswerOfTheOtherKindIsAnError(t *testing.T) {
 	t.Parallel()
 
 	ios := &iostreams.IOStreams{Out: &bytes.Buffer{}, ErrOut: &bytes.Buffer{}}
-	created := &portal.BuildResult{PipelineRun: &portal.PipelineRun{Name: "build-x"}}
-	manifest := &portal.BuildResult{DryRunManifest: map[string]any{"kind": "PipelineRun"}}
+	created := &portal.RunResult{PipelineRun: &portal.PipelineRun{Name: "build-x"}}
+	manifest := &portal.RunResult{DryRunManifest: map[string]any{"kind": "PipelineRun"}}
 
-	if err := PresentBuild(ios, "", true, time.Time{}, created); err == nil ||
+	if err := PresentRun(ios, "", true, time.Time{}, created); err == nil ||
 		err.Error() != "portal created PipelineRun build-x for a --dry-run request" {
 		t.Errorf("--dry-run with a created run: got %v", err)
 	}
 
-	if err := PresentBuild(ios, "json", false, time.Time{}, manifest); err == nil {
-		t.Error("a build request answered with a manifest must be an error")
+	if err := PresentRun(ios, "json", false, time.Time{}, manifest); err == nil {
+		t.Error("a request without --dry-run answered with a manifest must be an error")
 	}
 
-	if err := PresentBuild(ios, "", true, time.Time{}, manifest); err != nil {
+	if err := PresentRun(ios, "", true, time.Time{}, manifest); err != nil {
 		t.Errorf("--dry-run with a manifest: %v", err)
 	}
 }

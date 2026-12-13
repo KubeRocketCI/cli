@@ -2,8 +2,6 @@ package portal
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
@@ -183,13 +181,7 @@ func NewProjectBuildService(client *restapi.ClientWithResponses, namespace strin
 	return &ProjectBuildService{client: client, namespace: namespace}
 }
 
-// BuildResult has exactly one field set.
-type BuildResult struct {
-	PipelineRun    *PipelineRun
-	DryRunManifest map[string]any
-}
-
-func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*BuildResult, error) {
+func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*RunResult, error) {
 	body := restapi.PipelineRunBuildJSONRequestBody{
 		Namespace: ptr.To(s.namespace),
 		Project:   ptr.To(in.Project),
@@ -216,32 +208,7 @@ func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*BuildR
 		return nil, err
 	}
 
-	return decodeBuildBody(resp.Body)
-}
-
-// decodeBuildBody exists because the generated client has no accessor for a
-// oneOf body.
-func decodeBuildBody(body []byte) (*BuildResult, error) {
-	var env struct {
-		Kind        string         `json:"kind"`
-		PipelineRun *PipelineRun   `json:"pipelineRun"`
-		Manifest    map[string]any `json:"manifest"`
-	}
-
-	if err := json.Unmarshal(body, &env); err != nil {
-		return nil, fmt.Errorf("decoding project build response: %w", err)
-	}
-
-	switch {
-	case env.Kind == startKindCreated && env.PipelineRun != nil:
-		return &BuildResult{PipelineRun: env.PipelineRun}, nil
-	case env.Kind == startKindDryRun && len(env.Manifest) > 0:
-		return &BuildResult{DryRunManifest: env.Manifest}, nil
-	case env.Kind == startKindDryRun:
-		return nil, errors.New("portal returned empty dry-run manifest")
-	default:
-		return nil, fmt.Errorf("unexpected project build response: kind %q", env.Kind)
-	}
+	return decodeRunBody(resp.Body, "project build")
 }
 
 // checkBuildResponse maps a build response. A 404 without a reason tag (e.g.
