@@ -48,8 +48,8 @@ with that status; on Windows it exits `130`. No `Error:` line is written. Under
 `-o json` the error envelope is omitted when the error reports the
 cancellation.
 
-`schemaVersion` is a fixed string (`"1"` for every envelope verb) so scripts
-can detect future breaking changes by checking the version.
+`schemaVersion` is a fixed string: `"1"` for every envelope verb. Before 1.0,
+a payload can change in a breaking way and keep `"1"`.
 
 ## `krci sonar list`
 
@@ -1265,10 +1265,10 @@ Rules:
 
 ## `krci pipelinerun start`
 
-The start verb prints the run the Portal created, in the row shape of the
-start call: `pr` and `started` here, `changeNumber` and `startTime` in the
-[PipelineRun object](#pipelinerun-object). Every field is always present, `""`
-when unknown; empty table cells render as `-`.
+Envelope verb. `data` is the `pipelineRun` object of the start call of the
+KubeRocketCI API, the run the Portal created: the
+[PipelineRun object](#pipelinerun-object) of `pipelinerun list`, as for
+[`project build`](#krci-project-build-name).
 
 ### Success envelope
 
@@ -1276,17 +1276,32 @@ when unknown; empty table cells render as `-`.
 {
   "schemaVersion": "1",
   "data": {
-    "name":     "<apiserver-assigned name, e.g. foo-build-run-x9k2p>",
-    "status":   "Pending|Running|Succeeded|Failed|Cancelled|Timeout",
-    "project":  "<codebase or empty>",
-    "pr":       "<pr number or empty>",
-    "author":   "<git author or empty>",
-    "type":     "<pipelinetype label or empty>",
-    "started":  "<RFC3339 or empty>",
-    "duration": "<Portal duration, e.g. 2m3s, or empty>"
+    "name": "foo-build-run-x9k2p",
+    "namespace": "edp",
+    "project": null,
+    "branch": null,
+    "sourceBranch": null,
+    "changeNumber": null,
+    "changeUrl": null,
+    "author": null,
+    "type": "build",
+    "pipeline": "foo-build",
+    "deployment": null,
+    "environment": null,
+    "status": "Pending",
+    "message": null,
+    "startTime": null,
+    "completionTime": null,
+    "commitSha": null,
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/edp/foo-build-run-x9k2p"
   }
 }
 ```
+
+- A new run is usually `Pending` with a null `startTime`.
+- `project`, `type` and the Git fields come from the labels and annotations of
+  the run; `null` when the Pipeline sets none.
 
 ### Error envelope
 

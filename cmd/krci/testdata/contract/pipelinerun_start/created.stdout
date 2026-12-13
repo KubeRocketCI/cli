@@ -2,12 +2,23 @@
   "schemaVersion": "1",
   "data": {
     "name": "my-app-release-k8s7q",
-    "status": "Running",
+    "namespace": "ns",
     "project": "my-app",
-    "pr": "42",
+    "branch": "main",
+    "sourceBranch": null,
+    "changeNumber": "42",
+    "changeUrl": null,
     "author": "dev-user",
     "type": "release",
-    "started": "2026-01-02T10:00:00Z",
-    "duration": "2m3s"
+    "pipeline": "my-app-release",
+    "deployment": null,
+    "environment": null,
+    "status": "Running",
+    "message": null,
+    "startTime": "2026-01-02T10:00:00Z",
+    "completionTime": null,
+    "commitSha": null,
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/my-app-release-k8s7q"
   }
 }

@@ -44,19 +44,7 @@ func TestStartService_Start_Success(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 
-		_, _ = w.Write([]byte(`{
-			"kind": "created",
-			"row": {
-				"name": "foo-build-run-x9k2p",
-				"status": "Pending",
-				"project": "",
-				"pr": "",
-				"author": "",
-				"type": "build",
-				"started": "",
-				"duration": ""
-			}
-		}`))
+		_, _ = w.Write([]byte(`{"kind": "created", "pipelineRun": ` + createdRunJSON("foo-build-run-x9k2p") + `}`))
 	}
 
 	svc, closer := newStartService(t, handler)
@@ -67,16 +55,62 @@ func TestStartService_Start_Success(t *testing.T) {
 		t.Fatalf("Start: %v", err)
 	}
 
-	if got.Name != "foo-build-run-x9k2p" {
-		t.Fatalf("name = %q", got.Name)
+	if got.PipelineRun == nil {
+		t.Fatal("PipelineRun is nil")
 	}
 
-	if got.Status != "Pending" || got.Type != "build" {
-		t.Fatalf("unexpected fields: %+v", got)
+	if got.PipelineRun.Name != "foo-build-run-x9k2p" || got.PipelineRun.Namespace != "edp" {
+		t.Fatalf("name or namespace: %+v", got.PipelineRun)
+	}
+
+	if got.PipelineRun.Status != "Pending" || got.PipelineRun.Pipeline == nil || *got.PipelineRun.Pipeline != "foo-build" {
+		t.Fatalf("unexpected fields: %+v", got.PipelineRun)
 	}
 
 	if len(got.DryRunManifest) != 0 {
 		t.Fatalf("dry-run manifest should be empty on live path: %v", got.DryRunManifest)
+	}
+}
+
+// createdRunJSON is the `pipelineRun` of a start answer of contract 2.
+func createdRunJSON(name string) string {
+	return `{
+		"name": "` + name + `",
+		"namespace": "edp",
+		"project": null,
+		"branch": null,
+		"sourceBranch": null,
+		"changeNumber": null,
+		"changeUrl": null,
+		"author": null,
+		"type": "build",
+		"pipeline": "foo-build",
+		"deployment": null,
+		"environment": null,
+		"status": "Pending",
+		"message": null,
+		"startTime": null,
+		"completionTime": null,
+		"commitSha": null,
+		"origin": "live",
+		"portalUrl": null
+	}`
+}
+
+func TestStartService_Start_CreatedWithoutPipelineRunIsAnError(t *testing.T) {
+	t.Parallel()
+
+	handler := func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"kind": "created", "row": {"name": "foo-build-run-x9k2p", "status": "Pending"}}`))
+	}
+
+	svc, closer := newStartService(t, handler)
+	defer closer()
+
+	_, err := svc.Start(context.Background(), StartInput{Pipeline: "foo-build"})
+	if err == nil || !strings.Contains(err.Error(), "unexpected pipelinerun start response") {
+		t.Fatalf("err = %v", err)
 	}
 }
 
@@ -104,19 +138,7 @@ func TestStartService_Start_ParamsAndLabels_InBody(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{
-			"kind": "created",
-			"row": {
-				"name": "foo-build-run-abcde",
-				"status": "Pending",
-				"project": "my-app",
-				"pr": "",
-				"author": "",
-				"type": "build",
-				"started": "",
-				"duration": ""
-			}
-		}`))
+		_, _ = w.Write([]byte(`{"kind": "created", "pipelineRun": ` + createdRunJSON("foo-build-run-abcde") + `}`))
 	}
 
 	svc, closer := newStartService(t, handler)
@@ -183,8 +205,8 @@ func TestStartService_Start_DryRun(t *testing.T) {
 		t.Fatalf("dry-run generateName mismatch: %v", metadata["generateName"])
 	}
 
-	if got.Name != "" {
-		t.Fatalf("name should be empty on dry-run: %q", got.Name)
+	if got.PipelineRun != nil {
+		t.Fatalf("PipelineRun should be nil on dry-run: %+v", got.PipelineRun)
 	}
 }
 
