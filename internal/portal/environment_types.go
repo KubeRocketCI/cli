@@ -1,9 +1,6 @@
 package portal
 
-import (
-	"encoding/json"
-	"slices"
-)
+import "encoding/json"
 
 type Environment struct {
 	Name           string                   `json:"name"`
@@ -42,49 +39,23 @@ type EnvironmentPage struct {
 func (e *Environment) UnmarshalJSON(b []byte) error {
 	type fields Environment
 
-	var f fields
-	if err := json.Unmarshal(b, &f); err != nil {
-		return err
-	}
-
-	*e = Environment(f)
-	e.raw = slices.Clone(b)
-
-	return nil
+	return decodeAnswer(b, (*fields)(e), &e.raw)
 }
 
-// MarshalJSON encodes the struct fields when no API response was decoded.
 func (e Environment) MarshalJSON() ([]byte, error) {
-	if e.raw != nil {
-		return e.raw, nil
-	}
-
 	type fields Environment
 
-	return json.Marshal(fields(e))
+	return encodeAnswer(e.raw, fields(e))
 }
 
 func (p *EnvironmentPage) UnmarshalJSON(b []byte) error {
 	type fields EnvironmentPage
 
-	var f fields
-	if err := json.Unmarshal(b, &f); err != nil {
-		return err
-	}
-
-	*p = EnvironmentPage(f)
-	p.raw = slices.Clone(b)
-
-	return nil
+	return decodeAnswer(b, (*fields)(p), &p.raw)
 }
 
-// MarshalJSON encodes the struct fields when no API response was decoded.
 func (p EnvironmentPage) MarshalJSON() ([]byte, error) {
-	if p.raw != nil {
-		return p.raw, nil
-	}
-
 	type fields EnvironmentPage
 
-	return json.Marshal(fields(p))
+	return encodeAnswer(p.raw, fields(p))
 }

@@ -1,9 +1,6 @@
 package portal
 
-import (
-	"encoding/json"
-	"slices"
-)
+import "encoding/json"
 
 // Deployment: Environments are names, sorted by Environment.Order, then name.
 type Deployment struct {
@@ -33,15 +30,10 @@ func (d *Deployment) UnmarshalJSON(b []byte) error {
 	return decodeAnswer(b, (*fields)(d), &d.raw)
 }
 
-// MarshalJSON encodes the struct fields when no API answer was decoded.
 func (d Deployment) MarshalJSON() ([]byte, error) {
-	if d.raw != nil {
-		return d.raw, nil
-	}
-
 	type fields Deployment
 
-	return json.Marshal(fields(d))
+	return encodeAnswer(d.raw, fields(d))
 }
 
 func (p *DeploymentPage) UnmarshalJSON(b []byte) error {
@@ -50,24 +42,8 @@ func (p *DeploymentPage) UnmarshalJSON(b []byte) error {
 	return decodeAnswer(b, (*fields)(p), &p.raw)
 }
 
-// MarshalJSON encodes the struct fields when no API answer was decoded.
 func (p DeploymentPage) MarshalJSON() ([]byte, error) {
-	if p.raw != nil {
-		return p.raw, nil
-	}
-
 	type fields DeploymentPage
 
-	return json.Marshal(fields(p))
-}
-
-// decodeAnswer: fields must have no UnmarshalJSON of its own, else it recurses.
-func decodeAnswer(b []byte, fields any, raw *json.RawMessage) error {
-	if err := json.Unmarshal(b, fields); err != nil {
-		return err
-	}
-
-	*raw = slices.Clone(b)
-
-	return nil
+	return encodeAnswer(p.raw, fields(p))
 }

@@ -163,21 +163,11 @@ type PipelineRunLogs struct {
 func (l *PipelineRunLogs) UnmarshalJSON(b []byte) error {
 	type fields PipelineRunLogs
 
-	var f fields
-	if err := json.Unmarshal(b, &f); err != nil {
-		return err
-	}
-
-	*l = PipelineRunLogs(f)
-	l.raw = slices.Clone(b)
-
-	return nil
+	return decodeAnswer(b, (*fields)(l), &l.raw)
 }
 
 func (l PipelineRunLogs) MarshalJSON() ([]byte, error) {
-	if l.raw == nil {
-		return nil, fmt.Errorf("pipeline run logs: no API response to encode")
-	}
+	type fields PipelineRunLogs
 
-	return l.raw, nil
+	return encodeAnswer(l.raw, fields(l))
 }

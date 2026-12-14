@@ -3,8 +3,6 @@ package portal
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"slices"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 )
@@ -39,23 +37,13 @@ type PipelineRunStopSummary struct {
 func (s *PipelineRunStop) UnmarshalJSON(b []byte) error {
 	type fields PipelineRunStop
 
-	var f fields
-	if err := json.Unmarshal(b, &f); err != nil {
-		return err
-	}
-
-	*s = PipelineRunStop(f)
-	s.raw = slices.Clone(b)
-
-	return nil
+	return decodeAnswer(b, (*fields)(s), &s.raw)
 }
 
 func (s PipelineRunStop) MarshalJSON() ([]byte, error) {
-	if s.raw == nil {
-		return nil, fmt.Errorf("pipeline run stop: no API response to encode")
-	}
+	type fields PipelineRunStop
 
-	return s.raw, nil
+	return encodeAnswer(s.raw, fields(s))
 }
 
 // Stop stops names in the service namespace with one call. The API takes 1 to

@@ -1,10 +1,6 @@
 package portal
 
-import (
-	"encoding/json"
-	"errors"
-	"slices"
-)
+import "encoding/json"
 
 // Branch: Stale is nil when the Portal omits it (contract before 2.6.0).
 type Branch struct {
@@ -26,26 +22,16 @@ type Branch struct {
 	raw json.RawMessage
 }
 
-func (b *Branch) UnmarshalJSON(data []byte) error {
+func (br *Branch) UnmarshalJSON(b []byte) error {
 	type fields Branch
 
-	var f fields
-	if err := json.Unmarshal(data, &f); err != nil {
-		return err
-	}
-
-	*b = Branch(f)
-	b.raw = slices.Clone(data)
-
-	return nil
+	return decodeAnswer(b, (*fields)(br), &br.raw)
 }
 
-func (b Branch) MarshalJSON() ([]byte, error) {
-	if b.raw == nil {
-		return nil, errors.New("branch: no API response to encode")
-	}
+func (br Branch) MarshalJSON() ([]byte, error) {
+	type fields Branch
 
-	return b.raw, nil
+	return encodeAnswer(br.raw, fields(br))
 }
 
 type BranchPage struct {
@@ -55,24 +41,14 @@ type BranchPage struct {
 	raw json.RawMessage
 }
 
-func (p *BranchPage) UnmarshalJSON(data []byte) error {
+func (p *BranchPage) UnmarshalJSON(b []byte) error {
 	type fields BranchPage
 
-	var f fields
-	if err := json.Unmarshal(data, &f); err != nil {
-		return err
-	}
-
-	*p = BranchPage(f)
-	p.raw = slices.Clone(data)
-
-	return nil
+	return decodeAnswer(b, (*fields)(p), &p.raw)
 }
 
 func (p BranchPage) MarshalJSON() ([]byte, error) {
-	if p.raw == nil {
-		return nil, errors.New("branch page: no API response to encode")
-	}
+	type fields BranchPage
 
-	return p.raw, nil
+	return encodeAnswer(p.raw, fields(p))
 }
