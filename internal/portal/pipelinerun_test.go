@@ -288,7 +288,7 @@ func TestGet_Errors(t *testing.T) {
 	}
 }
 
-func TestCheckTaggedResponse_SentinelOfEachStatus(t *testing.T) {
+func TestCheckResponse_TaggedSentinelOfEachStatus(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -303,7 +303,7 @@ func TestCheckTaggedResponse_SentinelOfEachStatus(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		err := checkTaggedResponse(tt.status,
+		err := checkResponse(tt.status,
 			[]byte(`{"error":{"code":"X","reason":"`+tt.reason+`","message":"public message"}}`))
 		require.ErrorIs(t, err, tt.sentinel, tt.reason)
 
@@ -695,10 +695,10 @@ func TestStatuses_AreTheContractEnum(t *testing.T) {
 	assert.Equal(t, enum, PipelineRunStatuses())
 }
 
-func TestCheckTaggedResponse_UntaggedErrorFallsBack(t *testing.T) {
+func TestCheckResponse_UntaggedErrorFallsBack(t *testing.T) {
 	t.Parallel()
 
-	err := checkTaggedResponse(http.StatusInternalServerError,
+	err := checkResponse(http.StatusInternalServerError,
 		[]byte(`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`))
 	require.EqualError(t, err, `portal returned HTTP 500: `+
 		`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`)

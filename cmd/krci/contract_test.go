@@ -74,6 +74,8 @@ const (
 	nameUnknownFormat     = "unknown-format"
 	nameNotFound          = "not-found"
 	nameInsecurePortalURL = "insecure-portal-url"
+	nameNamespaceFlag     = "namespace-flag"
+	nameUnknownReason     = "unknown-reason"
 
 	nameDeploymentNotFound = "deployment-not-found"
 	nameEnvNotFound        = "env-not-found"
@@ -89,8 +91,9 @@ const (
 	scanProject   = "my-app"
 	projectName   = "my-app"
 
-	baseCluster   = "in-cluster"
-	baseNamespace = "ns"
+	baseCluster       = "in-cluster"
+	baseNamespace     = "ns"
+	selectedNamespace = "team-b"
 
 	kindCDPipeline = "CDPipeline"
 
@@ -170,8 +173,20 @@ var contractRows = []contractRow{
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-live-only", name: "live-only-new-values"},
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-401", wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdPipelineRunList, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
+	{cmd: cmdPipelineRunList, args: []string{"--namespace", selectedNamespace}, format: formatJSON,
+		fixture: "runs-namespace", name: nameNamespaceFlag},
+	{cmd: cmdPipelineRunList, args: []string{"--namespace", selectedNamespace}, format: formatJSON,
+		env: map[string]string{"KRCI_NAMESPACE": ""}, fixture: "runs-namespace", name: "namespace-flag-no-config"},
+	{cmd: cmdPipelineRunList, format: formatJSON, env: map[string]string{"KRCI_NAMESPACE": ""}, fixture: "none",
+		wantExit: 1, name: "no-namespace"},
+	{cmd: cmdPipelineRunList, args: []string{"-n", "Team_B"}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "invalid-namespace"},
+	{cmd: cmdPipelineRunList, args: []string{"--namespace="}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "empty-namespace"},
 
 	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, fixture: "run-succeeded", name: "succeeded"},
+	{cmd: cmdPipelineRunGet, args: []string{runSucceeded, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "run-namespace", name: nameNamespaceFlag},
 	{cmd: cmdPipelineRunGet, args: []string{runFailed}, format: formatJSON, fixture: "run-failed", name: "failure-cause"},
 	{cmd: cmdPipelineRunGet, args: []string{runFailedNoStep}, format: formatJSON, fixture: "run-failed-no-step",
 		name: "task-failed-no-step"},
@@ -188,6 +203,8 @@ var contractRows = []contractRow{
 		"--contains", "build"}, format: formatJSON, fixture: "logs", name: "available"},
 	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile"}, format: formatJSON,
 		fixture: "logs-not-ready", name: "not-archived-yet"},
+	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile", "-n", selectedNamespace}, format: formatJSON,
+		fixture: "logs-namespace", name: nameNamespaceFlag},
 	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile", "--contains", "panic"}, format: formatJSON,
 		fixture: "logs-no-match", name: "no-match"},
 	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "lint"}, format: formatJSON, fixture: "logs-404",
@@ -199,6 +216,8 @@ var contractRows = []contractRow{
 
 	{cmd: cmdPipelineRunStart, args: []string{startPipeline, "--param", "git-revision=main"}, format: formatJSON,
 		fixture: "start", name: "created"},
+	{cmd: cmdPipelineRunStart, args: []string{startPipeline, "--param", "git-revision=main", "-n", selectedNamespace},
+		format: formatJSON, fixture: "start-namespace", name: nameNamespaceFlag},
 	{cmd: cmdPipelineRunStart, args: []string{startPipeline}, format: formatJSON, fixture: "start-401",
 		wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdPipelineRunStart, args: []string{startPipeline}, format: formatUnknown, fixture: "none",
@@ -206,8 +225,12 @@ var contractRows = []contractRow{
 
 	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", "main"}, format: formatJSON, fixture: "build",
 		name: "created"},
+	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", "main", "--namespace", selectedNamespace},
+		format: formatJSON, fixture: "build-namespace", name: nameNamespaceFlag},
 	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-401", wantExit: 1,
 		name: nameUnauthorized},
+	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-404-unknown-reason",
+		wantExit: 1, name: nameUnknownReason},
 
 	{cmd: cmdEnvGet, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "detail"},
 	{cmd: cmdEnvGet, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env-applications-401",
@@ -285,6 +308,8 @@ var contractRows = []contractRow{
 		name: nameUnauthorized},
 
 	{cmd: cmdProjectList, format: formatJSON, fixture: "project", name: "projects"},
+	{cmd: cmdProjectList, args: []string{"-n", selectedNamespace}, format: formatJSON, fixture: "project-namespace",
+		name: nameNamespaceFlag},
 	{cmd: cmdProjectList, format: formatJSON, fixture: "codebase-401", wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdProjectList, format: formatUnknown, fixture: "project", wantExit: 1, name: nameUnknownFormat},
 	{cmd: cmdProjectList, format: formatJSON, fixture: "none",
@@ -292,6 +317,10 @@ var contractRows = []contractRow{
 	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project", name: "detail"},
 	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "codebase-404", wantExit: 1,
 		name: nameNotFound},
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "codebase-404-unknown-reason",
+		wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "codebase-404-status-phrase",
+		wantExit: 1, name: "reason-with-status-phrase"},
 	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "codebase-401", wantExit: 1,
 		name: nameUnauthorized},
 	{cmd: cmdProjectGet, args: []string{projectName}, format: formatUnknown, fixture: "project", wantExit: 1,
@@ -336,11 +365,11 @@ var contractRows = []contractRow{
 
 // route answers one request. kind and name match resourceConfig.kind and name
 // of the POST body, empty matching anything. namespace matches the namespace
-// of the POST body or the namespace query, empty for an endpoint that names
-// none. query is a substring of the raw query. params, when set, is the exact
-// set of query parameters. bodyContains are substrings of the raw request
-// body. status 0 is 200. body is the response, served as contentType, empty
-// for JSON.
+// of the POST body or the namespace query; empty matches only a request that
+// sends no namespace field or parameter. query is a substring of the raw
+// query. params, when set, is the exact set of query parameters. bodyContains
+// are substrings of the raw request body. status 0 is 200. body is the
+// response, served as contentType, empty for JSON.
 type route struct {
 	method, path, kind, name, namespace, query string
 	params                                     url.Values
@@ -350,15 +379,18 @@ type route struct {
 }
 
 // request is what a route matches besides the method, path and raw query.
+// namespaceSent: the body has a namespace field or the query a namespace
+// parameter, also with an empty value.
 type request struct {
 	kind, name, namespace, body string
+	namespaceSent               bool
 }
 
 func (rt route) matches(r *http.Request, req request) bool {
 	return rt.method == r.Method && rt.path == r.URL.Path &&
 		(rt.kind == "" || rt.kind == req.kind) &&
 		(rt.name == "" || rt.name == req.name) &&
-		rt.namespace == req.namespace &&
+		rt.namespace == req.namespace && (rt.namespace != "" || !req.namespaceSent) &&
 		strings.Contains(r.URL.RawQuery, rt.query) &&
 		(rt.params == nil || maps.EqualFunc(rt.params, r.URL.Query(), slices.Equal[[]string])) &&
 		!slices.ContainsFunc(rt.bodyContains, func(s string) bool { return !strings.Contains(req.body, s) })
@@ -404,6 +436,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 	missing := func(rt route) route { return fail(rt, http.StatusNotFound, notFound) }
+	unknownReason := file("unknown-reason")
 	badRequest := file("bad-request")
 	reject := func(rt route) route { return fail(rt, http.StatusBadRequest, badRequest) }
 	denyAll := func(rts []route) []route {
@@ -426,8 +459,8 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 
-	// Sonar and sca endpoints name no namespace; a pipelineruns route names it
-	// in params.
+	// A GET route names its namespace in params; with no --namespace the CLI
+	// sends none.
 	getQuery := func(path string, params url.Values, body string) route {
 		rt := at(http.MethodGet, path, body).in(params.Get("namespace"))
 		rt.params = params
@@ -435,20 +468,29 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 
-	runs := getQuery(pathRuns, url.Values{"namespace": {baseNamespace}}, "runs-page")
+	// inSelectedNamespace is rt for a run with --namespace selectedNamespace.
+	inSelectedNamespace := func(rt route) route {
+		rt = rt.in(selectedNamespace)
+		if rt.params != nil {
+			rt.params = maps.Clone(rt.params)
+			rt.params.Set("namespace", selectedNamespace)
+		}
+
+		return rt
+	}
+
+	runs := getQuery(pathRuns, url.Values{}, "runs-page")
 	reviewRuns := getQuery(pathRuns, url.Values{
-		"namespace": {baseNamespace}, "project": {projectName}, "changeNumber": {"42"}, "type": {"review"},
-		"status": {"Failed"},
+		"project": {projectName}, "changeNumber": {"42"}, "type": {"review"}, "status": {"Failed"},
 	}, "runs-review")
 	sourceBranchRuns := getQuery(pathRuns, url.Values{
-		"namespace": {baseNamespace}, "project": {projectName}, "sourceBranch": {sourceBranch},
+		"project": {projectName}, "sourceBranch": {sourceBranch},
 	}, "runs-source-branch")
 	liveOnly := runs
 	liveOnly.body = file("runs-live-only")
-	inNamespace := url.Values{"namespace": {baseNamespace}}
-	runRead := func(name, body string) route { return getQuery(pathRuns+"/"+name, inNamespace, body) }
+	runRead := func(name, body string) route { return getQuery(pathRuns+"/"+name, url.Values{}, body) }
 	logsQuery := func(extra url.Values) url.Values {
-		q := url.Values{"namespace": {baseNamespace}, "task": {"compile"}}
+		q := url.Values{"task": {"compile"}}
 		maps.Copy(q, extra)
 
 		return q
@@ -459,9 +501,9 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	logsNoMatch := getQuery(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"contains": {"panic"}}),
 		"logs-no-match")
 	logsLint := getQuery(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"task": {"lint"}}), "logs-not-ready")
-	start := at(http.MethodPost, pathStart, "start-created")
+	start := at(http.MethodPost, pathStart, "start-created").in("")
 	start.bodyContains = []string{`"pipeline":"` + startPipeline + `"`}
-	build := at(http.MethodPost, pathBuild, "build-created")
+	build := at(http.MethodPost, pathBuild, "build-created").in("")
 	build.bodyContains = []string{`"project":"` + buildProject + `"`}
 	cfgRoute := at(http.MethodGet, pathConfig, "config").in("")
 
@@ -531,38 +573,49 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	buildBranch.bodyContains = slices.Concat(build.bodyContains, []string{`"branch":"main"`})
 
 	return map[string][]route{
-		"runs":                 {runs},
-		"runs-review":          {reviewRuns},
-		"runs-source-branch":   {sourceBranchRuns},
-		"runs-live-only":       {liveOnly},
-		"runs-401":             {deny(runs)},
-		"run-succeeded":        {runRead(runSucceeded, "run-succeeded")},
-		"run-failed":           {runRead(runFailed, "run-failed")},
-		"run-failed-no-step":   {runRead(runFailedNoStep, "run-failed-no-step")},
-		"run-404":              {fail(runRead("ghost", "run-succeeded"), http.StatusNotFound, file("run-not-found"))},
-		"run-403":              {fail(runRead(runFailed, "run-failed"), http.StatusForbidden, file("permission-denied"))},
-		"logs":                 {logs},
-		"logs-not-ready":       {logsNotReady},
-		"logs-no-match":        {logsNoMatch},
-		"logs-404":             {fail(logsLint, http.StatusNotFound, file("task-not-found"))},
-		"logs-401":             {deny(logsNotReady)},
-		"start":                {startParam},
-		"start-401":            {deny(start)},
-		"build":                {buildBranch},
-		"build-401":            {deny(build)},
-		"env":                  env,
-		"env-applications-401": append([]route{deny(apps)}, env...),
-		"env-pods-401":         append([]route{deny(pods)}, env...),
-		"env-events-401":       append([]route{deny(events)}, env...),
-		"stages-401":           append([]route{deny(stages)}, env...),
-		"cdpipeline-404":       append([]route{missing(pipeline)}, env...),
-		"cdpipeline-401":       append([]route{deny(pipeline)}, env...),
-		"project":              project,
-		"codebase-404":         append([]route{missing(codebase)}, project...),
-		"long-project":         longProject,
-		"codebase-401":         append(denyAll([]route{codebases, codebase}), project...),
-		"image-streams-401":    append([]route{deny(streams)}, project...),
-		"cdpipelines-401":      append([]route{deny(cdpipelines)}, project...),
+		"runs":                     {runs},
+		"runs-namespace":           {inSelectedNamespace(runs)},
+		"run-namespace":            {inSelectedNamespace(runRead(runSucceeded, "run-succeeded"))},
+		"logs-namespace":           {inSelectedNamespace(logsNotReady)},
+		"start-namespace":          {inSelectedNamespace(startParam)},
+		"build-namespace":          {inSelectedNamespace(buildBranch)},
+		"project-namespace":        {inSelectedNamespace(codebases)},
+		"runs-review":              {reviewRuns},
+		"runs-source-branch":       {sourceBranchRuns},
+		"runs-live-only":           {liveOnly},
+		"runs-401":                 {deny(runs)},
+		"run-succeeded":            {runRead(runSucceeded, "run-succeeded")},
+		"run-failed":               {runRead(runFailed, "run-failed")},
+		"run-failed-no-step":       {runRead(runFailedNoStep, "run-failed-no-step")},
+		"run-404":                  {fail(runRead("ghost", "run-succeeded"), http.StatusNotFound, file("run-not-found"))},
+		"run-403":                  {fail(runRead(runFailed, "run-failed"), http.StatusForbidden, file("permission-denied"))},
+		"logs":                     {logs},
+		"logs-not-ready":           {logsNotReady},
+		"logs-no-match":            {logsNoMatch},
+		"logs-404":                 {fail(logsLint, http.StatusNotFound, file("task-not-found"))},
+		"logs-401":                 {deny(logsNotReady)},
+		"start":                    {startParam},
+		"start-401":                {deny(start)},
+		"build":                    {buildBranch},
+		"build-401":                {deny(build)},
+		"build-404-unknown-reason": {fail(build, http.StatusNotFound, unknownReason)},
+		"env":                      env,
+		"env-applications-401":     append([]route{deny(apps)}, env...),
+		"env-pods-401":             append([]route{deny(pods)}, env...),
+		"env-events-401":           append([]route{deny(events)}, env...),
+		"stages-401":               append([]route{deny(stages)}, env...),
+		"cdpipeline-404":           append([]route{missing(pipeline)}, env...),
+		"cdpipeline-401":           append([]route{deny(pipeline)}, env...),
+		"project":                  project,
+		"codebase-404":             append([]route{missing(codebase)}, project...),
+		"codebase-404-unknown-reason": append([]route{
+			fail(codebase, http.StatusNotFound, unknownReason)}, project...),
+		"codebase-404-status-phrase": append([]route{
+			fail(codebase, http.StatusNotFound, file("status-phrase-reason"))}, project...),
+		"long-project":      longProject,
+		"codebase-401":      append(denyAll([]route{codebases, codebase}), project...),
+		"image-streams-401": append([]route{deny(streams)}, project...),
+		"cdpipelines-401":   append([]route{deny(cdpipelines)}, project...),
 		"cdpipelines-401-plain": append([]route{
 			fail(cdpipelines, http.StatusUnauthorized, unauthorizedPlain)}, project...),
 		"cdpipelines-page": append([]route{page(cdpipelines)}, project...),
@@ -621,15 +674,21 @@ func portalStub(t *testing.T, routes []route, cluster, token string, log *served
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &body)
 
+		var fields map[string]json.RawMessage
+
+		_ = json.Unmarshal(raw, &fields)
+		_, namespaceInBody := fields["namespace"]
+
 		if strings.HasPrefix(r.URL.Path, pathResources) && body.ClusterName != cluster {
 			t.Errorf("%s %s: clusterName = %q, want %q", r.Method, r.URL.Path, body.ClusterName, cluster)
 		}
 
 		req := request{
-			kind:      body.ResourceConfig.Kind,
-			name:      body.Name,
-			namespace: cmp.Or(body.Namespace, r.URL.Query().Get("namespace")),
-			body:      string(raw),
+			kind:          body.ResourceConfig.Kind,
+			name:          body.Name,
+			namespace:     cmp.Or(body.Namespace, r.URL.Query().Get("namespace")),
+			body:          string(raw),
+			namespaceSent: namespaceInBody || r.URL.Query().Has("namespace"),
 		}
 
 		for _, rt := range routes {

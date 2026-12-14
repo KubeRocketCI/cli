@@ -1,0 +1,8 @@
+Error: namespace not configured
+
+Set it via:
+  --namespace flag
+  KRCI_NAMESPACE env var
+  namespace in ~/.config/krci/config.yaml
+
+Or run: krci auth login --portal-url <url>

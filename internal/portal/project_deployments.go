@@ -2,7 +2,6 @@ package portal
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"sort"
 
@@ -59,7 +58,7 @@ func (s *DeploymentByProjectService) List(ctx context.Context, project string) (
 		var err error
 		appResp, err = s.client.K8sListWithResponse(gctx, body)
 		if err != nil {
-			return fmt.Errorf("listing applications for project %q: %w", project, err)
+			return withContext(err, "listing applications for project %q", project)
 		}
 
 		return checkResponse(appResp.StatusCode(), appResp.Body)
@@ -69,7 +68,7 @@ func (s *DeploymentByProjectService) List(ctx context.Context, project string) (
 		var err error
 		stageResp, err = s.client.K8sListWithResponse(gctx, s.listBody(stageResourceConfig, nil))
 		if err != nil {
-			return fmt.Errorf("listing stages: %w", err)
+			return withContext(err, "listing stages")
 		}
 
 		return checkResponse(stageResp.StatusCode(), stageResp.Body)
@@ -79,7 +78,7 @@ func (s *DeploymentByProjectService) List(ctx context.Context, project string) (
 		var err error
 		pipelineResp, err = s.client.K8sListWithResponse(gctx, s.listBody(cdPipelineResourceConfig, nil))
 		if err != nil {
-			return fmt.Errorf("listing cdpipelines: %w", err)
+			return withContext(err, "listing cdpipelines")
 		}
 
 		return checkResponse(pipelineResp.StatusCode(), pipelineResp.Body)

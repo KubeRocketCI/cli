@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "reason": "project_archived",
+    "message": "The namespace ns archived the Project my-app. A platform administrator restores it."
+  }
+}

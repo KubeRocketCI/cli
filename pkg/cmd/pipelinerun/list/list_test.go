@@ -140,7 +140,7 @@ func TestList_FlagsReachTheListCall(t *testing.T) {
 	}
 
 	want := url.Values{
-		"namespace": {"ns"}, "project": {"my-app"}, "changeNumber": {"42"}, "author": {"dev"}, "branch": {"main"},
+		"project": {"my-app"}, "changeNumber": {"42"}, "author": {"dev"}, "branch": {"main"},
 		"sourceBranch": {"feature/x"}, "type": {"review"}, "status": {"Failed"}, "deployment": {"demo"},
 		"environment": {"dev"}, "limit": {"5"}, "cursor": {"c1"},
 	}

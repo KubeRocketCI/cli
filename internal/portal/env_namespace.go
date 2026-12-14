@@ -98,5 +98,5 @@ func parseTime(s string) time.Time {
 
 // namespaceReadError names the kind and the namespace of a failed read.
 func namespaceReadError(rc restapi.K8sListJSONBody, namespace string, err error) error {
-	return fmt.Errorf("listing %s in namespace %q: %w", rc.ResourceConfig.PluralName, namespace, err)
+	return withContext(err, "listing %s in namespace %q", rc.ResourceConfig.PluralName, namespace)
 }

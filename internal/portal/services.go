@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 
@@ -11,7 +12,21 @@ import (
 type Target struct {
 	PortalURL string
 	Cluster   string
+
+	// Namespace is the namespace that the user selects for the command; empty
+	// selects none. A route with an optional namespace gets it as is: empty
+	// sends no namespace, and the Portal default applies.
 	Namespace string
+
+	// ConfiguredNamespace is the namespace of the configuration: the Portal
+	// default at login, or KRCI_NAMESPACE.
+	ConfiguredNamespace string
+}
+
+// resourceNamespace is the namespace of the resource routes, which have no
+// Portal default: Namespace, else ConfiguredNamespace.
+func (t Target) resourceNamespace() string {
+	return cmp.Or(t.Namespace, t.ConfiguredNamespace)
 }
 
 // Services builds the portal services of one Target over one client.
@@ -56,30 +71,31 @@ func (s *Services) SCA() *SCAService {
 
 // Project returns the project service of the target.
 func (s *Services) Project() *ProjectService {
-	return NewProjectService(s.client, s.target.Cluster, s.target.Namespace)
+	return NewProjectService(s.client, s.target.Cluster, s.target.resourceNamespace())
 }
 
 // ProjectVersions returns the project versions service of the target.
 func (s *Services) ProjectVersions() *ProjectVersionsService {
-	return NewProjectVersionsService(s.client, s.target.Cluster, s.target.Namespace)
+	return NewProjectVersionsService(s.client, s.target.Cluster, s.target.resourceNamespace())
 }
 
 // DeploymentByProject returns the per-project deployments service of the target.
 func (s *Services) DeploymentByProject() *DeploymentByProjectService {
-	return NewDeploymentByProjectService(s.client, s.target.Cluster, s.target.Namespace)
+	return NewDeploymentByProjectService(s.client, s.target.Cluster, s.target.resourceNamespace())
 }
 
 // Deployment returns the deployment service of the target.
 func (s *Services) Deployment() *DeploymentService {
-	return NewDeploymentService(s.client, s.target.Cluster, s.target.Namespace)
+	return NewDeploymentService(s.client, s.target.Cluster, s.target.resourceNamespace())
 }
 
 // Env returns the environment service of the target.
 func (s *Services) Env() *EnvService {
-	return NewEnvService(s.client, s.target.Cluster, s.target.Namespace)
+	return NewEnvService(s.client, s.target.Cluster, s.target.resourceNamespace())
 }
 
-// PipelineRun returns the pipeline run service of the target namespace.
+// PipelineRun returns the pipeline run service of Target.Namespace; empty
+// sends no namespace.
 func (s *Services) PipelineRun() *PipelineRunService {
 	return NewPipelineRunService(s.client, s.target.Namespace)
 }

@@ -3,7 +3,6 @@ package portal
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"slices"
 
 	"golang.org/x/sync/errgroup"
@@ -107,7 +106,7 @@ func (s *DeploymentService) getPipeline(ctx context.Context, name string) (*rest
 
 	resp, err := s.client.K8sGetWithResponse(ctx, body)
 	if err != nil {
-		return nil, fmt.Errorf("getting cdpipeline %q: %w", name, err)
+		return nil, withContext(err, "getting cdpipeline %q", name)
 	}
 
 	return resp, checkResponse(resp.StatusCode(), resp.Body)
@@ -116,7 +115,7 @@ func (s *DeploymentService) getPipeline(ctx context.Context, name string) (*rest
 func (s *DeploymentService) listStagesOf(ctx context.Context, name string) (*restapi.K8sListResponse, error) {
 	resp, err := s.k8sList(ctx, stageResourceConfig, map[string]string{labelCDPipelineName: name})
 	if err != nil {
-		return nil, fmt.Errorf("listing stages for cdpipeline %q: %w", name, err)
+		return nil, withContext(err, "listing stages for cdpipeline %q", name)
 	}
 
 	return resp, checkResponse(resp.StatusCode(), resp.Body)
@@ -132,7 +131,7 @@ func (s *DeploymentService) List(ctx context.Context) ([]Deployment, error) {
 		var err error
 		pipelineResp, err = s.k8sList(ctx, cdPipelineResourceConfig, nil)
 		if err != nil {
-			return fmt.Errorf("listing cdpipelines: %w", err)
+			return withContext(err, "listing cdpipelines")
 		}
 
 		return checkResponse(pipelineResp.StatusCode(), pipelineResp.Body)
@@ -142,7 +141,7 @@ func (s *DeploymentService) List(ctx context.Context) ([]Deployment, error) {
 		var err error
 		stageResp, err = s.k8sList(ctx, stageResourceConfig, nil)
 		if err != nil {
-			return fmt.Errorf("listing stages: %w", err)
+			return withContext(err, "listing stages")
 		}
 
 		return checkResponse(stageResp.StatusCode(), stageResp.Body)

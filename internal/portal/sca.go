@@ -2,7 +2,6 @@ package portal
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -179,7 +178,7 @@ func NewSCAService(client *restapi.ClientWithResponses) *SCAService {
 // `default_branch_missing`; the CLI surfaces a matching human-readable message
 // wrapping ErrNotFound so callers can still match with errors.Is.
 func scaBranchNotFoundErr(err error, body []byte, codebase, branch string) error {
-	if !errors.Is(err, ErrNotFound) {
+	if !IsUntaggedNotFound(err) {
 		return err
 	}
 

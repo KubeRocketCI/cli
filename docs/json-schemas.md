@@ -1037,14 +1037,16 @@ Common messages:
 
 | Condition                                    | Message                                                                                  |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Portal error answer (not 401) with `error.reason` and an `error.message` that is not only the HTTP status phrase, also a reason that krci does not know | `error.message` as is, with no context of the Portal call (`auth status` and `sca` keep their own prefix); a verb that names a reason itself (`project build`, `pipelinerun start`) keeps its text for that reason. With only the status phrase, the answer counts as one with no reason |
+| `--namespace` is empty or not a namespace name | `--namespace must not be empty` or `--namespace is not a valid namespace: <rule>`; no request is sent |
 | Portal URL cannot be parsed or has no host   | `invalid portal URL: cannot be parsed` or `invalid portal URL: a host is required`; the URL is not echoed, no request is sent |
 | Portal URL carries a query or fragment       | `invalid portal URL: query and fragment are not allowed`; the URL is not echoed, no request is sent |
 | Portal URL carries user info                 | `invalid portal URL: user info is not allowed: <url>`, password shown as `xxxxx`, no request is sent |
 | Portal URL is not `https` (`http` is accepted for `localhost` and loopback IPs) | `invalid portal URL: must use https, or http on localhost or a loopback IP: <url>`, no request is sent |
 | No session, or the stored session is unusable | `not authenticated: run 'krci auth login'`, after the verb's context                    |
 | Portal rejects the token (401)               | `authentication required: [<context>: ]unauthorized: please run 'krci auth login'` |
-| RBAC denied (403)                            | `permission denied`                                                                      |
-| Resource missing (404), no verb-specific text | `resource not found`                                                                    |
+| RBAC denied (403) with no reason             | `permission denied`                                                                      |
+| Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
 | Portal too old for the command               | `portal has no endpoint for this command (<route>); upgrade the portal`                  |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <body>`; a long body is cut and ends with `...`            |
@@ -1053,8 +1055,8 @@ Common messages:
 | Network failure                              | the verb's context, then the transport error                                             |
 | Portal redirects to another host or port (an omitted port is the scheme's default), or from `https` to `http` | the verb's context, then `Get "<location>": redirect refused from <url> to <target>`; the target is not requested |
 
-Not-found messages name the resource and differ per verb; see each verb's
-section.
+Not-found messages of a 404 with no reason name the resource and differ per
+verb; see each verb's section.
 
 ## `krci pipelinerun list`
 
@@ -1338,8 +1340,10 @@ not a string. Default and `-o yaml` modes emit the same resource as YAML
 
 ### Common messages
 
-The start verb builds each message from the pipeline name of the request and
-the `error.reason` tag of the Portal answer.
+The start verb builds the messages of the reasons `pipeline_not_found`,
+`trigger_template_not_found` and `malformed_trigger_template_label` from the
+pipeline name of the request. Any other reason, also one that krci does not
+know, gives the Portal message as is.
 
 All errors exit `1` (per the global rule at the top of this document).
 
@@ -1348,10 +1352,11 @@ All errors exit `1` (per the global rule at the top of this document).
 | Pipeline not found                          | `pipeline '<name>' not found`                                                                 |
 | TriggerTemplate referenced but missing      | `pipeline '<name>' references a TriggerTemplate that does not exist`                          |
 | Malformed TriggerTemplate label             | `pipeline '<name>' has malformed TriggerTemplate label`                                       |
-| Platform rejection (400/408/409/422/429)    | `platform rejected request: <Portal message or HTTP status phrase>`                           |
-| RBAC denied                                 | `permission denied`                                                                           |
-| Portal upstream 502/503/504                 | `upstream service unavailable: <Portal message or HTTP status phrase>`                        |
-| Portal upstream 500                         | `upstream service unavailable: <body>`, cut as above                                          |
+| Another reason (`permission_denied`, `invalid_input`, a reason krci does not know) | The Portal message as is                               |
+| Platform rejection (400/408/409/422/429), no reason | `platform rejected request: <Portal message or HTTP status phrase>`                   |
+| RBAC denied, no reason                      | `permission denied`                                                                           |
+| Portal upstream 502/503/504, no reason      | `upstream service unavailable: <Portal message or HTTP status phrase>`                        |
+| Portal upstream 500, no reason              | `upstream service unavailable: <body>`, cut as above                                          |
 | Duplicate / malformed `--param` / `--label` | `duplicate parameter '<k>'` / `parameter must be key=value` / `parameter key must not be empty`, and the same with `label` |
 | `--dry-run` with `-o table`                 | `--dry-run cannot use -o table (use -o json or -o yaml)`                                      |
 | `-o yaml` without `--dry-run`               | `-o yaml requires --dry-run`                                                                  |

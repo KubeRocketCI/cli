@@ -25,6 +25,10 @@ type Config struct {
 	TokenPath      string
 	KeyringService string
 	ConfigDir      string
+
+	// NamespaceFlag is --namespace, nil when not given. Not in Namespace; Save
+	// never writes it.
+	NamespaceFlag *string `mapstructure:"-"`
 }
 
 // DefaultConfigDir returns ~/.config/krci.
@@ -39,19 +43,28 @@ func DefaultConfigDir() string {
 // Loader resolves a Config from flags, env vars, the config file, and defaults.
 type Loader struct {
 	v         *viper.Viper
+	fs        *pflag.FlagSet
 	configDir string
 }
 
+const (
+	flagPortalURL = "portal-url"
+	flagNamespace = "namespace"
+)
+
 // AddFlags registers the configuration flags on fs.
 func AddFlags(fs *pflag.FlagSet) {
-	fs.String("portal-url", "", "KubeRocketCI Portal URL")
+	fs.String(flagPortalURL, "", "KubeRocketCI Portal URL")
+	fs.StringP(flagNamespace, "n", "",
+		"Namespace of the command (default: the Portal default for pipelinerun and project build, "+
+			"else the configured namespace)")
 }
 
 // New builds a Loader over fs: flags > env > file > defaults. Register the
-// flags on fs before calling New; flags added later are not bound. New reads
-// the config file once; a file that exists but cannot be read or parsed is
-// reported on w and ignored. Flag values are read when Resolve runs. w must be
-// non-nil.
+// flags on fs before calling New. --namespace is bound to no key and fills
+// only NamespaceFlag. New reads the config file once; a file that exists but
+// cannot be read or parsed is reported on w and ignored. Flag values are read
+// when Resolve runs. w must be non-nil.
 func New(fs *pflag.FlagSet, w io.Writer) *Loader {
 	configDir := DefaultConfigDir()
 
@@ -71,7 +84,7 @@ func New(fs *pflag.FlagSet, w io.Writer) *Loader {
 	v.SetDefault("cluster-name", "")
 	v.SetDefault("namespace", "")
 
-	_ = v.BindPFlags(fs)
+	_ = v.BindPFlag(flagPortalURL, fs.Lookup(flagPortalURL))
 
 	if err := v.ReadInConfig(); err != nil {
 		var notFound viper.ConfigFileNotFoundError
@@ -80,7 +93,7 @@ func New(fs *pflag.FlagSet, w io.Writer) *Loader {
 		}
 	}
 
-	return &Loader{v: v, configDir: configDir}
+	return &Loader{v: v, fs: fs, configDir: configDir}
 }
 
 // Resolve returns the merged configuration. Call it after the flags are parsed.
@@ -91,6 +104,12 @@ func (l *Loader) Resolve() (*Config, error) {
 	}
 
 	cfg.PortalURL = strings.TrimRight(cfg.PortalURL, "/")
+
+	if f := l.fs.Lookup(flagNamespace); f != nil && f.Changed {
+		ns := f.Value.String()
+		cfg.NamespaceFlag = &ns
+	}
+
 	cfg.ConfigDir = l.configDir
 	cfg.TokenPath = filepath.Join(l.configDir, "tokens.enc")
 	cfg.KeyringService = "krci"

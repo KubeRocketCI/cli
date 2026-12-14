@@ -3,6 +3,7 @@ package portal
 import (
 	"errors"
 	"fmt"
+	"net/http"
 )
 
 // Sentinel errors for portal API failures.
@@ -88,6 +89,38 @@ var (
 
 	ErrContractVersion = errors.New("portal API contract version not supported")
 )
+
+// APIError is a Portal error answer with a reason tag and a public message.
+type APIError struct {
+	Status  int
+	Reason  string
+	Message string
+}
+
+func (e *APIError) Error() string { return e.Message }
+func (e *APIError) Unwrap() error { return statusSentinel(e.Status) }
+
+func statusSentinel(statusCode int) error {
+	switch statusCode {
+	case http.StatusForbidden:
+		return ErrPermissionDenied
+	case http.StatusNotFound:
+		return ErrNotFound
+	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable,
+		http.StatusGatewayTimeout:
+		return ErrUpstreamUnavailable
+	default:
+		return ErrPlatformReject
+	}
+}
+
+// IsUntaggedNotFound reports a not-found error with no Portal message. Only
+// such an error may be replaced by a message that names the missing object.
+func IsUntaggedNotFound(err error) bool {
+	var apiErr *APIError
+
+	return errors.Is(err, ErrNotFound) && !errors.As(err, &apiErr)
+}
 
 // richError carries a user-facing message while still matching
 // errors.Is(err, sentinel) via Unwrap.

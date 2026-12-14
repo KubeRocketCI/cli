@@ -4,14 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"time"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 	"github.com/KubeRocketCI/cli/internal/ptr"
 )
 
-// PipelineRunService: each method except Wait sends one API call.
+// PipelineRunService: each method except Wait sends one API call. An empty
+// namespace is not sent, and the Portal default applies.
 type PipelineRunService struct {
 	client    *restapi.ClientWithResponses
 	namespace string
@@ -38,7 +38,7 @@ type PipelineRunQuery struct {
 
 func (s *PipelineRunService) List(ctx context.Context, q PipelineRunQuery) (*PipelineRunPage, error) {
 	params := &restapi.PipelineRunListParams{
-		Namespace:    &s.namespace,
+		Namespace:    optional(s.namespace),
 		Project:      optional(q.Project),
 		ChangeNumber: optional(q.ChangeNumber),
 		Author:       optional(q.Author),
@@ -68,7 +68,7 @@ func (s *PipelineRunService) List(ctx context.Context, q PipelineRunQuery) (*Pip
 
 func (s *PipelineRunService) Get(ctx context.Context, name string) (*PipelineRunDetail, error) {
 	resp, err := s.client.PipelineRunGetWithResponse(ctx, name,
-		&restapi.PipelineRunGetParams{Namespace: &s.namespace})
+		&restapi.PipelineRunGetParams{Namespace: optional(s.namespace)})
 	if err != nil {
 		return nil, fmt.Errorf("getting pipeline run: %w", err)
 	}
@@ -109,7 +109,7 @@ type LogsQuery struct {
 
 func (s *PipelineRunService) Logs(ctx context.Context, name string, q LogsQuery) (*PipelineRunLogs, error) {
 	params := &restapi.PipelineRunLogsParams{
-		Namespace: &s.namespace,
+		Namespace: optional(s.namespace),
 		Task:      q.Task,
 		Step:      optional(q.Step),
 		Contains:  optional(q.Contains),
@@ -128,7 +128,7 @@ func (s *PipelineRunService) Logs(ctx context.Context, name string, q LogsQuery)
 }
 
 func decodeTagged[T any](statusCode int, body []byte, what string) (*T, error) {
-	if err := checkTaggedResponse(statusCode, body); err != nil {
+	if err := checkResponse(statusCode, body); err != nil {
 		return nil, err
 	}
 
@@ -138,35 +138,6 @@ func decodeTagged[T any](statusCode int, body []byte, what string) (*T, error) {
 	}
 
 	return &v, nil
-}
-
-// checkTaggedResponse: 401 is always ErrUnauthorized, whose message names the
-// CLI remedy 'krci auth login' instead of the API remedy.
-func checkTaggedResponse(statusCode int, body []byte) error {
-	if statusCode == http.StatusOK || statusCode == http.StatusUnauthorized {
-		return checkResponse(statusCode, body)
-	}
-
-	reason, message := parseErrorEnvelope(body)
-	if reason == "" || message == "" {
-		return checkResponse(statusCode, body)
-	}
-
-	return newRichErr(message, statusSentinel(statusCode))
-}
-
-func statusSentinel(statusCode int) error {
-	switch statusCode {
-	case http.StatusForbidden:
-		return ErrPermissionDenied
-	case http.StatusNotFound:
-		return ErrNotFound
-	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable,
-		http.StatusGatewayTimeout:
-		return ErrUpstreamUnavailable
-	default:
-		return ErrPlatformReject
-	}
 }
 
 func optional(s string) *string {

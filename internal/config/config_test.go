@@ -11,6 +11,8 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/KubeRocketCI/cli/internal/ptr"
 )
 
 // Not parallel: the tests set HOME and KRCI_* through t.Setenv.
@@ -159,6 +161,38 @@ func TestPortalURLPrecedence(t *testing.T) {
 			}
 
 			assert.Equal(t, tt.want, resolve(t, tt.args).PortalURL)
+		})
+	}
+}
+
+func TestNamespaceFlag(t *testing.T) {
+	tests := []struct {
+		name     string
+		args     []string
+		wantFlag *string
+	}{
+		{name: "not given", wantFlag: nil},
+		{name: "long", args: []string{"--namespace", "team-b"}, wantFlag: ptr.To("team-b")},
+		{name: "short", args: []string{"-n", "team-b"}, wantFlag: ptr.To("team-b")},
+		{name: "empty", args: []string{"--namespace="}, wantFlag: ptr.To("")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := isolatedConfigDir(t)
+			writeConfigFile(t, dir, "namespace: file-ns\n")
+			t.Setenv("KRCI_NAMESPACE", "env-ns")
+
+			cfg := resolve(t, tt.args)
+
+			assert.Equal(t, tt.wantFlag, cfg.NamespaceFlag)
+			assert.Equal(t, "env-ns", cfg.Namespace, "--namespace does not fill the configured namespace")
+
+			require.NoError(t, Save(cfg))
+
+			data, err := os.ReadFile(filepath.Join(dir, "config.yaml"))
+			require.NoError(t, err)
+			assert.NotContains(t, string(data), "team-b", "--namespace is never saved")
 		})
 	}
 }

@@ -3,6 +3,7 @@ package portal
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -12,16 +13,18 @@ import (
 // to the user. Keeps stderr readable and avoids dumping long HTML error pages.
 const maxErrorBodyLen = 200
 
-// checkResponse maps HTTP status codes to domain errors. 502, 503 and 504 map
-// to ErrUpstreamUnavailable with the Portal envelope message (status phrase when
-// the body is not an envelope). Unlisted statuses, 500 included, return the
-// generic message with the truncated body. nil means HTTP 200: on a client from
-// NewRestClient the response's JSON200 is then set, and callers read it without
-// a nil check.
+// checkResponse returns nil only for HTTP 200: on a client from NewRestClient
+// the response's JSON200 is then set, and callers read it without a nil check.
 func checkResponse(statusCode int, body []byte) error {
-	switch statusCode {
-	case http.StatusOK:
+	if statusCode == http.StatusOK {
 		return nil
+	}
+
+	if err := apiError(statusCode, body); err != nil {
+		return err
+	}
+
+	switch statusCode {
 	case http.StatusUnauthorized:
 		return ErrUnauthorized
 	case http.StatusForbidden:
@@ -80,11 +83,7 @@ func (r reasonError) err(args ...any) error {
 type reasonTable map[string]reasonError
 
 // checkReasonedResponse maps a response from an endpoint whose error bodies
-// carry `error.reason`. Order: 200 → nil; a known reason → its reasonError;
-// 404 without a known reason → routeMissingError, else notFound;
-// admission-class 4xx and 500 → platformStatusError; anything else,
-// including 401, 403 and 502/503/504 → checkResponse. args feed every
-// reasonError format.
+// carry `error.reason`. args feed every reasonError format.
 func checkReasonedResponse(statusCode int, body []byte, reasons reasonTable, notFound reasonError, args ...any) error {
 	if statusCode == http.StatusOK {
 		return nil
@@ -99,9 +98,18 @@ func checkReasonedResponse(statusCode int, body []byte, reasons reasonTable, not
 		return r.err(args...)
 	}
 
+	if err := apiError(statusCode, body); err != nil {
+		return err
+	}
+
 	if statusCode == http.StatusNotFound {
 		if err := routeMissingError(body); err != nil {
 			return err
+		}
+
+		if reason != "" {
+			return newRichErr(fmt.Sprintf("portal answered %d %s with reason %s",
+				statusCode, http.StatusText(statusCode), reason), ErrNotFound)
 		}
 
 		return notFound.err(args...)
@@ -112,6 +120,32 @@ func checkReasonedResponse(statusCode int, body []byte, reasons reasonTable, not
 	}
 
 	return checkResponse(statusCode, body)
+}
+
+// apiError returns nil for 401: ErrUnauthorized names the CLI remedy
+// 'krci auth login'.
+func apiError(statusCode int, body []byte) error {
+	if statusCode == http.StatusUnauthorized {
+		return nil
+	}
+
+	reason, message := parseErrorEnvelope(body)
+	if reason == "" || message == "" || message == http.StatusText(statusCode) {
+		return nil
+	}
+
+	return &APIError{Status: statusCode, Reason: reason, Message: message}
+}
+
+// withContext leaves an *APIError unprefixed: the Portal message is shown as
+// is.
+func withContext(err error, format string, args ...any) error {
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		return err
+	}
+
+	return fmt.Errorf(format+": %w", append(args, err)...)
 }
 
 // parseErrorEnvelope reads error.reason and the user-facing message from a

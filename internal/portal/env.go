@@ -2,7 +2,6 @@ package portal
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -46,11 +45,11 @@ func (s *EnvService) List(ctx context.Context, f EnvListFilters) ([]EnvSummary, 
 
 	resp, err := s.client.K8sListWithResponse(ctx, s.listBody(stageResourceConfig, labels))
 	if err != nil {
-		return nil, fmt.Errorf("listing stages: %w", err)
+		return nil, withContext(err, "listing stages")
 	}
 
 	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, fmt.Errorf("listing stages: %w", err)
+		return nil, withContext(err, "listing stages")
 	}
 
 	rows := make([]EnvSummary, 0, len(resp.JSON200.Items))
@@ -81,7 +80,7 @@ func (s *EnvService) stagesOf(ctx context.Context, deployment string) (*restapi.
 		labelCDPipelineName: deployment,
 	}))
 	if err != nil {
-		return nil, fmt.Errorf("listing stages for deployment %q: %w", deployment, err)
+		return nil, withContext(err, "listing stages for deployment %q", deployment)
 	}
 
 	return resp, checkResponse(resp.StatusCode(), resp.Body)
@@ -100,11 +99,11 @@ func (s *EnvService) pipelineOf(ctx context.Context, deployment string) (*restap
 
 	resp, err := s.client.K8sGetWithResponse(ctx, body)
 	if err != nil {
-		return nil, fmt.Errorf("getting deployment %q: %w", deployment, err)
+		return nil, withContext(err, "getting deployment %q", deployment)
 	}
 
 	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		if errors.Is(err, ErrNotFound) {
+		if IsUntaggedNotFound(err) {
 			return nil, ErrDeploymentNotFound
 		}
 
@@ -167,7 +166,7 @@ func (s *EnvService) applicationsOf(ctx context.Context, deployment, env string)
 		labelStage:    env,
 	}))
 	if err != nil {
-		return nil, fmt.Errorf("listing applications for env %q in deployment %q: %w", env, deployment, err)
+		return nil, withContext(err, "listing applications for env %q in deployment %q", env, deployment)
 	}
 
 	return resp, checkResponse(resp.StatusCode(), resp.Body)

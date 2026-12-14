@@ -2,7 +2,6 @@ package portal
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -87,7 +86,7 @@ func (s *ProjectVersionsService) listOfProject(
 ) (*restapi.K8sListResponse, error) {
 	resp, err := s.client.K8sListWithResponse(ctx, s.listBody(rc, map[string]string{labelCodebase: project}))
 	if err != nil {
-		return nil, fmt.Errorf("listing %s for project %q: %w", what, project, err)
+		return nil, withContext(err, "listing %s for project %q", what, project)
 	}
 
 	return resp, checkResponse(resp.StatusCode(), resp.Body)
@@ -105,15 +104,15 @@ func (s *ProjectVersionsService) checkProjectExists(ctx context.Context, project
 		ResourceConfig: codebaseConfig.ResourceConfig,
 	})
 	if err != nil {
-		return fmt.Errorf("getting project %q: %w", project, err)
+		return withContext(err, "getting project %q", project)
 	}
 
 	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		if errors.Is(err, ErrNotFound) {
+		if IsUntaggedNotFound(err) {
 			return newRichErr(fmt.Sprintf("project '%s' not found", project), ErrProjectNotFound)
 		}
 
-		return fmt.Errorf("getting project %q: %w", project, err)
+		return withContext(err, "getting project %q", project)
 	}
 
 	return nil

@@ -3,7 +3,6 @@ package get
 
 import (
 	"context"
-	"errors"
 	"io"
 	"strconv"
 
@@ -67,7 +66,7 @@ func getRun(ctx context.Context, opts *GetOptions) error {
 
 	project, err := svc.Get(ctx, opts.Name)
 	if err != nil {
-		if errors.Is(err, portal.ErrNotFound) {
+		if portal.IsUntaggedNotFound(err) {
 			return cmdutil.Rewritef(err, "project %q not found", opts.Name)
 		}
 
