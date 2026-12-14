@@ -430,7 +430,8 @@ Rules:
 - `--limit` is sent as given; a value out of 1 to 100 is an error of the API,
   exit `1`.
 - Errors are reported on stderr only, with the message of the API, e.g.
-  `The namespace ns has no Deployment my-pipeline.`
+  `The namespace ns has no Deployment my-pipeline.` A 404 with no reason:
+  `deployment "<deployment>" not found`.
 
 ## `krci env get <deployment> <env>`
 
@@ -487,8 +488,9 @@ Rules:
 - The deployed state of the projects of an environment is in
   [`env projects`](#krci-env-projects-deployment-env).
 - Errors are reported on stderr only, with the message of the API, e.g.
-  `The Deployment my-pipeline has no Environment prod.` A deployment or
-  environment name over 63 characters fails before any Portal call:
+  `The Deployment my-pipeline has no Environment prod.` A 404 with no reason:
+  `environment "<env>" not found in deployment "<deployment>"`. A deployment
+  or environment name over 63 characters fails before any Portal call:
   `<env> is not a valid environment name: use at most 63 characters`.
 
 ## `krci env projects <deployment> <env>`
@@ -1191,7 +1193,8 @@ Rules:
 - An empty `items` exits `0`.
 - Errors are reported on stderr only, with the message of the API, e.g.
   `The namespace ns has no Project my-app.` (`project_not_found`) or the
-  `permission_denied` message. A 401 prints `authentication required:
+  `permission_denied` message. A 404 with no reason:
+  `project "<project>" not found`. A 401 prints `authentication required:
   unauthorized: please run 'krci auth login'`.
 
 ## `krci branch get <project> <branch>`
@@ -1209,7 +1212,8 @@ Rules:
   `project_not_found` and `branch_not_found` (404), `branch_ambiguous` (409:
   two Branch resources of the Project have the Git branch name),
   `permission_denied` (403), `invalid_input` (400, e.g. a name over 253
-  characters). A tag that krci does not know shows its message as is.
+  characters). A tag that krci does not know shows its message as is. A 404
+  with no reason: `branch "<branch>" not found in project "<project>"`.
 - `<branch>` `.` or `..` is refused before the call, exit `1`:
   `<branch> must not be "." or ".."`. A `<project>` that is not lowercase
   letters, digits and `-` is refused before the call: `<project> must be a

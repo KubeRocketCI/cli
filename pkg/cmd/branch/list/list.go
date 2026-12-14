@@ -99,6 +99,10 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 
 	page, err := services.Branch().List(ctx, opts.Project, opts.Page)
 	if err != nil {
+		if portal.IsUntaggedNotFound(err) {
+			return cmdutil.Rewritef(err, "project %q not found", opts.Project)
+		}
+
 		return render.HandleAuthError(err)
 	}
 

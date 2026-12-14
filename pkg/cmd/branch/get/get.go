@@ -87,6 +87,10 @@ func getRun(ctx context.Context, opts *GetOptions) error {
 
 	b, err := services.Branch().Get(ctx, opts.Project, opts.Branch)
 	if err != nil {
+		if portal.IsUntaggedNotFound(err) {
+			return cmdutil.Rewritef(err, "branch %q not found in project %q", opts.Branch, opts.Project)
+		}
+
 		return render.HandleAuthError(err)
 	}
 

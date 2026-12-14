@@ -96,6 +96,10 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 
 	page, err := services.Environment().List(ctx, opts.Deployment, opts.Page)
 	if err != nil {
+		if portal.IsUntaggedNotFound(err) {
+			return cmdutil.Rewritef(err, "deployment %q not found", opts.Deployment)
+		}
+
 		return render.HandleAuthError(err)
 	}
 
