@@ -105,10 +105,9 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 	}
 
 	page, err := services.Project().List(ctx, portal.ProjectQuery{
-		Type:   opts.Type,
-		Search: opts.Search,
-		Limit:  opts.Limit,
-		Cursor: opts.Cursor,
+		Type:      opts.Type,
+		Search:    opts.Search,
+		PageQuery: portal.PageQuery{Limit: opts.Limit, Cursor: opts.Cursor},
 	})
 	if err != nil {
 		return render.HandleAuthError(err)

@@ -6,22 +6,11 @@ import (
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 )
 
-// BranchService reads the Branches of a Project; each method sends one API
-// call. An empty namespace is not sent, and the Portal default applies.
-type BranchService struct {
-	client    *restapi.ClientWithResponses
-	namespace string
-}
-
-func NewBranchService(client *restapi.ClientWithResponses, namespace string) *BranchService {
-	return &BranchService{client: client, namespace: namespace}
-}
-
-// List reads one page. A nil limit and an empty cursor are not sent; limit is
-// sent as is, and the API checks its range.
-func (s *BranchService) List(ctx context.Context, project string, limit *int, cursor string) (*BranchPage, error) {
+func (s *BranchService) List(ctx context.Context, project string, q PageQuery) (*BranchPage, error) {
 	resp, err := s.client.BranchListWithResponse(ctx, project, &restapi.BranchListParams{
-		Namespace: optional(s.namespace), Limit: limit, Cursor: optional(cursor),
+		Namespace: s.namespaceParam(),
+		Limit:     q.Limit,
+		Cursor:    optional(q.Cursor),
 	})
 	if err != nil {
 		return nil, withContext(err, "listing branches")
@@ -34,7 +23,7 @@ func (s *BranchService) List(ctx context.Context, project string, limit *int, cu
 // name in the path, a slash included.
 func (s *BranchService) Get(ctx context.Context, project, branch string) (*Branch, error) {
 	resp, err := s.client.BranchGetWithResponse(ctx, project, branch,
-		&restapi.BranchGetParams{Namespace: optional(s.namespace)})
+		&restapi.BranchGetParams{Namespace: s.namespaceParam()})
 	if err != nil {
 		return nil, withContext(err, "getting branch")
 	}

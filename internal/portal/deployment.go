@@ -72,28 +72,9 @@ func buildK8sListBody(
 	return body
 }
 
-// DeploymentService reads Deployments over the Deployments routes, one API
-// call for each method. An empty namespace is not sent, and the Portal
-// default applies.
-type DeploymentService struct {
-	client    *restapi.ClientWithResponses
-	namespace string
-}
-
-func NewDeploymentService(client *restapi.ClientWithResponses, namespace string) *DeploymentService {
-	return &DeploymentService{client: client, namespace: namespace}
-}
-
-// DeploymentQuery: a nil Limit and an empty Cursor are not sent. Limit is sent
-// as given; the API checks its range.
-type DeploymentQuery struct {
-	Limit  *int
-	Cursor string
-}
-
-func (s *DeploymentService) List(ctx context.Context, q DeploymentQuery) (*DeploymentPage, error) {
+func (s *DeploymentService) List(ctx context.Context, q PageQuery) (*DeploymentPage, error) {
 	resp, err := s.client.DeploymentListWithResponse(ctx, &restapi.DeploymentListParams{
-		Namespace: optional(s.namespace),
+		Namespace: s.namespaceParam(),
 		Limit:     q.Limit,
 		Cursor:    optional(q.Cursor),
 	})
@@ -106,7 +87,7 @@ func (s *DeploymentService) List(ctx context.Context, q DeploymentQuery) (*Deplo
 
 func (s *DeploymentService) Get(ctx context.Context, name string) (*Deployment, error) {
 	resp, err := s.client.DeploymentGetWithResponse(ctx, name,
-		&restapi.DeploymentGetParams{Namespace: optional(s.namespace)})
+		&restapi.DeploymentGetParams{Namespace: s.namespaceParam()})
 	if err != nil {
 		return nil, withContext(err, "getting deployment")
 	}
