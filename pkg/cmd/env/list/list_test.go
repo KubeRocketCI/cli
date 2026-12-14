@@ -28,24 +28,6 @@ func TestList_RejectsUnknownOutputFormat(t *testing.T) {
 	}
 }
 
-func TestList_RejectsInvalidDeployment(t *testing.T) {
-	t.Parallel()
-
-	cmd := NewCmdList(newFactory(), nil)
-	cmd.SetArgs([]string{"--deployment", "Invalid_Name"})
-	cmd.SetOut(&bytes.Buffer{})
-	cmd.SetErr(&bytes.Buffer{})
-
-	err := cmd.Execute()
-	if err == nil {
-		t.Fatal("expected error for invalid deployment")
-	}
-
-	if !strings.Contains(err.Error(), "DNS-1123") {
-		t.Errorf("expected DNS-1123 message, got: %v", err)
-	}
-}
-
 func TestList_RejectsInvalidCluster(t *testing.T) {
 	t.Parallel()
 
@@ -97,6 +79,43 @@ func TestList_AcceptsValidFlags(t *testing.T) {
 
 	if !called {
 		t.Error("runF was not invoked")
+	}
+}
+
+func TestList_FilterValues(t *testing.T) {
+	t.Parallel()
+
+	name63, name64 := strings.Repeat("a", 63), strings.Repeat("a", 64)
+
+	cases := map[string]struct {
+		args []string
+		want string
+	}{
+		"63-char deployment": {args: []string{"--deployment", name63}},
+		"64-char deployment": {args: []string{"--deployment", name64}, want: "--deployment is not a valid deployment name: use at most 63 characters"},
+		"invalid deployment": {args: []string{"--deployment", "Bad_Name"}, want: "--deployment is not a valid deployment name: use lowercase"},
+		"empty deployment":   {args: []string{"--deployment", ""}, want: "--deployment must not be empty"},
+		"64-char cluster":    {args: []string{"--cluster", name64}},
+		"empty cluster":      {args: []string{"--cluster", ""}, want: "--cluster must not be empty"},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			opts, err := cmdtest.RunCmd(t, NewCmdList, tc.args)
+			if tc.want == "" {
+				if err != nil || opts == nil {
+					t.Fatalf("expected the run function to be reached, got error %v", err)
+				}
+
+				return
+			}
+
+			if err == nil || !strings.Contains(err.Error(), tc.want) || opts != nil {
+				t.Errorf("error = %v, want it to contain %q before the run function", err, tc.want)
+			}
+		})
 	}
 }
 

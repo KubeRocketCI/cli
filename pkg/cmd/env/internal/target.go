@@ -32,11 +32,11 @@ func ValidateTarget(outputFormat, deployment, env string) error {
 		return err
 	}
 
-	if err := cmdutil.ValidateK8sName("<deployment>", deployment); err != nil {
+	if err := cmdutil.ValidateDNSLabel("<deployment>", "deployment name", deployment); err != nil {
 		return err
 	}
 
-	return cmdutil.ValidateK8sName("<env>", env)
+	return cmdutil.ValidateDNSLabel("<env>", "environment name", env)
 }
 
 // MapNotFound rewrites the not-found sentinels of portal.EnvService into the

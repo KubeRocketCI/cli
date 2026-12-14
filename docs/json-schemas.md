@@ -486,8 +486,8 @@ Field absence rules:
 Errors: when several reads fail, the first of these is reported: the CDPipeline
 get, the Stage list, a missing environment, the Applications list. `env pods`
 and `env events` report the CDPipeline get before the Stage list. A deployment
-or environment name of 64 to 253 characters is therefore the not-found error of
-that name, not the Portal's HTTP 400 for a label value over 63 characters.
+or environment name over 63 characters fails before any Portal call, with no
+JSON envelope: `<deployment> is not a valid deployment name: use at most 63 characters`.
 
 ## `krci env pods <deployment> <env>`
 
@@ -970,8 +970,9 @@ Rules:
 - `-o` is checked after the Portal call.
 - Errors are reported on stderr only: `deployment "<name>" not found`, or e.g.
   `authentication required: unauthorized: please run 'krci auth login'`.
-- The CDPipeline lookup is reported before a failed Stage list, so a name of 64
-  to 253 characters is `deployment "<name>" not found`.
+- The CDPipeline lookup is reported before a failed Stage list.
+- A name over 63 characters fails before any Portal call:
+  `<name> is not a valid deployment name: use at most 63 characters`.
 
 ## `krci auth status`
 

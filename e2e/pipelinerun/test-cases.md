@@ -103,8 +103,12 @@ flag-value guard (`cmdutil.FinalizeTree`).
 | PR-V-13  | `krci pipelinerun get some-run --wait --timeout 0s`             | offline | —     | `exit=1; stderr~/--timeout must be greater than 0/`                                              |
 | PR-V-14  | `krci pipelinerun get some-run --wait --timeout soon`           | offline | —     | `exit=1; stderr~/invalid argument "soon" for "--timeout" flag/`                                  |
 | PR-V-15  | `krci pipelinerun list --env dev`                               | offline | —     | `exit=1; stderr~/--env requires --deployment/`                                                   |
-| PR-V-16  | `krci pipelinerun list --deployment Demo_1`                     | offline | —     | `exit=1; stderr~/--deployment must be a valid DNS-1123 name/`                                    |
+| PR-V-16  | `krci pipelinerun list --deployment Demo_1`                     | offline | —     | `exit=1; stderr~/--deployment is not a valid deployment name/`                                    |
 | PR-V-17  | `krci pipelinerun list --deployment ""`                         | offline | —     | `exit=1; stderr~/--deployment must not be empty/`                                               |
+| PR-V-57  | `krci pipelinerun list --deployment $(printf 'd%.0s' $(seq 64))` | offline | —    | `exit=1; stderr~/--deployment is not a valid deployment name: use at most 63 characters/`                                    |
+| PR-V-58  | `krci pipelinerun list --deployment demo --env $(printf 'e%.0s' $(seq 64))` | offline | — | `exit=1; stderr~/--env is not a valid environment name: use at most 63 characters/`                                  |
+| PR-V-59  | `krci pipelinerun list --project $(printf 'p%.0s' $(seq 64))`   | offline | —     | `exit=1; stderr~/--project is not a valid project name: use at most 63 characters/`                                       |
+| PR-V-60  | `krci pipelinerun list --type Build`                            | offline | —     | `exit=1; stderr~/--type is not a valid pipeline type/`                                         |
 | PR-V-18  | `krci pipelinerun list demo dev`                                | offline | —     | `exit=1; stderr~/unknown command "demo"/`                                                        |
 | PR-V-19  | `krci pipelinerun get some-run -o --timeout 5m`                 | offline | —     | `exit=1; stderr~/flag needs an argument: --output/`                                              |
 | PR-V-20  | `krci pipelinerun list --status bogus`                          | offline | —     | `exit=1; stderr~/invalid --status=bogus/; stderr~/must be one of Pending, Running, Cancelling, Succeeded, Failed, Timeout, Cancelled, Unknown/` |

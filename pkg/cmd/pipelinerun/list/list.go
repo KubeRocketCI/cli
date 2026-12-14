@@ -163,15 +163,16 @@ func (opts *ListOptions) validate(changed func(string) bool) error {
 		}
 	}
 
-	if changed("deployment") {
-		if err := cmdutil.ValidateK8sName("--deployment", opts.Deployment); err != nil {
-			return err
-		}
-	}
-
-	if changed("env") {
-		if err := cmdutil.ValidateK8sName("--env", opts.Env); err != nil {
-			return err
+	for _, f := range []struct{ name, noun, value string }{
+		{flagProject, "project name", opts.Project},
+		{"type", "pipeline type", opts.Type},
+		{"deployment", "deployment name", opts.Deployment},
+		{"env", "environment name", opts.Env},
+	} {
+		if changed(f.name) {
+			if err := cmdutil.ValidateDNSLabel("--"+f.name, f.noun, f.value); err != nil {
+				return err
+			}
 		}
 	}
 

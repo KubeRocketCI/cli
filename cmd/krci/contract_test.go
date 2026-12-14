@@ -224,9 +224,9 @@ var contractRows = []contractRow{
 		wantExit: 1, name: nameDeploymentNotFound},
 	{cmd: cmdEnvGet, args: []string{envDeployment, missingEnv}, format: formatJSON, fixture: "env",
 		wantExit: 1, name: nameEnvNotFound},
-	{cmd: cmdEnvGet, args: []string{longName, envName}, format: formatJSON, fixture: "long-deployment",
+	{cmd: cmdEnvGet, args: []string{longName, envName}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "long-deployment-name"},
-	{cmd: cmdEnvGet, args: []string{envDeployment, longName}, format: formatJSON, fixture: "long-env",
+	{cmd: cmdEnvGet, args: []string{envDeployment, longName}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "long-env-name"},
 	{cmd: cmdEnvPods, args: []string{envDeployment, envName}, format: formatJSON, fixture: "cdpipeline-404",
 		wantExit: 1, name: nameDeploymentNotFound},
@@ -321,7 +321,7 @@ var contractRows = []contractRow{
 		name: "stages-page-not-json"},
 	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "cdpipeline-404",
 		wantExit: 1, name: nameNotFound},
-	{cmd: cmdDeploymentGet, args: []string{longName}, format: formatJSON, fixture: "long-deployment",
+	{cmd: cmdDeploymentGet, args: []string{longName}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "long-name"},
 	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "cdpipeline-401",
 		wantExit: 1, name: nameUnauthorized},
@@ -479,15 +479,6 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 
 		return rt
 	}
-	longPipeline := pipeline
-	longPipeline.name = longName
-	longDeployment := []route{
-		missing(longPipeline),
-		reject(labelled(stages, "app.edp.epam.com/cdPipelineName", longName)),
-		reject(labelled(apps, "app.edp.epam.com/pipeline", longName)),
-	}
-	longEnv := append([]route{reject(labelled(apps, "app.edp.epam.com/stage", longName))}, env...)
-
 	codebases := list("Codebase", "project-codebases")
 	codebase := at(http.MethodPost, pathGet, "project-codebase")
 	codebase.kind, codebase.name = "Codebase", projectName
@@ -566,8 +557,6 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"stages-401":           append([]route{deny(stages)}, env...),
 		"cdpipeline-404":       append([]route{missing(pipeline)}, env...),
 		"cdpipeline-401":       append([]route{deny(pipeline)}, env...),
-		"long-deployment":      longDeployment,
-		"long-env":             longEnv,
 		"project":              project,
 		"codebase-404":         append([]route{missing(codebase)}, project...),
 		"long-project":         longProject,

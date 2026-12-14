@@ -60,9 +60,9 @@ non-zero exit. Catches DNS-1123, output-format, and arg-count regressions.
 | ENV-V-01 | `krci env get`                                       | offline | —     | `exit=1; stderr~/requires a deployment and an env/`                     |
 | ENV-V-02 | `krci env get only-one`                              | offline | —     | `exit=1; stderr~/requires a deployment and an env/`                     |
 | ENV-V-03 | `krci env get a b c`                                 | offline | —     | `exit=1; stderr~/requires a deployment and an env/`                     |
-| ENV-V-04 | `krci env get BAD_NAME prod`                         | offline | —     | `exit=1; stderr~/<deployment> must be a valid DNS-1123 name/`          |
-| ENV-V-05 | `krci env get my-pipeline Bad_Env`                   | offline | —     | `exit=1; stderr~/<env> must be a valid DNS-1123 name/`                 |
-| ENV-V-06 | `krci env list --deployment Bad_Name`                | offline | —     | `exit=1; stderr~/<deployment> must be a valid DNS-1123 name/`          |
+| ENV-V-04 | `krci env get BAD_NAME prod`                         | offline | —     | `exit=1; stderr~/<deployment> is not a valid deployment name/`         |
+| ENV-V-05 | `krci env get my-pipeline Bad_Env`                   | offline | —     | `exit=1; stderr~/<env> is not a valid environment name/`                |
+| ENV-V-06 | `krci env list --deployment Bad_Name`                | offline | —     | `exit=1; stderr~/--deployment is not a valid deployment name/`         |
 | ENV-V-07 | `krci env list --cluster Bad_Cluster`                | offline | —     | `exit=1; stderr~/--cluster must be a valid DNS-1123 name/`             |
 | ENV-V-08 | `krci env list -o yaml`                              | offline | —     | `exit=1; stderr~/unknown output format/`                                |
 | ENV-V-09 | `krci env get my-pipeline prod -o yaml`              | offline | —     | `exit=1; stderr~/unknown output format/`                                |
@@ -74,6 +74,14 @@ non-zero exit. Catches DNS-1123, output-format, and arg-count regressions.
 | ENV-V-15 | `krci env pods only-one`                             | offline | —     | `exit=1; stderr~/requires a deployment and an env/`                     |
 | ENV-V-16 | `krci env events my-pipeline dev --pod Bad_Pod`      | offline | —     | `exit=1; stderr~/--pod must be a valid DNS-1123 name/`                 |
 | ENV-V-17 | `krci env events my-pipeline dev --pod --warnings`   | offline | —     | `exit=1; stderr~/flag needs an argument: --pod/`                        |
+| ENV-V-18 | `krci env get $(printf 'd%.0s' $(seq 64)) dev -o json` | offline | —   | `exit=1; stdout_empty; stderr~/<deployment> is not a valid deployment name: use at most 63 characters/` |
+| ENV-V-19 | `krci env get my-pipeline $(printf 'e%.0s' $(seq 64))` | offline | —   | `exit=1; stderr~/<env> is not a valid environment name: use at most 63 characters/`                  |
+| ENV-V-20 | `krci env list --deployment $(printf 'd%.0s' $(seq 64))` | offline | — | `exit=1; stderr~/--deployment is not a valid deployment name: use at most 63 characters/`           |
+| ENV-V-21 | `krci env pods $(printf 'd%.0s' $(seq 64)) dev`      | offline | —     | `exit=1; stderr~/<deployment> is not a valid deployment name: use at most 63 characters/`           |
+| ENV-V-22 | `krci env pods my-pipeline $(printf 'e%.0s' $(seq 64))` | offline | —  | `exit=1; stderr~/<env> is not a valid environment name: use at most 63 characters/`                  |
+| ENV-V-23 | `krci env events $(printf 'd%.0s' $(seq 64)) dev`    | offline | —     | `exit=1; stderr~/<deployment> is not a valid deployment name: use at most 63 characters/`           |
+| ENV-V-24 | `krci env events my-pipeline $(printf 'e%.0s' $(seq 64))` | offline | — | `exit=1; stderr~/<env> is not a valid environment name: use at most 63 characters/`                  |
+| ENV-V-25 | `krci env list --cluster ""`                         | offline | —     | `exit=1; stderr~/--cluster must not be empty/`                          |
 
 ## 3. `list` — happy paths (env: `portal`)
 
@@ -133,8 +141,6 @@ typed message. Under `-o json` the error envelope is on stdout.
 | ENV-E-03 | `krci env get {{DEPLOYMENT_MISSING}} {{ENV_OK}} -o json`           | portal | —                                  | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists`                                             |
 | ENV-E-04 | `krci env get {{DEPLOYMENT_OK}} {{ENV_MISSING}} -o json`           | portal | —                                  | `exit=1; stdout_json.error.message:exists`                                                                          |
 | ENV-E-05 | `krci env list --deployment {{DEPLOYMENT_MISSING}}`                | portal | no matching stages                 | `exit=0; stderr~/No environments found\./`                                                                          |
-| ENV-E-06 | `krci env get $(printf 'd%.0s' $(seq 64)) {{ENV_OK}}`              | portal | 64-character name                  | `exit=1; stderr~/deployment "d{64}" not found/`                                                                     |
-| ENV-E-07 | `krci env get {{DEPLOYMENT_OK}} $(printf 'e%.0s' $(seq 64))`       | portal | 64-character name                  | `exit=1; stderr~/environment "e{64}" not found in deployment "{{DEPLOYMENT_OK}}"/`                                  |
 
 ## 8. `pods` (env: `portal`)
 

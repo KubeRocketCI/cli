@@ -60,7 +60,10 @@ Scripts read further pages with the `nextCursor` of the JSON output; see
 ### Filters
 
 All filters combine with AND logic. An empty value, such as `--branch ""` from
-an unset shell variable, is an error and not "no filter".
+an unset shell variable, is an error and not "no filter". `--project`,
+`--type`, `--deployment` and `--env` use lowercase letters, digits and `-`,
+start and end with a letter or digit, and have at most 63 characters; the CLI
+checks them before the Portal call.
 
 | Flag           | Description                                                                          |
 |----------------|--------------------------------------------------------------------------------------|

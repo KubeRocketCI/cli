@@ -57,12 +57,12 @@ ascending, then by Stage.spec.order ascending.`,
 			}
 
 			if cmd.Flags().Changed("deployment") {
-				if err := cmdutil.ValidateK8sName("<deployment>", opts.Deployment); err != nil {
+				if err := cmdutil.ValidateDNSLabel("--deployment", "deployment name", opts.Deployment); err != nil {
 					return err
 				}
 			}
 
-			if opts.Cluster != "" {
+			if cmd.Flags().Changed("cluster") {
 				if err := cmdutil.ValidateK8sName("--cluster", opts.Cluster); err != nil {
 					return err
 				}

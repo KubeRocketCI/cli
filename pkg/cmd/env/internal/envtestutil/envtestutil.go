@@ -73,7 +73,13 @@ func Portal(cluster, kind, items string) http.Handler {
 func CheckInvalidTarget[T any](t *testing.T, cmd newCmd[T]) {
 	t.Helper()
 
-	const wantArgCount = "requires a deployment and an env"
+	const (
+		wantArgCount  = "requires a deployment and an env"
+		badDeployment = "<deployment> is not a valid deployment name: "
+		badEnv        = "<env> is not a valid environment name: "
+	)
+
+	long := strings.Repeat("a", 64)
 
 	cases := map[string]struct {
 		args []string
@@ -82,8 +88,10 @@ func CheckInvalidTarget[T any](t *testing.T, cmd newCmd[T]) {
 		"no positionals":     {args: []string{}, want: wantArgCount},
 		"one positional":     {args: []string{"only-one"}, want: wantArgCount},
 		"three positionals":  {args: []string{"a", "b", "c"}, want: wantArgCount},
-		"invalid deployment": {args: []string{"BAD_NAME", Env}, want: "<deployment> must be a valid DNS-1123 name"},
-		"invalid env":        {args: []string{Deployment, "Bad_Env"}, want: "<env> must be a valid DNS-1123 name"},
+		"invalid deployment": {args: []string{"BAD_NAME", Env}, want: badDeployment + "use lowercase"},
+		"invalid env":        {args: []string{Deployment, "Bad_Env"}, want: badEnv + "use lowercase"},
+		"64-char deployment": {args: []string{long, Env}, want: badDeployment + "use at most 63 characters"},
+		"64-char env":        {args: []string{Deployment, long}, want: badEnv + "use at most 63 characters"},
 		"unknown format":     {args: []string{Deployment, Env, "-o", "yaml"}, want: "unknown output format"},
 	}
 
