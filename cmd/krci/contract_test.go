@@ -1137,15 +1137,7 @@ func runContractRow(t *testing.T, row contractRow) {
 		}
 	}
 
-	if rawAnswerVerbs[row.cmd] && row.wantExit == 0 && assert.Len(t, res.served, 1) {
-		assert.JSONEq(t, res.served[0], res.stdout, "the %s JSON output is the API answer", row.cmd)
-	}
-
-	if row.cmd == cmdPipelineRunStop && res.stdout != "" && assert.Len(t, res.served, 1) {
-		assert.JSONEq(t, res.served[0], res.stdout, "the stop JSON output is the API answer")
-	}
-
-	if (row.cmd == cmdEnvList || row.cmd == cmdEnvGet) && row.wantExit == 0 && assert.Len(t, res.served, 1) {
+	if rawAnswerVerbs[row.cmd] && res.stdout != "" && assert.Len(t, res.served, 1) {
 		assert.JSONEq(t, res.served[0], res.stdout, "the %s JSON output is the API answer", row.cmd)
 	}
 }
@@ -1168,10 +1160,14 @@ var oneCallVerbs = map[string]bool{
 	cmdDeploymentGet:   true,
 }
 
-// rawAnswerVerbs print the API answer of a success unchanged, unknown fields
-// included.
+// rawAnswerVerbs print the API answer unchanged, unknown fields included,
+// whenever they print one: on success, and for stop also with a run that
+// failed to stop.
 var rawAnswerVerbs = map[string]bool{
 	cmdPipelineRunLogs: true,
+	cmdPipelineRunStop: true,
+	cmdEnvList:         true,
+	cmdEnvGet:          true,
 	cmdProjectList:     true,
 	cmdProjectGet:      true,
 	cmdBranchList:      true,

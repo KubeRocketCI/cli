@@ -3,13 +3,10 @@ package portal
 import (
 	"context"
 	"encoding/json"
-	"slices"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 	"github.com/KubeRocketCI/cli/internal/ptr"
 )
-
-var codebaseConfig = newK8sResourceConfig("v2.edp.epam.com", "v1", "Codebase", "codebase", "codebases")
 
 // ProjectQuery: the API checks Type.
 type ProjectQuery struct {
@@ -71,26 +68,13 @@ type Project struct {
 func (p *Project) UnmarshalJSON(b []byte) error {
 	type fields Project
 
-	var f fields
-	if err := json.Unmarshal(b, &f); err != nil {
-		return err
-	}
-
-	*p = Project(f)
-	p.raw = slices.Clone(b)
-
-	return nil
+	return decodeAnswer(b, (*fields)(p), &p.raw)
 }
 
-// MarshalJSON encodes the struct fields when no API response was decoded.
 func (p Project) MarshalJSON() ([]byte, error) {
-	if p.raw != nil {
-		return p.raw, nil
-	}
-
 	type fields Project
 
-	return json.Marshal(fields(p))
+	return encodeAnswer(p.raw, fields(p))
 }
 
 // ProjectPage: Items are sorted by name.
@@ -104,49 +88,11 @@ type ProjectPage struct {
 func (p *ProjectPage) UnmarshalJSON(b []byte) error {
 	type fields ProjectPage
 
-	var f fields
-	if err := json.Unmarshal(b, &f); err != nil {
-		return err
-	}
-
-	*p = ProjectPage(f)
-	p.raw = slices.Clone(b)
-
-	return nil
+	return decodeAnswer(b, (*fields)(p), &p.raw)
 }
 
-// MarshalJSON encodes the struct fields when no API response was decoded.
 func (p ProjectPage) MarshalJSON() ([]byte, error) {
-	if p.raw != nil {
-		return p.raw, nil
-	}
-
 	type fields ProjectPage
 
-	return json.Marshal(fields(p))
-}
-
-func stringVal(m map[string]any, key string) string {
-	if m == nil {
-		return ""
-	}
-
-	v, ok := m[key]
-	if !ok {
-		return ""
-	}
-
-	s, _ := v.(string)
-
-	return s
-}
-
-// nonEmpty returns nil for an empty string, so a field the cluster does not
-// set marshals as null.
-func nonEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-
-	return &s
+	return encodeAnswer(p.raw, fields(p))
 }
