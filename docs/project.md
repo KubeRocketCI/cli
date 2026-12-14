@@ -19,6 +19,12 @@ is currently deployed.
 All accept `-o, --output` with `table` (default) or `json`; `build` also takes
 `yaml` under `--dry-run`.
 
+All take the global flag `--namespace` (`-n`). `build` sends its value as
+`namespace`; with no `--namespace` it sends none, and the Portal default
+namespace applies. The other subcommands read in the namespace of
+`--namespace`, else in the configured namespace. See
+[Namespace](../README.md#namespace).
+
 ## `project list`
 
 ```bash
@@ -351,12 +357,13 @@ follows the run: `krci pipelinerun get <name> --wait`.
 
 ### Flags
 
-| Flag           | Description                                                                                               |
-|----------------|-----------------------------------------------------------------------------------------------------------|
-| `--branch`     | Git branch to build (default: the project's `spec.defaultBranch`)                                         |
-| `--param`      | Pipeline parameter as `key=value` (repeatable; split on first `=`)                                        |
-| `--dry-run`    | Render the would-be PipelineRun without creating it (YAML by default; `-o json` wraps it in the envelope) |
-| `-o, --output` | `table` (default), `json`, or `yaml` (only with `--dry-run`, where it is the default)                     |
+| Flag              | Description                                                                                               |
+|-------------------|-----------------------------------------------------------------------------------------------------------|
+| `--branch`        | Git branch to build (default: the project's `spec.defaultBranch`)                                         |
+| `--param`         | Pipeline parameter as `key=value` (repeatable; split on first `=`)                                        |
+| `--dry-run`       | Render the would-be PipelineRun without creating it (YAML by default; `-o json` wraps it in the envelope) |
+| `-o, --output`    | `table` (default), `json`, or `yaml` (only with `--dry-run`, where it is the default)                     |
+| `-n, --namespace` | Global flag: namespace of the project (default: the Portal default namespace)                             |
 
 There is no `--label`: labels are what this command resolves for you. Use
 [`krci pipelinerun start`](pipelinerun.md#pipelinerun-start) when you need
@@ -481,7 +488,10 @@ rejected flag or param is reported on stderr only.
 | Build running (`build_in_progress`)              | The Portal message, which names the run in progress: `A build of this Branch is in progress: the PipelineRun build-my-app-feat-x-q1w2e in the namespace krci. Start a new build after this PipelineRun ends.` A Portal that sends only the status phrase gives `a build is already running for branch 'feat/x' of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
 | Portal could not evaluate state (`list_truncated`) | `portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
 | Portal too old (route missing)                   | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build not found); upgrade the portal`              |
-| Not signed in / no RBAC                          | `authentication required: unauthorized: please run 'krci auth login'` / `permission denied`                                    |
+| Not signed in                                    | `authentication required: unauthorized: please run 'krci auth login'`                                                         |
+| Branch not found in Git at the last check (`branch_stale`) | The Portal message, which names the project and the Git branch                        |
+| No RBAC (`permission_denied`)                    | The Portal message, which names the namespace, the verb and the resource; `permission denied` when the answer has no reason   |
+| Any other reason, also one that krci does not know | The Portal message as is; never `project 'my-app' not found`. A 404 whose message is only the status phrase gives `portal answered 404 Not Found with reason <reason>` |
 
 With `--branch` omitted the CLI cannot learn which branch the portal resolved,
 so every branch-specific message reads `the default branch of project 'my-app'`

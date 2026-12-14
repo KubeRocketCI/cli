@@ -251,13 +251,6 @@ func TestCheckBuildResponse_Fallbacks(t *testing.T) {
 		contains string
 	}{
 		{
-			name:     "unknown reason on 404",
-			status:   http.StatusNotFound,
-			body:     errorBody("NOT_FOUND", "brand_new_reason"),
-			sentinel: ErrProjectNotFound,
-			contains: "project 'my-app' not found",
-		},
-		{
 			name:     "plain text 404",
 			status:   http.StatusNotFound,
 			body:     "plain text 404 from a misbehaving proxy",
@@ -286,6 +279,45 @@ func TestCheckBuildResponse_Fallbacks(t *testing.T) {
 				t.Fatalf("message %q missing %q", err.Error(), tc.contains)
 			}
 		})
+	}
+}
+
+func TestCheckBuildResponse_UnknownReasonKeepsTheAPIMessage(t *testing.T) {
+	t.Parallel()
+
+	for _, status := range []int{http.StatusNotFound, http.StatusConflict, http.StatusForbidden} {
+		body := `{"error":{"code":"X","reason":"brand_new_reason","message":"The Project my-app is frozen."}}`
+
+		err := checkBuildResponse(status, []byte(body), BuildInput{Project: buildProject})
+
+		var apiErr *APIError
+		if !errors.As(err, &apiErr) {
+			t.Fatalf("%d: want *APIError, got %v", status, err)
+		}
+
+		want := APIError{Status: status, Reason: "brand_new_reason", Message: "The Project my-app is frozen."}
+		if *apiErr != want || err.Error() != want.Message {
+			t.Errorf("%d: got %+v (%q), want %+v", status, *apiErr, err.Error(), want)
+		}
+
+		if errors.Is(err, ErrProjectNotFound) {
+			t.Errorf("%d: an unknown reason must not map to ErrProjectNotFound", status)
+		}
+	}
+}
+
+func TestCheckBuildResponse_UnknownReasonWithStatusPhraseOn404NamesTheReason(t *testing.T) {
+	t.Parallel()
+
+	err := checkBuildResponse(http.StatusNotFound, []byte(errorBody("NOT_FOUND", "brand_new_reason")),
+		BuildInput{Project: buildProject})
+
+	if want := "portal answered 404 Not Found with reason brand_new_reason"; err == nil || err.Error() != want {
+		t.Fatalf("got %v, want %q", err, want)
+	}
+
+	if !errors.Is(err, ErrNotFound) || errors.Is(err, ErrProjectNotFound) {
+		t.Errorf("want ErrNotFound and not ErrProjectNotFound, got %v", err)
 	}
 }
 

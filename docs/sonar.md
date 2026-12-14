@@ -15,6 +15,8 @@ reuses the SonarQube binding already configured on the Portal
 | `sonar issues <proj>`  | Issue list with severity / type / status filters   |
 
 All commands accept `-o, --output` with `table` (default) or `json`.
+The global flag `--namespace` (`-n`) has no effect here: the SonarQube calls
+take no namespace. The CLI still checks its value.
 
 ## `sonar list`
 

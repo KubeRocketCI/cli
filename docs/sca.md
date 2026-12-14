@@ -16,6 +16,8 @@ credentials are required.
 | `sca findings <codebase>`        | Flat vulnerability listing (CVE-level), unpaginated, server-cap 1000 rows |
 
 All commands accept `-o, --output` with `table` (default) or `json`.
+The global flag `--namespace` (`-n`) has no effect here: the Dependency-Track
+calls take no namespace. The CLI still checks its value.
 
 ### Codebase + branch addressing
 

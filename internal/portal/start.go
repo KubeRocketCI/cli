@@ -16,10 +16,8 @@ type StartInput struct {
 }
 
 // Stable machine-readable reasons the portal reports under `error.reason` for
-// `POST /rest/v1/pipelineruns/start` (see `sendRestError` in
-// `apps/server/src/config/rest-errors.ts`). `error.message` is the static HTTP
-// status phrase; map on the reason. trigger_template_not_found is shared with
-// build.
+// `POST /rest/v1/pipelineruns/start`. Map on the reason: `error.message` can be
+// the HTTP status phrase. trigger_template_not_found is shared with build.
 const (
 	reasonPipelineNotFound        = "pipeline_not_found"
 	reasonTriggerTemplateNotFound = "trigger_template_not_found"
@@ -42,6 +40,8 @@ var startReasons = reasonTable{
 	},
 }
 
+// PipelineRunStartService: an empty namespace is not sent, and the Portal
+// default applies.
 type PipelineRunStartService struct {
 	client    *restapi.ClientWithResponses
 	namespace string
@@ -56,7 +56,7 @@ func NewPipelineRunStartService(client *restapi.ClientWithResponses, namespace s
 // checkReasonedResponse.
 func (s *PipelineRunStartService) Start(ctx context.Context, in StartInput) (*RunResult, error) {
 	body := restapi.PipelineRunStartJSONRequestBody{
-		Namespace: ptr.To(s.namespace),
+		Namespace: optional(s.namespace),
 		Pipeline:  in.Pipeline,
 	}
 

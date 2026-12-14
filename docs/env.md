@@ -21,6 +21,11 @@ the pods of its namespace and the Kubernetes events of that namespace.
 
 Every subcommand accepts `-o, --output` with `table` (default) or `json`.
 
+Every subcommand takes the global flag `--namespace` (`-n`): the namespace of
+the deployments and environments, default the configured namespace. `pods` and
+`events` read the target namespace of the environment, not this one. See
+[Namespace](../README.md#namespace).
+
 `<env>` everywhere refers to `Stage.spec.name` (the short user-facing
 identifier `dev`, `stage`, `prod`, `qa`), not the compound K8s resource
 name.

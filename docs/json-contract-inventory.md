@@ -24,6 +24,11 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-list)
 | live-only-new-values | `krci pipelinerun list -o json` | 0 | bare | empty |
 | unauthorized | `krci pipelinerun list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci pipelinerun list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| namespace-flag | `krci pipelinerun list --namespace team-b -o json` | 0 | bare | empty |
+| namespace-flag-no-config | `KRCI_NAMESPACE= krci pipelinerun list --namespace team-b -o json` | 0 | bare | empty |
+| no-namespace | `KRCI_NAMESPACE= krci pipelinerun list -o json` | 1 | empty | `Error: namespace not configured\n\nSet it via:\n  --namespace flag\n  KRCI_NAMESPACE env var\n  namespace in ~/.config/krci/config.yaml\n\nOr run: krci auth login --portal-url <url>` |
+| invalid-namespace | `krci pipelinerun list -n Team_B -o json` | 1 | empty | `Error: --namespace is not a valid namespace: use lowercase letters, digits and '-', starting and ending with a letter or digit` |
+| empty-namespace | `krci pipelinerun list --namespace= -o json` | 1 | empty | `Error: --namespace must not be empty` |
 
 ## `krci pipelinerun get`
 
@@ -32,6 +37,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-get-name)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | succeeded | `krci pipelinerun get review-my-app-main-s1a2b -o json` | 0 | bare | empty |
+| namespace-flag | `krci pipelinerun get review-my-app-main-s1a2b -n team-b -o json` | 0 | bare | empty |
 | failure-cause | `krci pipelinerun get build-my-app-main-f9x8y -o json` | 0 | bare | empty |
 | task-failed-no-step | `krci pipelinerun get deploy-demo-dev-n0p0d -o json` | 0 | bare | empty |
 | wait-failed | `krci pipelinerun get build-my-app-main-f9x8y --wait -o json` | 1 | bare | `Error: pipeline run "build-my-app-main-f9x8y" ended with status Failed` |
@@ -47,6 +53,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-logs-name)
 |---|---|---|---|---|
 | available | `krci pipelinerun logs build-my-app-main-f9x8y --task compile --step build --lines 50 --contains build -o json` | 0 | bare | empty |
 | not-archived-yet | `krci pipelinerun logs build-my-app-main-f9x8y --task compile -o json` | 0 | bare | empty |
+| namespace-flag | `krci pipelinerun logs build-my-app-main-f9x8y --task compile -n team-b -o json` | 0 | bare | empty |
 | no-match | `krci pipelinerun logs build-my-app-main-f9x8y --task compile --contains panic -o json` | 0 | bare | empty |
 | task-not-found | `krci pipelinerun logs build-my-app-main-f9x8y --task lint -o json` | 1 | empty | `Error: The PipelineRun build-my-app-main-f9x8y has no Task lint. The read call of the PipelineRun gives the Task names.` |
 | unauthorized | `krci pipelinerun logs build-my-app-main-f9x8y --task compile -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
@@ -59,6 +66,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-start)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | created | `krci pipelinerun start my-app-release --param git-revision=main -o json` | 0 | envelope | empty |
+| namespace-flag | `krci pipelinerun start my-app-release --param git-revision=main -n team-b -o json` | 0 | envelope | empty |
 | unauthorized | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci pipelinerun start my-app-release -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json', 'yaml', or 'table')` |
 
@@ -69,7 +77,9 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-build-name)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | created | `krci project build my-app --branch main -o json` | 0 | envelope | empty |
+| namespace-flag | `krci project build my-app --branch main --namespace team-b -o json` | 0 | envelope | empty |
 | unauthorized | `krci project build my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| unknown-reason | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 
 ## `krci env get`
 
@@ -206,6 +216,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-list)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | projects | `krci project list -o json` | 0 | bare | empty |
+| namespace-flag | `krci project list -n team-b -o json` | 0 | bare | empty |
 | unauthorized | `krci project list -o json` | 1 | empty | `Error: authentication required: listing projects: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci project list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | insecure-portal-url | `KRCI_PORTAL_URL=http://portal.example.com krci project list -o json` | 1 | empty | `Error: invalid portal URL: must use https, or http on localhost or a loopback IP: http://portal.example.com` |
@@ -218,6 +229,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-get-name)
 |---|---|---|---|---|
 | detail | `krci project get my-app -o json` | 0 | bare | empty |
 | not-found | `krci project get my-app -o json` | 1 | empty | `Error: project "my-app" not found` |
+| unknown-reason | `krci project get my-app -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| reason-with-status-phrase | `krci project get my-app -o json` | 1 | empty | `Error: project "my-app" not found` |
 | unauthorized | `krci project get my-app -o json` | 1 | empty | `Error: authentication required: getting project "my-app": unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci project get my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 

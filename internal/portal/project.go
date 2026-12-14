@@ -2,7 +2,6 @@ package portal
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 	"github.com/KubeRocketCI/cli/internal/ptr"
@@ -33,11 +32,11 @@ func (s *ProjectService) List(ctx context.Context) ([]Project, error) {
 
 	resp, err := s.client.K8sListWithResponse(ctx, body)
 	if err != nil {
-		return nil, fmt.Errorf("listing projects: %w", err)
+		return nil, withContext(err, "listing projects")
 	}
 
 	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, fmt.Errorf("listing projects: %w", err)
+		return nil, withContext(err, "listing projects")
 	}
 
 	projects := make([]Project, 0, len(resp.JSON200.Items))
@@ -64,11 +63,11 @@ func (s *ProjectService) Get(ctx context.Context, name string) (*Project, error)
 
 	resp, err := s.client.K8sGetWithResponse(ctx, body)
 	if err != nil {
-		return nil, fmt.Errorf("getting project %q: %w", name, err)
+		return nil, withContext(err, "getting project %q", name)
 	}
 
 	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, fmt.Errorf("getting project %q: %w", name, err)
+		return nil, withContext(err, "getting project %q", name)
 	}
 
 	p := mapK8sProject(

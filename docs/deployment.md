@@ -14,6 +14,10 @@ environments.
 
 Both accept `-o, --output` with `table` (default) or `json`.
 
+Both take the global flag `--namespace` (`-n`): the namespace of the
+deployments, default the configured namespace. See
+[Namespace](../README.md#namespace).
+
 ## `deployment list`
 
 ```bash

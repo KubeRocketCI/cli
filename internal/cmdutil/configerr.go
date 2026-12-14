@@ -33,6 +33,7 @@ var ClusterNameOption = ConfigOption{
 
 // NamespaceOption describes how to set the namespace.
 var NamespaceOption = ConfigOption{
+	Flag:      "--namespace",
 	EnvVar:    "KRCI_NAMESPACE",
 	ConfigKey: "namespace in ~/.config/krci/config.yaml",
 }

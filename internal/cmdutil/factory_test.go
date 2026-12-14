@@ -2,6 +2,7 @@ package cmdutil
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -13,6 +14,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -26,6 +28,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
+	"github.com/KubeRocketCI/cli/internal/ptr"
 	"github.com/KubeRocketCI/cli/internal/token"
 )
 
@@ -420,6 +423,80 @@ func TestFactoryServices_TargetFromConfig(t *testing.T) {
 	require.ErrorIs(t, err, portal.ErrUnauthorized)
 	assert.Equal(t, "c", cluster.Load())
 	assert.Equal(t, "ns", namespace.Load())
+}
+
+func TestFactoryServices_NamespaceFlag(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		flag       *string
+		configured string
+		wantErr    string
+		// wantResource is the namespace of a resource route; wantRun the
+		// namespace query of a pipelinerun route, "-" for none.
+		wantResource, wantRun string
+	}{
+		{name: "no flag", configured: "ns", wantResource: "ns", wantRun: "-"},
+		{name: "flag", flag: ptr.To("team-b"), configured: "ns", wantResource: "team-b", wantRun: "team-b"},
+		{name: "flag with no configured namespace", flag: ptr.To("team-b"), wantResource: "team-b", wantRun: "team-b"},
+		{name: "invalid flag", flag: ptr.To("Team_B"), configured: "ns",
+			wantErr: "--namespace is not a valid namespace: use lowercase letters, digits and '-', " +
+				"starting and ending with a letter or digit"},
+		{name: "empty flag", flag: ptr.To(""), configured: "ns", wantErr: "--namespace must not be empty"},
+		{name: "no flag and no configured namespace", wantErr: "namespace not configured"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var resourceNS, runNS atomic.Value
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/rest/v1/pipelineruns" {
+					runNS.Store(cmp.Or(r.URL.Query().Get("namespace"), "-"))
+				} else {
+					var body struct {
+						Namespace string `json:"namespace"`
+					}
+
+					_ = json.NewDecoder(r.Body).Decode(&body)
+					resourceNS.Store(body.Namespace)
+				}
+
+				w.WriteHeader(http.StatusUnauthorized)
+			}))
+			t.Cleanup(srv.Close)
+
+			f := newTestFactory()
+			f.SetConfigResolver(func() (*config.Config, error) {
+				return &config.Config{
+					PortalURL: srv.URL, ClusterName: "c", Namespace: tt.configured, NamespaceFlag: tt.flag,
+				}, nil
+			})
+			f.TokenProvider = func() (auth.TokenProvider, error) { return stubTokenProvider{}, nil }
+
+			services, err := f.Services()
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				assert.True(t, strings.HasPrefix(err.Error(), tt.wantErr), err.Error())
+
+				return
+			}
+
+			require.NoError(t, err)
+
+			_, err = services.Project().List(t.Context())
+			require.ErrorIs(t, err, portal.ErrUnauthorized)
+
+			_, err = services.PipelineRun().List(t.Context(), portal.PipelineRunQuery{})
+			require.ErrorIs(t, err, portal.ErrUnauthorized)
+
+			assert.Equal(t, tt.wantResource, resourceNS.Load())
+			assert.Equal(t, tt.wantRun, runNS.Load())
+		})
+	}
 }
 
 // TestNew_SetsEveryFuncField: every exported func field of a Factory built by

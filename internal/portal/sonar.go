@@ -2,7 +2,6 @@ package portal
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -289,7 +288,7 @@ func (s *SonarService) Issues(ctx context.Context, params SonarIssuesParams) (*S
 // 404s (pull request vs. branch) when upstream returns 404. The returned
 // error wraps ErrNotFound so callers can still match with errors.Is.
 func sonarNotFoundErr(err error, project string, scope SonarScope) error {
-	if !errors.Is(err, ErrNotFound) {
+	if !IsUntaggedNotFound(err) {
 		return err
 	}
 

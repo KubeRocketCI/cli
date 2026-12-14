@@ -20,8 +20,25 @@ or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
 `-o`) — see below.
 
 `list`, `get`, `logs` and `project build` need KubeRocketCI 3.17 or later
-(krci-portal 0.11.0 or later, API contract 2.5.0); an older Portal answers
+(krci-portal 0.11.0 or later, API contract 2.6.0); an older Portal answers
 `portal has no endpoint for this command (...); upgrade the portal`.
+
+## Namespace
+
+Every subcommand takes the global flag `--namespace` (`-n`) and sends its value
+as `namespace`. With no `--namespace`, the CLI sends no `namespace`, and the
+Portal default namespace applies; `KRCI_NAMESPACE` and `namespace` in
+`config.yaml` do not apply. See [Namespace](../README.md#namespace).
+
+```bash
+krci pipelinerun list --project my-app -n team-b
+krci pipelinerun get build-my-app-main-r2b3c -n team-b
+```
+
+An error answer of the API with a reason tag shows the message of the API as
+is on stderr, also for a tag that this krci release does not know; the exit
+code is `1`. `list`, `get` and `logs` print nothing on stdout then; `start`
+also prints the message in its `-o json` error envelope.
 
 A run is **live** while the cluster holds it, and **archived** once the run
 history (Tekton Results) holds it. `list` and `get` give the same fields for

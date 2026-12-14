@@ -76,7 +76,7 @@ func TestLogs_OneCallWithTheContractNames(t *testing.T) {
 	}
 
 	want := url.Values{
-		"namespace": {"ns"}, "task": {"compile"}, "step": {"build"}, "lines": {"25"}, "contains": {"error"},
+		"task": {"compile"}, "step": {"build"}, "lines": {"25"}, "contains": {"error"},
 	}
 
 	if calls != 1 || path != "/v1/pipelineruns/run-x/logs" || query.Encode() != want.Encode() {

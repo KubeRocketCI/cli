@@ -33,7 +33,9 @@ Logged in as user@example.com (User Name)
 ```
 
 The issuer URL, cluster name, and namespace are auto-discovered from the
-Portal's public `config.get` endpoint — no extra flags required.
+Portal's public `config.get` endpoint — no extra flags required. The global
+flag `--namespace` (`-n`) is not saved and does not change the discovered
+namespace.
 
 ### Portal URL
 

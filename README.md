@@ -136,7 +136,7 @@ if (($path -split ";") -notcontains $dir) { [Environment]::SetEnvironmentVariabl
 Check the installation with `krci version` (on Windows, in a new terminal).
 
 `krci pipelinerun list`, `get`, `logs` and `krci project build` need
-KubeRocketCI 3.17 or later (krci-portal 0.11.0 or later, API contract 2.5.0).
+KubeRocketCI 3.17 or later (krci-portal 0.11.0 or later, API contract 2.6.0).
 Against an older Portal they fail with
 `portal has no endpoint for this command (...); upgrade the portal`.
 
@@ -165,7 +165,7 @@ start with the area you care about.
 ## Commands
 
 ```
-krci [--portal-url <url>]
+krci [--portal-url <url>] [--namespace <namespace>]
   auth        login | status | logout
   project     list | get <name> | deployments <name> | versions <name> | build <name>
   deployment  list | get <name>
@@ -180,9 +180,10 @@ krci [--portal-url <url>]
 
 ## Configuration
 
-| Flag           | Env               | Description                                                                  |
-|----------------|-------------------|------------------------------------------------------------------------------|
-| `--portal-url` | `KRCI_PORTAL_URL` | KubeRocketCI Portal URL: `https`, or `http` for `localhost` and loopback IPs |
+| Flag                | Env               | Description                                                                  |
+|---------------------|-------------------|------------------------------------------------------------------------------|
+| `--portal-url`      | `KRCI_PORTAL_URL` | KubeRocketCI Portal URL: `https`, or `http` for `localhost` and loopback IPs |
+| `--namespace`, `-n` | —                 | Namespace of the command; not saved. See [Namespace](#namespace)             |
 
 Issuer URL, cluster name, and namespace are auto-discovered from the
 Portal on `auth login`.
@@ -191,6 +192,21 @@ Portal on `auth login`.
 |------------------------------|---------------------------------------------|
 | `~/.config/krci/config.yaml` | Portal URL and discovered metadata          |
 | `~/.config/krci/tokens.enc`  | AES-encrypted tokens; key in the OS keyring or `~/.config/krci/.keyfile` |
+
+### Namespace
+
+`--namespace` (`-n`) is a global flag. Its value is a Kubernetes namespace
+name: lowercase letters, digits and `-`, at most 63 characters; the CLI checks
+it before the first Portal call.
+
+| Commands | With `--namespace` | With no `--namespace` |
+|---|---|---|
+| `pipelinerun list`, `get`, `logs`, `start`, `project build` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
+| `project list`, `get`, `deployments`, `versions`, `deployment list`, `get`, `env list`, `get`, `pods`, `events` | The CLI reads in that namespace | The CLI reads in the configured namespace: `KRCI_NAMESPACE`, else `namespace` in `config.yaml` (the Portal default at login) |
+| `sonar`, `sca`, `auth status` with `KRCI_TOKEN` | The CLI checks the value and sends no `namespace` | — |
+| `auth login`, `auth logout`, `auth status` with a stored session, `version` | No effect; the value is not checked | — |
+
+With `--namespace`, no configured namespace is needed.
 
 ## Build from source
 

@@ -9,6 +9,51 @@ import (
 
 const fastifyRouteMissing = `{"message":"Route POST:/rest/v1/pipelineruns/build not found","error":"Not Found","statusCode":404}`
 
+func TestCheckResponse_ReasonWithStatusPhraseIsUntagged(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		status   int
+		sentinel error
+		message  string
+	}{
+		{http.StatusNotFound, ErrNotFound, ErrNotFound.Error()},
+		{http.StatusForbidden, ErrPermissionDenied, ErrPermissionDenied.Error()},
+	}
+
+	for _, tt := range tests {
+		body := `{"error":{"code":"X","reason":"project_not_found","message":"` + http.StatusText(tt.status) + `"}}`
+		err := checkResponse(tt.status, []byte(body))
+
+		var apiErr *APIError
+		if errors.As(err, &apiErr) {
+			t.Errorf("%d: a status phrase is not a public message, got *APIError %q", tt.status, err)
+		}
+
+		if !errors.Is(err, tt.sentinel) || err.Error() != tt.message {
+			t.Errorf("%d: got %v, want %q matching %v", tt.status, err, tt.message, tt.sentinel)
+		}
+
+		if !IsUntaggedNotFound(err) && tt.status == http.StatusNotFound {
+			t.Errorf("%d: a 404 with no public message keeps the verb's not-found text", tt.status)
+		}
+	}
+}
+
+func TestWithContext(t *testing.T) {
+	t.Parallel()
+
+	apiErr := &APIError{Status: http.StatusNotFound, Reason: "project_archived", Message: "The Project p is archived."}
+	if got := withContext(apiErr, "getting project %q", "p"); got != error(apiErr) {
+		t.Errorf("an *APIError takes no context, got %q", got)
+	}
+
+	if got := withContext(ErrNotFound, "getting project %q", "p"); got.Error() != `getting project "p": resource not found` ||
+		!errors.Is(got, ErrNotFound) {
+		t.Errorf("another error takes the context, got %q", got)
+	}
+}
+
 func TestRouteMissingError(t *testing.T) {
 	t.Parallel()
 

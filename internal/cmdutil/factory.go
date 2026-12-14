@@ -14,6 +14,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
+	"github.com/KubeRocketCI/cli/internal/ptr"
 	"github.com/KubeRocketCI/cli/internal/token"
 )
 
@@ -130,7 +131,12 @@ func New(ios *iostreams.IOStreams) *Factory {
 				return
 			}
 
-			if cfg.Namespace == "" {
+			if ns := cfg.NamespaceFlag; ns != nil {
+				if err := ValidateDNSLabel("--namespace", "namespace", *ns); err != nil {
+					cachedRestErr = err
+					return
+				}
+			} else if cfg.Namespace == "" {
 				cachedRestErr = ConfigNotSetError("namespace", "", NamespaceOption, LoginHint)
 				return
 			}
@@ -181,9 +187,10 @@ func New(ios *iostreams.IOStreams) *Factory {
 			}
 
 			cachedServices = portal.NewServices(client, portal.Target{
-				PortalURL: cfg.PortalURL,
-				Cluster:   cfg.ClusterName,
-				Namespace: cfg.Namespace,
+				PortalURL:           cfg.PortalURL,
+				Cluster:             cfg.ClusterName,
+				Namespace:           ptr.Deref(cfg.NamespaceFlag, ""),
+				ConfiguredNamespace: cfg.Namespace,
 			})
 		})
 
