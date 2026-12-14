@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "name": "dev",
+      "deployment": "my-pipeline",
+      "order": 0,
+      "cluster": "in-cluster",
+      "namespace": "my-pipeline-dev",
+      "triggerType": "Auto",
+      "deployPipeline": "deploy",
+      "cleanPipeline": "clean",
+      "qualityGates": [
+        {
+          "type": "manual",
+          "name": "dev-approval",
+          "autotestProject": null,
+          "autotestBranch": null
+        }
+      ],
+      "status": "created",
+      "message": null,
+      "available": true,
+      "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/dev"
+    }
+  ],
+  "nextCursor": "eyJrIjpbMCwiZGV2Il19"
+}

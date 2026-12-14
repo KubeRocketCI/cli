@@ -1,0 +1,33 @@
+{
+  "name": "qa",
+  "deployment": "my-pipeline",
+  "order": 1,
+  "cluster": "in-cluster",
+  "namespace": "my-pipeline-qa",
+  "triggerType": "Manual",
+  "deployPipeline": "deploy",
+  "cleanPipeline": "clean",
+  "qualityGates": [
+    {
+      "type": "manual",
+      "name": "qa-approval",
+      "autotestProject": null,
+      "autotestBranch": null
+    },
+    {
+      "type": "autotests",
+      "name": "smoke",
+      "autotestProject": "my-autotests",
+      "autotestBranch": "main"
+    }
+  ],
+  "status": "created",
+  "message": null,
+  "available": true,
+  "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/qa",
+  "promotion": {
+    "approvers": [
+      "team-a"
+    ]
+  }
+}

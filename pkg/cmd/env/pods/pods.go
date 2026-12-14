@@ -43,7 +43,7 @@ func NewCmdPods(f *cmdutil.Factory, runF func(*PodsOptions) error) *cobra.Comman
 		Long: `List the pods in the namespace of one (deployment, env) pair: the status,
 ready containers and restarts kubectl prints for a pod, and for every
 container its state with the reason, message and exit code, and how its
-previous run ended. Shows why a project of "krci env get" is degraded: a
+previous run ended. Shows why a project of "krci env projects" is degraded: a
 crash loop, an image that cannot be pulled, a pod that cannot be scheduled.
 
 ` + envinternal.TargetHelp + `

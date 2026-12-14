@@ -200,7 +200,7 @@ of the row's Application (`type`, `message`, `lastTransitionTime`); this is
 where the reason behind an `unknown` status lives. `operation` summarizes
 the last sync (`phase`, `message`, `startedAt`, `finishedAt`) and is `null`
 for `deployed: false` rows and for Applications never synced. The table view
-does not show either; use `krci env get <deployment> <env>` for the
+does not show either; use `krci env projects <deployment> <env>` for the
 Conditions block.
 
 Empty result is success: `data.rows: []`, exit `0`, with

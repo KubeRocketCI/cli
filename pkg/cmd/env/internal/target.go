@@ -22,7 +22,7 @@ short user-facing identifier such as "dev", "stage", "prod").`
 func TargetArgs(verb string) cobra.PositionalArgs {
 	return cmdutil.ExactArgs(2,
 		fmt.Sprintf("a deployment and an env (e.g. krci env %s my-pipeline prod)", verb),
-		"to see available environments: krci env list")
+		"to see the deployments: krci deployment list; their environments: krci env list <deployment>")
 }
 
 // ValidateTarget checks the output format and both positionals, before any
@@ -32,11 +32,15 @@ func ValidateTarget(outputFormat, deployment, env string) error {
 		return err
 	}
 
-	if err := cmdutil.ValidateDNSLabel("<deployment>", "deployment name", deployment); err != nil {
+	if err := ValidateDeployment(deployment); err != nil {
 		return err
 	}
 
 	return cmdutil.ValidateDNSLabel("<env>", "environment name", env)
+}
+
+func ValidateDeployment(deployment string) error {
+	return cmdutil.ValidateDNSLabel("<deployment>", "deployment name", deployment)
 }
 
 // MapNotFound rewrites the not-found sentinels of portal.EnvService into the

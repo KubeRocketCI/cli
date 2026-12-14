@@ -81,19 +81,20 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-build-name)
 | unauthorized | `krci project build my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-reason | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 
-## `krci env get`
+## `krci env projects`
 
-Schema: [json-schemas.md](json-schemas.md#krci-env-get-deployment-env)
+Schema: [json-schemas.md](json-schemas.md#krci-env-projects-deployment-env)
 
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
-| detail | `krci env get my-pipeline dev -o json` | 0 | envelope | empty |
-| unauthorized | `krci env get my-pipeline dev -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
-| unknown-format | `krci env get my-pipeline dev -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
-| deployment-not-found | `krci env get my-pipeline dev -o json` | 1 | error envelope | `Error: deployment "my-pipeline" not found` |
-| env-not-found | `krci env get my-pipeline prod -o json` | 1 | error envelope | `Error: environment "prod" not found in deployment "my-pipeline"` |
-| long-deployment-name | `krci env get llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll dev -o json` | 1 | empty | `Error: <deployment> is not a valid deployment name: use at most 63 characters` |
-| long-env-name | `krci env get my-pipeline llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <env> is not a valid environment name: use at most 63 characters` |
+| detail | `krci env projects my-pipeline dev -o json` | 0 | envelope | empty |
+| unauthorized | `krci env projects my-pipeline dev -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| unknown-format | `krci env projects my-pipeline dev -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| namespace-flag | `krci env projects my-pipeline dev -n team-b -o json` | 0 | envelope | empty |
+| deployment-not-found | `krci env projects my-pipeline dev -o json` | 1 | error envelope | `Error: deployment "my-pipeline" not found` |
+| env-not-found | `krci env projects my-pipeline prod -o json` | 1 | error envelope | `Error: environment "prod" not found in deployment "my-pipeline"` |
+| long-deployment-name | `krci env projects llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll dev -o json` | 1 | empty | `Error: <deployment> is not a valid deployment name: use at most 63 characters` |
+| long-env-name | `krci env projects my-pipeline llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <env> is not a valid environment name: use at most 63 characters` |
 
 ## `krci env pods`
 
@@ -282,13 +283,25 @@ Schema: [json-schemas.md](json-schemas.md#krci-deployment-get-name)
 
 ## `krci env list`
 
-Schema: [json-schemas.md](json-schemas.md#krci-env-list)
+Schema: [json-schemas.md](json-schemas.md#krci-env-list-deployment)
 
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
-| stages | `krci env list -o json` | 0 | envelope | empty |
-| unauthorized | `krci env list -o json` | 1 | error envelope | `Error: authentication required: listing stages: unauthorized: please run 'krci auth login'` |
-| insecure-portal-url | `KRCI_PORTAL_URL=http://portal.example.com krci env list -o json` | 1 | error envelope | `Error: invalid portal URL: must use https, or http on localhost or a loopback IP: http://portal.example.com` |
+| page | `krci env list my-pipeline -o json` | 0 | bare | empty |
+| new-field | `krci env list my-pipeline -o json` | 0 | bare | empty |
+| empty | `krci env list my-pipeline -o json` | 0 | bare | empty |
+| next-cursor | `krci env list my-pipeline --limit 1 -o json` | 0 | bare | empty |
+| cursor | `krci env list my-pipeline --limit 1 --cursor eyJrIjpbMCwiZGV2Il19 -o json` | 0 | bare | empty |
+| namespace-flag | `krci env list my-pipeline -n team-b -o json` | 0 | bare | empty |
+| limit-out-of-range | `krci env list my-pipeline --limit 101 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 100 or less. `` |
+| deployment-not-found | `krci env list my-pipeline -o json` | 1 | empty | `Error: The namespace ns has no Deployment my-pipeline.` |
+| permission-denied | `krci env list my-pipeline -o json` | 1 | empty | `Error: The Caller has no permission to get Deployments in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| unauthorized | `krci env list my-pipeline -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| no-deployment | `krci env list -o json` | 1 | empty | `Error: requires a deployment (e.g. krci env list my-pipeline)\n\nUsage: krci env list <deployment> [flags]\n\nHint: to see available deployments: krci deployment list` |
+| empty-cursor | `krci env list my-pipeline --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+| long-deployment-name | `krci env list llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <deployment> is not a valid deployment name: use at most 63 characters` |
+| unknown-format | `krci env list my-pipeline -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| insecure-portal-url | `KRCI_PORTAL_URL=http://portal.example.com krci env list my-pipeline -o json` | 1 | empty | `Error: invalid portal URL: must use https, or http on localhost or a loopback IP: http://portal.example.com` |
 
 ## `krci pipelinerun stop`
 
@@ -306,3 +319,22 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-stop-name)
 | no-names | `krci pipelinerun stop -o json` | 1 | empty | `Error: requires at least one pipeline run name\n\nUsage: krci pipelinerun stop <name>... [flags]\n\nHint: to find run names: krci pipelinerun list` |
 | invalid-name | `krci pipelinerun stop build-my-app-main-r1n2g my.run -o json` | 1 | empty | `Error: <name> "my.run" must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
 | unknown-format | `krci pipelinerun stop build-my-app-main-r1n2g -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+
+## `krci env get`
+
+Schema: [json-schemas.md](json-schemas.md#krci-env-get-deployment-env)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| detail | `krci env get my-pipeline qa -o json` | 0 | bare | empty |
+| null-fields | `krci env get my-pipeline perf -o json` | 0 | bare | empty |
+| new-field | `krci env get my-pipeline qa -o json` | 0 | bare | empty |
+| namespace-flag | `krci env get my-pipeline qa -n team-b -o json` | 0 | bare | empty |
+| deployment-not-found | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: The namespace ns has no Deployment my-pipeline.` |
+| env-not-found | `krci env get my-pipeline prod -o json` | 1 | empty | `Error: The Deployment my-pipeline has no Environment prod.` |
+| unknown-reason | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| invalid-input | `krci env get my-pipeline qa -o json` | 1 | empty | `` Error: The input is not valid. `namespace` has a format that is not valid. `` |
+| permission-denied | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: The Caller has no permission to get Deployments in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| unauthorized | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| long-env-name | `krci env get my-pipeline llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <env> is not a valid environment name: use at most 63 characters` |
+| unknown-format | `krci env get my-pipeline qa -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |

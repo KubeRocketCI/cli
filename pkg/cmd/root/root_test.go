@@ -22,10 +22,10 @@ func TestRoot_ArgsValidation(t *testing.T) {
 		want string
 	}{
 		"NoArgs verb, flag swallowed a flag":    {"pipelinerun list --project --pr 53", "flag needs an argument: --project"},
-		"NoArgs sibling, flag swallowed a flag": {"env list --deployment --cluster x", "flag needs an argument: --deployment"},
+		"sibling, flag swallowed a flag":        {"env list my-pipeline --cursor --limit 5", "flag needs an argument: --cursor"},
 		"ExactArgs verb, flag swallowed a flag": {"pipelinerun get run-1 -o --timeout 5m", "flag needs an argument: --output"},
 		"slice flag swallowed a flag":           {"sca findings p --severity --branch main", "flag needs an argument: --severity"},
-		"stray argument":                        {"env list extra", `unknown command "extra" for "krci env list"`},
+		"stray argument":                        {"sonar list extra", `unknown command "extra" for "krci sonar list"`},
 		"stray argument, auth login":            {"auth login extra", `unknown command "extra" for "krci auth login"`},
 		"stray argument, auth logout":           {"auth logout extra", `unknown command "extra" for "krci auth logout"`},
 		"stray argument, auth status":           {"auth status extra", `unknown command "extra" for "krci auth status"`},

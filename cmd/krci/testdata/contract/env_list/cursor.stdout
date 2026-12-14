@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "name": "qa",
+      "deployment": "my-pipeline",
+      "order": 1,
+      "cluster": "in-cluster",
+      "namespace": "my-pipeline-qa",
+      "triggerType": "Manual",
+      "deployPipeline": "deploy",
+      "cleanPipeline": null,
+      "qualityGates": [
+        {
+          "type": "autotests",
+          "name": "smoke",
+          "autotestProject": "my-autotests",
+          "autotestBranch": "main"
+        }
+      ],
+      "status": "in_progress",
+      "message": null,
+      "available": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/qa"
+    }
+  ],
+  "nextCursor": null
+}

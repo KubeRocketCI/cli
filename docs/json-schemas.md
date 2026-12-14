@@ -28,7 +28,9 @@ verbs are
 [`pipelinerun stop`](#krci-pipelinerun-stop-name),
 [`project list`](#krci-project-list),
 [`project get`](#krci-project-get-name),
-[`deployment list`](#krci-deployment-list), and
+[`deployment list`](#krci-deployment-list),
+[`env list`](#krci-env-list-deployment),
+[`env get`](#krci-env-get-deployment-env), and
 [`deployment get`](#krci-deployment-get-name). Moving them to the envelope is
 a breaking change.
 
@@ -379,58 +381,121 @@ scripts should branch on `.data.truncated` rather than counting rows.
 
 Severity enum: `CRITICAL | HIGH | MEDIUM | LOW | INFO | UNASSIGNED`.
 
-## `krci env list`
+## `krci env list <deployment>`
+
+Bare object, no envelope: the answer of the list call of the KubeRocketCI API
+(`GET /rest/v1/deployments/{deployment}/environments`) unchanged, unknown
+fields included.
 
 ```json
 {
-  "schemaVersion": "1",
-  "data": {
-    "stages": [
-      {
-        "deployment": "my-pipeline",
-        "env": "dev",
-        "cluster": "in-cluster",
-        "namespace": "my-pipeline-dev",
-        "triggerType": "Auto",
-        "status": "created",
-        "order": 0
-      }
-    ]
-  }
+  "items": [
+    {
+      "name": "dev",
+      "deployment": "my-pipeline",
+      "order": 0,
+      "cluster": "in-cluster",
+      "namespace": "my-pipeline-dev",
+      "triggerType": "Auto",
+      "deployPipeline": "deploy",
+      "cleanPipeline": "clean",
+      "qualityGates": [
+        {
+          "type": "manual",
+          "name": "dev-approval",
+          "autotestProject": null,
+          "autotestBranch": null
+        }
+      ],
+      "status": "created",
+      "message": null,
+      "available": true,
+      "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/dev"
+    }
+  ],
+  "nextCursor": null
 }
 ```
 
-Rows are sorted by `deployment` ascending, then by `Stage.spec.order` ascending.
-Empty result returns `data.stages: []` and exit 0; the table view writes a
-single `No environments found.` line to stderr.
+Each item of `items` is the [Environment object](#environment-object).
+
+Rules:
+
+- `items` is in the order of the environments in the deployment.
+- An empty `items` exits `0`; the table view writes `No environments found.`
+  to stderr.
+- `nextCursor` is `null` on the last page; pass it to `--cursor` for the next
+  page. A page holds at most `--limit` items, 50 by default.
+- `--limit` is sent as given; a value out of 1 to 100 is an error of the API,
+  exit `1`.
+- Errors are reported on stderr only, with the message of the API, e.g.
+  `The namespace ns has no Deployment my-pipeline.`
 
 ## `krci env get <deployment> <env>`
+
+Bare object, no envelope: the answer of the read call of the KubeRocketCI API
+(`GET /rest/v1/deployments/{deployment}/environments/{environment}`) unchanged,
+the [Environment object](#environment-object) with unknown fields included.
+
+```json
+{
+  "name": "qa",
+  "deployment": "my-pipeline",
+  "order": 1,
+  "cluster": "in-cluster",
+  "namespace": "my-pipeline-qa",
+  "triggerType": "Manual",
+  "deployPipeline": "deploy",
+  "cleanPipeline": "clean",
+  "qualityGates": [
+    {
+      "type": "autotests",
+      "name": "smoke",
+      "autotestProject": "my-autotests",
+      "autotestBranch": "main"
+    }
+  ],
+  "status": "created",
+  "message": null,
+  "available": true,
+  "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/qa"
+}
+```
+
+### Environment object
+
+Every field is always present; a field the environment does not have is `null`.
+
+| Field | Value |
+|---|---|
+| `name` | The environment name in the deployment, the `<env>` argument |
+| `deployment` | The deployment name |
+| `order` | The place of the environment in the deployment |
+| `cluster` | The target cluster of the deploy; `in-cluster` is the cluster of the platform |
+| `namespace` | The target namespace of the deploy, not the namespace of the deployment |
+| `triggerType` | `Auto`, `Manual` or `Auto-stable` |
+| `deployPipeline`, `cleanPipeline` | The Pipeline of a deploy run and of a clean run; `null` when the environment has none or the Pipeline cannot be determined |
+| `qualityGates` | Array, `[]` when none; each gate has `type` (`manual` or `autotests`), `name`, and `autotestProject` and `autotestBranch` (`null` for a gate with no autotests) |
+| `status` | The status that the platform reports, e.g. `created`, `in_progress`, `failed` |
+| `message` | The detailed message of the status |
+| `available` | `false` until the platform has set up the environment |
+| `portalUrl` | Link to the environment in the Portal |
+
+Rules:
+
+- The deployed state of the projects of an environment is in
+  [`env projects`](#krci-env-projects-deployment-env).
+- Errors are reported on stderr only, with the message of the API, e.g.
+  `The Deployment my-pipeline has no Environment prod.` A deployment or
+  environment name over 63 characters fails before any Portal call:
+  `<env> is not a valid environment name: use at most 63 characters`.
+
+## `krci env projects <deployment> <env>`
 
 ```json
 {
   "schemaVersion": "1",
   "data": {
-    "deployment": "my-pipeline",
-    "env": "prod",
-    "status": "created",
-    "detailedMessage": null,
-    "description": "Production environment",
-    "order": 2,
-    "infrastructure": {
-      "cluster": "in-cluster",
-      "namespace": "my-pipeline-prod",
-      "triggerType": "Manual",
-      "deployPipeline": "deploy-with-helm",
-      "cleanPipeline": "clean-helm"
-    },
-    "qualityGates": [
-      {
-        "type": "manual",
-        "stepName": "stage-approval",
-        "autotestName": null,
-        "branchName": null
-      }
-    ],
     "projects": [
       {
         "name": "foo",
@@ -464,9 +529,6 @@ single `No environments found.` line to stderr.
 
 Field absence rules:
 
-- `description`, `cleanPipeline` may be `null` when absent on the Stage spec.
-- `detailedMessage` is the Stage's `status.detailed_message`, `null` when the
-  operator reported none.
 - Per-project dynamic fields (`status`, `sync`, `version`, `imageTag`,
   `imageDigest`, `argocdUrl`, `deployedAt`, `valuesOverride`) are `null` for
   projects registered in `CDPipeline.spec.applications` but without a matching
@@ -478,7 +540,6 @@ Field absence rules:
 - In `-o json`, `imageDigest` carries the FULL `sha256:...` digest. The table
   view shortens it to `sha256:` plus the first 8 hex chars (15 visible chars)
   under the `IMAGE_SHA` column.
-- `qualityGates[]` is always an array (empty when none).
 - `projects[]` is sorted by name ascending.
 - In table mode, the `INGRESS` column stacks one URL per visual row when a
   project carries multiple ingresses (project name appears only on the first
@@ -839,7 +900,7 @@ Rules:
   from the Stage so the user sees the full footprint of the project even when
   no `Application` resource exists yet. Dynamic fields are `null`,
   `ingressUrls` and `conditions` are `[]`, `operation` is `null`.
-- `conditions[]` and `operation` follow the `krci env get` rules above.
+- `conditions[]` and `operation` follow the `krci env projects` rules above.
 - An empty result is success: `data.rows: []`, exit 0, with
   `No deployments found for project <name>.` written to stderr in table mode.
 - "Project missing" and "project deployed nowhere" are indistinguishable from

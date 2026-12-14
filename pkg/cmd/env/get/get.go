@@ -13,6 +13,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
+	"github.com/KubeRocketCI/cli/internal/ptr"
 	envinternal "github.com/KubeRocketCI/cli/pkg/cmd/env/internal"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/discovery"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
@@ -37,23 +38,23 @@ func NewCmdGet(f *cmdutil.Factory, runF func(*GetOptions) error) *cobra.Command 
 
 	cmd := &cobra.Command{
 		Use:   "get <deployment> <env>",
-		Short: "Show full detail for one environment",
-		Long: `Show the full detail of one (deployment, env) pair: infrastructure
-(cluster, namespace, trigger type, deploy/clean pipelines), quality gates,
-and the projects deployed there with health, sync, version, image digest,
-ingress URLs, ArgoCD link, and last-deployed timestamp.
+		Short: "Show one environment: target, pipelines and quality gates",
+		Long: `Show one environment with one call of the KubeRocketCI API: cluster, target
+namespace, trigger type, Deploy and Clean pipelines, quality gates, status
+and the Portal link. The JSON output is the API answer. The deployed state of
+its projects is in krci env projects.
 
 ` + envinternal.TargetHelp,
 		Args: envinternal.TargetArgs("get"),
 		Example: `  # Default
   krci env get my-pipeline prod
 
-  # JSON envelope (full image digest, full ingress URLs)
+  # JSON for scripts and agents
   krci env get my-pipeline prod -o json
 
-  # Scripting — list all degraded projects in this env
+  # Scripting — the autotests gates of this env
   krci env get my-pipeline prod -o json |
-    jq -r '.data.projects[] | select(.status=="degraded") | .name'`,
+    jq -r '.qualityGates[] | select(.type=="autotests") | "\(.autotestProject)@\(.autotestBranch)"'`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Deployment = args[0]
 			opts.Env = args[1]
@@ -70,8 +71,7 @@ ingress URLs, ArgoCD link, and last-deployed timestamp.
 		},
 	}
 
-	cmd.Flags().StringVarP(&opts.OutputFormat, "output", "o", "",
-		render.OutputFlagUsage)
+	cmd.Flags().StringVarP(&opts.OutputFormat, "output", "o", "", render.OutputFlagUsage)
 
 	return cmd
 }
@@ -79,31 +79,21 @@ ingress URLs, ArgoCD link, and last-deployed timestamp.
 func getRun(ctx context.Context, opts *GetOptions) error {
 	services, err := opts.Services()
 	if err != nil {
-		return render.HandleError(opts.IO, opts.OutputFormat, err)
+		return err
 	}
 
-	svc := services.Env()
-
-	detail, err := svc.Get(ctx, opts.Deployment, opts.Env)
+	env, err := services.Environment().Get(ctx, opts.Deployment, opts.Env)
 	if err != nil {
-		return render.HandleError(opts.IO, opts.OutputFormat, envinternal.MapNotFound(err, opts.Deployment, opts.Env))
+		return render.HandleAuthError(err)
 	}
 
-	return render.Render(opts.IO, opts.OutputFormat, detail, func(w io.Writer, isTTY bool) error {
-		return renderDetail(w, isTTY, detail)
+	return render.RenderBare(opts.IO, opts.OutputFormat, env, func(w io.Writer, isTTY bool) error {
+		return renderDetail(w, isTTY, env)
 	})
 }
 
-func renderDetail(w io.Writer, isTTY bool, d *portal.EnvDetail) error {
-	headerPairs := buildHeaderPairs(d)
-	infraPairs := buildInfraPairs(d.Infrastructure)
-
-	// Shared label-column width so the header and infrastructure blocks line
-	// up across the section break (e.g. "Description" and "Deploy Pipeline"
-	// padded to the same column).
-	labelWidth := output.LabelWidth(headerPairs, infraPairs)
-
-	if err := output.PrintAligned(w, isTTY, headerPairs, "", labelWidth); err != nil {
+func renderDetail(w io.Writer, isTTY bool, e *portal.Environment) error {
+	if err := output.PrintAligned(w, isTTY, detailLines(e), "", 0); err != nil {
 		return err
 	}
 
@@ -111,109 +101,39 @@ func renderDetail(w io.Writer, isTTY bool, d *portal.EnvDetail) error {
 		return err
 	}
 
-	if err := output.PrintHeading(w, isTTY, "Infrastructure"); err != nil {
-		return err
-	}
-
-	if err := output.PrintAligned(w, isTTY, infraPairs, "  ", labelWidth); err != nil {
-		return err
-	}
-
-	if _, err := fmt.Fprintln(w); err != nil {
-		return err
-	}
-
-	if err := renderQualityGates(w, isTTY, d.QualityGates); err != nil {
-		return err
-	}
-
-	if _, err := fmt.Fprintln(w); err != nil {
-		return err
-	}
-
-	if err := renderProjects(w, isTTY, d.Projects); err != nil {
-		return err
-	}
-
-	return renderConditions(w, isTTY, d.Projects)
+	return renderQualityGates(w, isTTY, e.QualityGates)
 }
 
-func buildHeaderPairs(d *portal.EnvDetail) []output.DetailLine {
-	desc := "—"
-	if d.Description != nil {
-		desc = *d.Description
+func detailLines(e *portal.Environment) []output.DetailLine {
+	status := discovery.OptCell(e.Status)
+	lines := []output.DetailLine{
+		{Label: "Environment:", Value: e.Name},
+		{Label: "Deployment:", Value: e.Deployment},
+		{Label: "Order:", Value: strconv.Itoa(e.Order)},
+		{Label: "Status:", Value: status, Styled: output.StatusColor(status)},
 	}
 
-	pairs := []output.DetailLine{
-		{Label: "Environment:", Value: d.Env},
-		{Label: "Deployment:", Value: d.Deployment},
-		{Label: "Status:", Value: d.Status, Styled: output.StatusColor(d.Status)},
+	if e.Message != nil && *e.Message != "" {
+		lines = append(lines, output.DetailLine{Label: "Message:", Value: output.SingleLine(*e.Message)})
 	}
 
-	if d.DetailedMessage != nil && *d.DetailedMessage != "" {
-		pairs = append(pairs, output.DetailLine{Label: "Message:", Value: output.SingleLine(*d.DetailedMessage)})
-	}
+	available := output.AvailableText(e.Available)
+	portalURL := ptr.Deref(e.PortalURL, "")
 
-	return append(pairs,
-		output.DetailLine{Label: "Description:", Value: desc},
-		output.DetailLine{Label: "Order:", Value: strconv.Itoa(d.Order)},
+	return append(lines,
+		output.DetailLine{Label: "Available:", Value: available.Render(false), Styled: available},
+		output.DetailLine{Label: "Cluster:", Value: discovery.OptCell(e.Cluster)},
+		output.DetailLine{Label: "Namespace:", Value: discovery.OptCell(e.Namespace)},
+		output.DetailLine{Label: "Trigger Type:", Value: discovery.OptCell(e.TriggerType)},
+		output.DetailLine{Label: "Deploy Pipeline:", Value: discovery.OptCell(e.DeployPipeline)},
+		output.DetailLine{Label: "Clean Pipeline:", Value: discovery.OptCell(e.CleanPipeline)},
+		output.DetailLine{
+			Label: "Portal:", Value: output.OrDash(portalURL), Styled: output.Hyperlink(portalURL, portalURL),
+		},
 	)
 }
 
-// renderConditions prints the Conditions block below the projects table: one
-// line per Argo CD condition and one per sync operation that did not succeed,
-// so the reason behind an unknown or degraded status is readable without
-// opening Argo CD. Nothing is printed when no project carries a diagnostic.
-func renderConditions(w io.Writer, isTTY bool, projects []portal.EnvProject) error {
-	return discovery.PrintSection(w, isTTY, "Conditions", conditionLines(projects))
-}
-
-// conditionLines flattens the diagnostics of every project into display rows:
-//
-//	"  - <project>: <condition type>: <message>"
-//	"  - <project>: operation <phase>: <message>"
-//
-// The operation line appears only for a phase other than Succeeded.
-func conditionLines(projects []portal.EnvProject) []string {
-	lines := make([]string, 0, len(projects))
-
-	for _, p := range projects {
-		for _, c := range p.Conditions {
-			lines = append(lines, discovery.Bullet(fmt.Sprintf("%s: %s: %s", p.Name, c.Type, c.Message)))
-		}
-
-		op := p.Operation
-		if op == nil || op.Phase == "" || op.Phase == "Succeeded" {
-			continue
-		}
-
-		line := fmt.Sprintf("%s: operation %s", p.Name, op.Phase)
-		if op.Message != nil && *op.Message != "" {
-			line += ": " + *op.Message
-		}
-
-		lines = append(lines, discovery.Bullet(line))
-	}
-
-	return lines
-}
-
-func buildInfraPairs(i portal.Infrastructure) []output.DetailLine {
-	clean := "—"
-	if i.CleanPipeline != nil {
-		clean = *i.CleanPipeline
-	}
-
-	return []output.DetailLine{
-		{Label: "Cluster:", Value: i.Cluster},
-		{Label: "Namespace:", Value: i.Namespace},
-		{Label: "Trigger Type:", Value: i.TriggerType},
-		{Label: "Deploy Pipeline:", Value: i.DeployPipeline},
-		{Label: "Clean Pipeline:", Value: clean},
-	}
-}
-
-func renderQualityGates(w io.Writer, isTTY bool, gates []portal.QualityGateDetail) error {
+func renderQualityGates(w io.Writer, isTTY bool, gates []portal.EnvironmentQualityGate) error {
 	if err := output.PrintHeading(w, isTTY, fmt.Sprintf("Quality Gates (%d)", len(gates))); err != nil {
 		return err
 	}
@@ -224,7 +144,7 @@ func renderQualityGates(w io.Writer, isTTY bool, gates []portal.QualityGateDetai
 	}
 
 	for _, g := range gates {
-		if _, err := fmt.Fprintln(w, discovery.Bullet(formatQualityGateLine(g))); err != nil {
+		if _, err := fmt.Fprintln(w, discovery.Bullet(qualityGateLine(g))); err != nil {
 			return err
 		}
 	}
@@ -232,50 +152,18 @@ func renderQualityGates(w io.Writer, isTTY bool, gates []portal.QualityGateDetai
 	return nil
 }
 
-// formatQualityGateLine returns the per-gate display text used by `env get`:
-//
-//	"<type>: <stepName-or-autotestName>[ (branch: <branchName>)]"
-//
-// AutotestName, when present, replaces stepName as the value (matches the
-// portal "autotests: smoke-tests (branch: main)" rendering).
-func formatQualityGateLine(g portal.QualityGateDetail) string {
-	value := g.StepName
-	if g.AutotestName != nil && *g.AutotestName != "" {
-		value = *g.AutotestName
+// qualityGateLine: "<type>: <name>[ (autotests: <project>[, branch: <branch>])]".
+func qualityGateLine(g portal.EnvironmentQualityGate) string {
+	line := g.Type + ": " + g.Name
+
+	if g.AutotestProject == nil || *g.AutotestProject == "" {
+		return line
 	}
 
-	line := fmt.Sprintf("%s: %s", g.Type, value)
-
-	if g.BranchName != nil && *g.BranchName != "" {
-		line += fmt.Sprintf(" (branch: %s)", *g.BranchName)
+	line += " (autotests: " + *g.AutotestProject
+	if g.AutotestBranch != nil && *g.AutotestBranch != "" {
+		line += ", branch: " + *g.AutotestBranch
 	}
 
-	return line
-}
-
-func renderProjects(w io.Writer, isTTY bool, projects []portal.EnvProject) error {
-	if err := output.PrintHeading(w, isTTY, fmt.Sprintf("Projects (%d)", len(projects))); err != nil {
-		return err
-	}
-
-	if len(projects) == 0 {
-		_, err := fmt.Fprintln(w, "  (none)")
-		return err
-	}
-
-	headers := []string{"PROJECT", "STATUS", "SYNC", "VERSION", "IMAGE_SHA", "INGRESS"}
-	rows := make([][]output.Cell, 0, len(projects))
-
-	for _, p := range projects {
-		cells := []output.Cell{
-			output.Text(p.Name),
-			discovery.OptStatusCell(p.Status),
-			output.Text(discovery.OptCell(p.Sync)),
-			output.Text(discovery.OptCell(p.Version)),
-			output.Text(discovery.ShortDigestCell(p.ImageDigest)),
-		}
-		rows = append(rows, discovery.ExpandIngressRows(cells, discovery.IngressLines(p.IngressURLs))...)
-	}
-
-	return output.PrintTable(w, isTTY, headers, rows)
+	return line + ")"
 }

@@ -6,11 +6,10 @@ import (
 	"testing"
 
 	"github.com/KubeRocketCI/cli/internal/portal"
+	"github.com/KubeRocketCI/cli/internal/ptr"
 	"github.com/KubeRocketCI/cli/pkg/cmd/env/internal/envtestutil"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/cmdtest"
 )
-
-var newFactory = cmdtest.NewFactory
 
 func TestGet_RejectsInvalidInput(t *testing.T) {
 	t.Parallel()
@@ -18,112 +17,84 @@ func TestGet_RejectsInvalidInput(t *testing.T) {
 	envtestutil.CheckInvalidTarget(t, NewCmdGet)
 }
 
-func TestGetRun_NotFound(t *testing.T) {
-	t.Parallel()
-
-	envtestutil.CheckNotFound(t, NewCmdGet, "Application", "")
-}
-
 func TestGet_AcceptsValidArgs(t *testing.T) {
 	t.Parallel()
 
-	called := false
-
-	cmd := NewCmdGet(newFactory(), func(opts *GetOptions) error {
-		called = true
-
-		if opts.Deployment != "my-pipeline" {
-			t.Errorf("Deployment = %q", opts.Deployment)
-		}
-
-		if opts.Env != "prod" {
-			t.Errorf("Env = %q", opts.Env)
-		}
-
-		return nil
-	})
-
-	cmd.SetArgs([]string{"my-pipeline", "prod", "-o", "json"})
-	cmd.SetOut(&bytes.Buffer{})
-	cmd.SetErr(&bytes.Buffer{})
-
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("Execute error: %v", err)
+	opts, err := cmdtest.RunCmd(t, NewCmdGet, []string{"my-pipeline", "prod", "-o", "json"})
+	if err != nil || opts == nil {
+		t.Fatalf("expected the run function to be reached, got error %v", err)
 	}
 
-	if !called {
-		t.Error("runF was not invoked")
+	if opts.Deployment != "my-pipeline" || opts.Env != "prod" {
+		t.Errorf("Deployment, Env = %q, %q", opts.Deployment, opts.Env)
 	}
 }
 
-func TestRenderDetail_ConditionsBlock(t *testing.T) {
+func TestRenderDetail_ShowsTheEnvironmentFields(t *testing.T) {
 	t.Parallel()
 
-	msg := "namespace creation failed"
-	opMsg := "cluster unreachable"
-	unknown := "unknown"
-	healthy := "healthy"
-
-	d := &portal.EnvDetail{
-		Deployment:      "my-pipeline",
-		Env:             "dev",
-		Status:          "failed",
-		DetailedMessage: &msg,
-		Infrastructure:  portal.Infrastructure{Cluster: "remote", Namespace: "my-pipeline-dev", TriggerType: "Auto", DeployPipeline: "deploy"},
-		QualityGates:    []portal.QualityGateDetail{},
-		Projects: []portal.EnvProject{
-			{Name: "bar", Status: &healthy, Sync: &healthy, IngressURLs: []string{}, Conditions: []portal.AppCondition{}},
-			{
-				Name: "foo", Status: &unknown, Sync: &unknown, IngressURLs: []string{},
-				Conditions: []portal.AppCondition{{Type: "ComparisonError", Message: "Failed to load live state"}},
-				Operation:  &portal.AppOperation{Phase: "Error", Message: &opMsg},
-			},
-		},
-	}
-
-	var buf bytes.Buffer
-	if err := renderDetail(&buf, false, d); err != nil {
-		t.Fatalf("renderDetail error: %v", err)
-	}
-
-	out := buf.String()
-	for _, want := range []string{
-		"Message:",
-		"namespace creation failed",
-		"Conditions (2):",
-		"  - foo: ComparisonError: Failed to load live state",
-		"  - foo: operation Error: cluster unreachable",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("output missing %q:\n%s", want, out)
-		}
-	}
-}
-
-func TestRenderDetail_NoConditionsBlock(t *testing.T) {
-	t.Parallel()
-
-	healthy := "healthy"
-	d := &portal.EnvDetail{
+	e := &portal.Environment{
+		Name:           "qa",
 		Deployment:     "my-pipeline",
-		Env:            "dev",
-		Status:         "created",
-		Infrastructure: portal.Infrastructure{Cluster: "in-cluster", Namespace: "my-pipeline-dev", TriggerType: "Auto", DeployPipeline: "deploy"},
-		QualityGates:   []portal.QualityGateDetail{},
-		Projects: []portal.EnvProject{
-			{Name: "bar", Status: &healthy, Sync: &healthy, IngressURLs: []string{}, Conditions: []portal.AppCondition{}},
+		Order:          1,
+		Cluster:        ptr.To("in-cluster"),
+		Namespace:      ptr.To("my-pipeline-qa"),
+		TriggerType:    ptr.To("Manual"),
+		DeployPipeline: ptr.To("deploy"),
+		QualityGates: []portal.EnvironmentQualityGate{
+			{Type: "manual", Name: "qa-approval"},
+			{Type: "autotests", Name: "smoke", AutotestProject: ptr.To("my-autotests"), AutotestBranch: ptr.To("main")},
 		},
+		Status:    ptr.To("failed"),
+		Message:   ptr.To("previous stage not found"),
+		PortalURL: ptr.To("https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/qa"),
 	}
 
 	var buf bytes.Buffer
-	if err := renderDetail(&buf, false, d); err != nil {
+	if err := renderDetail(&buf, false, e); err != nil {
+		t.Fatalf("renderDetail error: %v", err)
+	}
+
+	want := `Environment:       qa
+Deployment:        my-pipeline
+Order:             1
+Status:            failed
+Message:           previous stage not found
+Available:         No
+Cluster:           in-cluster
+Namespace:         my-pipeline-qa
+Trigger Type:      Manual
+Deploy Pipeline:   deploy
+Clean Pipeline:    -
+Portal:            https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/qa
+
+Quality Gates (2):
+  - manual: qa-approval
+  - autotests: smoke (autotests: my-autotests, branch: main)
+`
+	if got := buf.String(); got != want {
+		t.Errorf("renderDetail =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestRenderDetail_NoMessageNoGates(t *testing.T) {
+	t.Parallel()
+
+	e := &portal.Environment{Name: "dev", Deployment: "my-pipeline", QualityGates: []portal.EnvironmentQualityGate{}}
+
+	var buf bytes.Buffer
+	if err := renderDetail(&buf, false, e); err != nil {
 		t.Fatalf("renderDetail error: %v", err)
 	}
 
 	out := buf.String()
-	for _, absent := range []string{"Conditions", "Message:"} {
-		if strings.Contains(out, absent) {
-			t.Errorf("output should not contain %q without diagnostics:\n%s", absent, out)
+	if strings.Contains(out, "Message:") {
+		t.Errorf("output has a Message line without a message:\n%s", out)
+	}
+
+	for _, want := range []string{"Status:            -", "Portal:            -", "Quality Gates (0):\n  (none)"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output misses %q:\n%s", want, out)
 		}
 	}
 }

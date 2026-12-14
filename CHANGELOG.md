@@ -30,3 +30,33 @@ list the commits on GitHub.
   statuses with an unknown tag showed a generic message.
 - `namespace not configured` names `--namespace` as one way to set it. With
   `--namespace`, no configured namespace is needed.
+
+### `env list`, `env get` and `env projects`
+
+- Added: `env projects <deployment> <env>`, the `projects` list that
+  `env get` showed, with the same fields, in the envelope:
+  `{"schemaVersion":"1","data":{"projects":[...]}}`. It reads through the
+  resource routes, in `--namespace`, else the configured namespace.
+- Changed: `env list <deployment>` and `env get <deployment> <env>` are one call
+  of the Environments routes each. The JSON output is the API answer with no
+  envelope; an error prints nothing on stdout. With no `--namespace` they send
+  no namespace, and the Portal default applies. An API error shows its message,
+  e.g. `The Deployment my-pipeline has no Environment prod.`
+- Changed: `env list` takes the deployment as a required argument and has
+  `--limit` and `--cursor`. Removed: `--deployment` and `--cluster`.
+- `env list` JSON: `data.stages` becomes `items`, with `nextCursor`. Each item
+  is the Environment object of `env get`. The list holds one deployment, in
+  the order of its environments; before, it held every deployment, sorted by
+  deployment, then order.
+- `env get` JSON, and each `env list` item:
+  - Renamed: `env` → `name`; `detailedMessage` → `message`.
+  - Moved: `infrastructure.cluster`, `infrastructure.namespace`,
+    `infrastructure.triggerType`, `infrastructure.deployPipeline`,
+    `infrastructure.cleanPipeline` → the top level, same names.
+  - Renamed in `qualityGates[]`: `stepName` → `name`, `autotestName` →
+    `autotestProject`, `branchName` → `autotestBranch`.
+  - Removed: `description`. Moved: `projects` → `env projects`.
+  - Added: `available`, `portalUrl`; in `env list` items also
+    `deployPipeline`, `cleanPipeline`, `qualityGates`, `message`.
+  - `status`, `cluster`, `namespace`, `triggerType` and `deployPipeline`, before
+    always a string, can now be `null`.

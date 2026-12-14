@@ -9,6 +9,7 @@ import (
 	"github.com/KubeRocketCI/cli/pkg/cmd/env/get"
 	"github.com/KubeRocketCI/cli/pkg/cmd/env/list"
 	"github.com/KubeRocketCI/cli/pkg/cmd/env/pods"
+	"github.com/KubeRocketCI/cli/pkg/cmd/env/projects"
 )
 
 // NewCmdEnv returns the "env" group cobra.Command with all subcommands attached.
@@ -18,12 +19,13 @@ func NewCmdEnv(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"e"},
 		Short:   "Inspect KRCI environments (Stages)",
 		Long: `Inspect KRCI environments — the Stage resources surfaced as
-"environments" in the Portal — without leaving the terminal. Lists every
-stage in the configured namespace or shows full detail for one (deployment,
-env) pair, including infrastructure, quality gates, and the projects
-deployed there with health, sync, version, image, and ingress URLs. For an
-environment on the cluster the Portal runs on, lists the pods of its
-namespace and the Kubernetes events of that namespace.`,
+"environments" in the Portal — without leaving the terminal. Lists the
+environments of one deployment in order or shows one environment: target
+cluster and namespace, trigger type, Deploy and Clean pipelines, and quality
+gates. Shows the projects deployed in an environment with health, sync,
+version, image, and ingress URLs. For an environment on the cluster the
+Portal runs on, lists the pods of its namespace and the Kubernetes events of
+that namespace.`,
 	}
 
 	cmd.AddCommand(
@@ -31,6 +33,7 @@ namespace and the Kubernetes events of that namespace.`,
 		get.NewCmdGet(f, nil),
 		pods.NewCmdPods(f, nil),
 		events.NewCmdEvents(f, nil),
+		projects.NewCmdProjects(f, nil),
 	)
 
 	return cmd

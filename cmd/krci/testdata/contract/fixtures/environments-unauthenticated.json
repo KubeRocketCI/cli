@@ -1,0 +1,1 @@
+{"error":{"code":"UNAUTHORIZED","reason":"unauthenticated","message":"The request has no token. Give the client a new token and call again. The Portal gives a user token with Copy Token. A call with the same token fails."}}
