@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "name": "my-lib",
+      "namespace": "ns",
+      "type": "library",
+      "language": "python",
+      "buildTool": "python",
+      "framework": null,
+      "gitServer": "gitlab",
+      "gitUrl": null,
+      "defaultBranch": "master",
+      "ciTool": "tekton",
+      "versioningType": "default",
+      "status": "failed",
+      "message": "Failed to push the template to the Git repository: authentication failed",
+      "available": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-lib"
+    }
+  ],
+  "nextCursor": null
+}

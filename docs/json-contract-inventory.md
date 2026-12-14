@@ -216,9 +216,18 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-list)
 
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
-| projects | `krci project list -o json` | 0 | bare | empty |
+| page | `krci project list -o json` | 0 | bare | empty |
+| empty | `krci project list -o json` | 0 | bare | empty |
+| next-cursor | `krci project list --limit 1 -o json` | 0 | bare | empty |
+| cursor | `krci project list --limit 1 --cursor eyJhZnRlciI6Im15LWFwcCJ9 -o json` | 0 | bare | empty |
+| type | `krci project list --type library -o json` | 0 | bare | empty |
+| search | `krci project list --search LIB -o json` | 0 | bare | empty |
 | namespace-flag | `krci project list -n team-b -o json` | 0 | bare | empty |
-| unauthorized | `krci project list -o json` | 1 | empty | `Error: authentication required: listing projects: unauthorized: please run 'krci auth login'` |
+| limit-out-of-range | `krci project list --limit 101 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 100 or less. `` |
+| limit-zero | `krci project list --limit 0 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 1 or more. `` |
+| empty-cursor | `krci project list --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+| permission-denied | `krci project list -o json` | 1 | empty | `Error: The Caller has no permission to list Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| unauthorized | `krci project list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci project list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | insecure-portal-url | `KRCI_PORTAL_URL=http://portal.example.com krci project list -o json` | 1 | empty | `Error: invalid portal URL: must use https, or http on localhost or a loopback IP: http://portal.example.com` |
 
@@ -229,10 +238,15 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-get-name)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | detail | `krci project get my-app -o json` | 0 | bare | empty |
-| not-found | `krci project get my-app -o json` | 1 | empty | `Error: project "my-app" not found` |
+| namespace-flag | `krci project get my-app -n team-b -o json` | 0 | bare | empty |
+| new-field | `krci project get my-app -o json` | 0 | bare | empty |
+| not-found | `krci project get my-app -o json` | 1 | empty | `Error: The namespace ns has no Project my-app.` |
 | unknown-reason | `krci project get my-app -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 | reason-with-status-phrase | `krci project get my-app -o json` | 1 | empty | `Error: project "my-app" not found` |
-| unauthorized | `krci project get my-app -o json` | 1 | empty | `Error: authentication required: getting project "my-app": unauthorized: please run 'krci auth login'` |
+| invalid-name | `krci project get My_App -o json` | 1 | empty | `` Error: The input is not valid. `project` has a format that is not valid. `` |
+| dot-name | `krci project get .. -o json` | 1 | empty | `Error: <name> must not be empty, "." or ".."` |
+| permission-denied | `krci project get my-app -o json` | 1 | empty | `Error: The Caller has no permission to get Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| unauthorized | `krci project get my-app -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci project get my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 
 ## `krci project versions`

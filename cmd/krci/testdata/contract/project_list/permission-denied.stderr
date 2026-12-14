@@ -1,0 +1,1 @@
+Error: The Caller has no permission to list Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.

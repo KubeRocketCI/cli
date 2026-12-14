@@ -1,1 +1,1 @@
-Error: authentication required: getting project "my-app": unauthorized: please run 'krci auth login'
+Error: authentication required: unauthorized: please run 'krci auth login'

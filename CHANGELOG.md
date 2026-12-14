@@ -60,3 +60,34 @@ list the commits on GitHub.
     `deployPipeline`, `cleanPipeline`, `qualityGates`, `message`.
   - `status`, `cluster`, `namespace`, `triggerType` and `deployPipeline`, before
     always a string, can now be `null`.
+
+### `project list` and `project get`
+
+- Changed: `project list` and `project get` read the Projects routes of the
+  KubeRocketCI API, one call each, and print its answer unchanged. They send
+  `--namespace` as `namespace`; with no `--namespace` they send none, and the
+  Portal default namespace applies. Before, they read in the configured
+  namespace.
+  - `project list` JSON: an array becomes an object with `items` (the
+    Projects, sorted by name) and `nextCursor`.
+  - `project list` returns at most 50 Projects with no `--limit`, at most
+    100 with it; before, every Codebase. A script that needs all Projects
+    passes `nextCursor` to `--cursor` until it is `null`.
+  - New fields of each Project: `defaultBranch`, `ciTool`, `versioningType`,
+    `message`, `portalUrl`.
+  - `type`, `language`, `buildTool`, `gitServer` and `status`: `null` for a
+    missing value, before `""`. `framework` and `gitUrl`: always present,
+    `null` for a missing value; before, left out.
+  - New flags of `project list`: `--type`, `--search`, `--limit`,
+    `--cursor`.
+  - `project get` rejects a name that is empty, `.` or `..` before the
+    call.
+  - `-o` is checked before the call.
+  - Errors show the message of the API, such as
+    `The namespace ns has no Project my-app.`, before `project "my-app" not
+    found`. A 401 shows `authentication required: unauthorized: please run
+    'krci auth login'`, with no `listing projects:` or `getting project`
+    context.
+  - The table output shows the default branch, the CI tool and the
+    versioning type; `project get` also shows the message and the Portal
+    URL.

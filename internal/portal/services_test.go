@@ -182,10 +182,10 @@ func TestServices_Accessors(t *testing.T) {
 		{
 			name: "project",
 			call: func(ctx context.Context, s *Services) error {
-				_, err := s.Project().List(ctx)
+				_, err := s.Project().List(ctx, ProjectQuery{})
 				return err
 			},
-			path: pathK8sResources,
+			path: "/rest/v1/projects",
 		},
 		{
 			name: "project versions",
@@ -296,4 +296,8 @@ func TestServices_PipelineRunAccessors(t *testing.T) {
 	environment := s.Environment()
 	assert.Same(t, client, environment.client)
 	assert.Equal(t, target.Namespace, environment.namespace)
+
+	project := s.Project()
+	assert.Same(t, client, project.client)
+	assert.Equal(t, target.Namespace, project.namespace)
 }

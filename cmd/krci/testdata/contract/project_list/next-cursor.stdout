@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "name": "my-app",
+      "namespace": "ns",
+      "type": "application",
+      "language": "go",
+      "buildTool": "go",
+      "framework": "gin",
+      "gitServer": "gitlab",
+      "gitUrl": "https://git.example.com/my-org/my-app",
+      "defaultBranch": "main",
+      "ciTool": "tekton",
+      "versioningType": "semver",
+      "status": "created",
+      "message": null,
+      "available": true,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app"
+    }
+  ],
+  "nextCursor": "eyJhZnRlciI6Im15LWFwcCJ9"
+}

@@ -1,19 +1,5 @@
 package portal
 
-// Project represents a KubeRocketCI Codebase resource.
-type Project struct {
-	Name      string `json:"name"`
-	Namespace string `json:"namespace"`
-	Type      string `json:"type"`
-	Language  string `json:"language"`
-	BuildTool string `json:"buildTool"`
-	Framework string `json:"framework,omitempty"`
-	GitServer string `json:"gitServer"`
-	GitURL    string `json:"gitUrl,omitempty"`
-	Status    string `json:"status"`
-	Available bool   `json:"available"`
-}
-
 // Deployment represents a KubeRocketCI CDPipeline resource.
 type Deployment struct {
 	Name            string   `json:"name"`

@@ -2,6 +2,8 @@ package portal
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 	"github.com/KubeRocketCI/cli/internal/ptr"
@@ -9,92 +11,132 @@ import (
 
 var codebaseConfig = newK8sResourceConfig("v2.edp.epam.com", "v1", "Codebase", "codebase", "codebases")
 
-// ProjectService provides access to Codebase resources via the portal REST API.
+// ProjectService reads Projects through the Projects routes: one API call for
+// each method. An empty namespace is not sent, and the Portal default applies.
 type ProjectService struct {
-	client      *restapi.ClientWithResponses
-	clusterName string
-	namespace   string
+	client    *restapi.ClientWithResponses
+	namespace string
 }
 
-// NewProjectService creates a ProjectService for the given cluster and namespace.
-func NewProjectService(client *restapi.ClientWithResponses, clusterName, namespace string) *ProjectService {
-	return &ProjectService{client: client, clusterName: clusterName, namespace: namespace}
+func NewProjectService(client *restapi.ClientWithResponses, namespace string) *ProjectService {
+	return &ProjectService{client: client, namespace: namespace}
 }
 
-// List returns all Codebases in the configured namespace.
-func (s *ProjectService) List(ctx context.Context) ([]Project, error) {
-	ns := s.namespace
-	body := restapi.K8sListJSONRequestBody{
-		ClusterName:    s.clusterName,
-		Namespace:      &ns,
-		ResourceConfig: codebaseConfig.ResourceConfig,
+// ProjectQuery: an empty field and a nil Limit are not sent. Type and Limit are
+// sent as given; the API checks them.
+type ProjectQuery struct {
+	Type   string
+	Search string
+	Limit  *int
+	Cursor string
+}
+
+func (s *ProjectService) List(ctx context.Context, q ProjectQuery) (*ProjectPage, error) {
+	params := &restapi.ProjectListParams{
+		Namespace: optional(s.namespace),
+		Search:    optional(q.Search),
+		Limit:     q.Limit,
+		Cursor:    optional(q.Cursor),
 	}
 
-	resp, err := s.client.K8sListWithResponse(ctx, body)
+	if q.Type != "" {
+		params.Type = ptr.To(restapi.ProjectListParamsType(q.Type))
+	}
+
+	resp, err := s.client.ProjectListWithResponse(ctx, params)
 	if err != nil {
 		return nil, withContext(err, "listing projects")
 	}
 
-	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, withContext(err, "listing projects")
-	}
-
-	projects := make([]Project, 0, len(resp.JSON200.Items))
-	for _, item := range resp.JSON200.Items {
-		p := mapK8sProject(
-			item.Metadata.Name, ptr.Deref(item.Metadata.Namespace, ""),
-			item.Spec, item.Status,
-		)
-		projects = append(projects, p)
-	}
-
-	return projects, nil
+	return decodeTagged[ProjectPage](resp.StatusCode(), resp.Body, "project list")
 }
 
-// Get returns a single Codebase by name.
 func (s *ProjectService) Get(ctx context.Context, name string) (*Project, error) {
-	ns := s.namespace
-	body := restapi.K8sGetJSONRequestBody{
-		ClusterName:    s.clusterName,
-		Namespace:      &ns,
-		Name:           name,
-		ResourceConfig: codebaseConfig.ResourceConfig,
-	}
-
-	resp, err := s.client.K8sGetWithResponse(ctx, body)
+	resp, err := s.client.ProjectGetWithResponse(ctx, name,
+		&restapi.ProjectGetParams{Namespace: optional(s.namespace)})
 	if err != nil {
 		return nil, withContext(err, "getting project %q", name)
 	}
 
-	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, withContext(err, "getting project %q", name)
-	}
-
-	p := mapK8sProject(
-		resp.JSON200.Metadata.Name, ptr.Deref(resp.JSON200.Metadata.Namespace, ""),
-		resp.JSON200.Spec, resp.JSON200.Status,
-	)
-
-	return &p, nil
+	return decodeTagged[Project](resp.StatusCode(), resp.Body, "project")
 }
 
-// mapK8sProject extracts a Project from typed K8s resource fields.
-func mapK8sProject(name, namespace string, spec, status *map[string]any) Project {
-	s := ptr.Deref(spec, nil)
-	st := ptr.Deref(status, nil)
+type Project struct {
+	Name           string  `json:"name"`
+	Namespace      string  `json:"namespace"`
+	Type           *string `json:"type"`
+	Language       *string `json:"language"`
+	BuildTool      *string `json:"buildTool"`
+	Framework      *string `json:"framework"`
+	GitServer      *string `json:"gitServer"`
+	GitURL         *string `json:"gitUrl"`
+	DefaultBranch  *string `json:"defaultBranch"`
+	CITool         *string `json:"ciTool"`
+	VersioningType *string `json:"versioningType"`
+	Status         *string `json:"status"`
+	Message        *string `json:"message"`
+	Available      bool    `json:"available"`
+	PortalURL      *string `json:"portalUrl"`
 
-	return Project{
-		Name:      name,
-		Namespace: namespace,
-		Type:      stringVal(s, "type"),
-		Language:  stringVal(s, "lang"),
-		BuildTool: stringVal(s, "buildTool"),
-		Framework: stringVal(s, "framework"),
-		GitServer: stringVal(s, "gitServer"),
-		GitURL:    stringVal(st, "gitWebUrl"),
-		Status:    stringVal(st, "status"),
-		Available: availableVal(st),
+	raw json.RawMessage
+}
+
+func (p *Project) UnmarshalJSON(b []byte) error {
+	type fields Project
+
+	var f fields
+	if err := json.Unmarshal(b, &f); err != nil {
+		return err
 	}
+
+	*p = Project(f)
+	p.raw = slices.Clone(b)
+
+	return nil
+}
+
+// MarshalJSON encodes the struct fields when no API response was decoded.
+func (p Project) MarshalJSON() ([]byte, error) {
+	if p.raw != nil {
+		return p.raw, nil
+	}
+
+	type fields Project
+
+	return json.Marshal(fields(p))
+}
+
+// ProjectPage: Items are sorted by name.
+type ProjectPage struct {
+	Items      []Project `json:"items"`
+	NextCursor *string   `json:"nextCursor"`
+
+	raw json.RawMessage
+}
+
+func (p *ProjectPage) UnmarshalJSON(b []byte) error {
+	type fields ProjectPage
+
+	var f fields
+	if err := json.Unmarshal(b, &f); err != nil {
+		return err
+	}
+
+	*p = ProjectPage(f)
+	p.raw = slices.Clone(b)
+
+	return nil
+}
+
+// MarshalJSON encodes the struct fields when no API response was decoded.
+func (p ProjectPage) MarshalJSON() ([]byte, error) {
+	if p.raw != nil {
+		return p.raw, nil
+	}
+
+	type fields ProjectPage
+
+	return json.Marshal(fields(p))
 }
 
 func stringVal(m map[string]any, key string) string {

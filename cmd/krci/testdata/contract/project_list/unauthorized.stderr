@@ -1,1 +1,1 @@
-Error: authentication required: listing projects: unauthorized: please run 'krci auth login'
+Error: authentication required: unauthorized: please run 'krci auth login'

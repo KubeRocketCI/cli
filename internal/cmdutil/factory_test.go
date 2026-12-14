@@ -419,7 +419,7 @@ func TestFactoryServices_TargetFromConfig(t *testing.T) {
 	services, err := newGatedFactory(srv.URL).Services()
 	require.NoError(t, err)
 
-	_, err = services.Project().List(t.Context())
+	_, err = services.ProjectVersions().List(t.Context(), "my-app", "")
 	require.ErrorIs(t, err, portal.ErrUnauthorized)
 	assert.Equal(t, "c", cluster.Load())
 	assert.Equal(t, "ns", namespace.Load())
@@ -487,7 +487,7 @@ func TestFactoryServices_NamespaceFlag(t *testing.T) {
 
 			require.NoError(t, err)
 
-			_, err = services.Project().List(t.Context())
+			_, err = services.ProjectVersions().List(t.Context(), "my-app", "")
 			require.ErrorIs(t, err, portal.ErrUnauthorized)
 
 			_, err = services.PipelineRun().List(t.Context(), portal.PipelineRunQuery{})
