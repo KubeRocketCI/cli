@@ -1,0 +1,16 @@
+{
+  "name": "feature/gone",
+  "project": "my-app",
+  "default": false,
+  "release": false,
+  "version": null,
+  "buildPipeline": "github-go-gin-app-build-default",
+  "reviewPipeline": "github-go-gin-app-review",
+  "securityPipeline": "security-go",
+  "lastSuccessfulBuild": null,
+  "status": "created",
+  "message": "The Git branch feature/gone is not in the Git repository.",
+  "available": false,
+  "stale": true,
+  "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app?tab=branches"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "feature/team/x",
+  "project": "my-app",
+  "default": false,
+  "release": false,
+  "version": null,
+  "buildPipeline": null,
+  "reviewPipeline": "github-go-gin-app-review",
+  "securityPipeline": null,
+  "lastSuccessfulBuild": null,
+  "status": "in_progress",
+  "message": null,
+  "available": false,
+  "stale": false,
+  "portalUrl": null
+}

@@ -87,6 +87,7 @@ stable enough to treat `krci` as a first-class agent tool.
 |---------------|----------------------------------------------------------------------------------|-------------------------------------------|
 | Authentication | OIDC + PKCE browser flow, AES-256-GCM token storage, OS keyring integration      | [`docs/auth.md`](docs/auth.md)            |
 | Projects       | List and inspect projects, list their built image versions, build a branch      | [`docs/project.md`](docs/project.md)      |
+| Branches       | List the branches of a project, read one by its Git branch name                 | [`docs/branch.md`](docs/branch.md)        |
 | Deployments    | Inspect deployments, their apps, environments, and promotion gates               | [`docs/deployment.md`](docs/deployment.md)|
 | Environments   | List the envs of a deployment; targets, gates, deployed projects, pods, events   | [`docs/env.md`](docs/env.md)              |
 | Pipeline runs  | Find, follow, and diagnose Tekton runs; read task and step logs                  | [`docs/pipelinerun.md`](docs/pipelinerun.md) |
@@ -169,6 +170,7 @@ start with the area you care about.
 krci [--portal-url <url>] [--namespace <namespace>]
   auth        login | status | logout
   project     list | get <name> | deployments <name> | versions <name> | build <name>
+  branch      list <project> | get <project> <branch>
   deployment  list | get <name>
   env         list <deployment> | get | projects | pods | events <deployment> <env>
   pipelinerun list | get <name> | logs <name> | start <pipeline> | stop <name>...   (also filters, --wait)
@@ -202,7 +204,7 @@ it before the first Portal call.
 
 | Commands | With `--namespace` | With no `--namespace` |
 |---|---|---|
-| `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
+| `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
 | `pipelinerun stop` | The CLI sends the value as `namespace` of each run | The CLI sends no `namespace`; the Portal default namespace applies |
 | `env list`, `env get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
 | `project deployments`, `versions`, `deployment list`, `get`, `env projects`, `pods`, `events` | The CLI reads in that namespace | The CLI reads in the configured namespace: `KRCI_NAMESPACE`, else `namespace` in `config.yaml` (the Portal default at login) |

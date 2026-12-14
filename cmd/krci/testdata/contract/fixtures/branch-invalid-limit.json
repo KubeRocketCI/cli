@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "reason": "invalid_input",
+    "message": "The input is not valid. `limit` must be 100 or less."
+  }
+}

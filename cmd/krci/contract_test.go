@@ -135,7 +135,21 @@ const (
 	pathProjects       = "/rest/v1/projects"
 	projectsCursor     = "eyJhZnRlciI6Im15LWFwcCJ9"
 	invalidProjectName = "My_App"
+
+	cmdBranchList     = "branch list"
+	cmdBranchGet      = "branch get"
+	pathBranches      = "/rest/v1/projects/" + projectName + "/branches"
+	branchCursor      = "eyJ2IjoxLCJrIjpbIm1haW4iXX0"
+	branchRelease     = "release/1.0"
+	branchTwoSlashes  = "feature/team/x"
+	branchStale       = "feature/gone"
+	nameBranchSlash   = "slash-in-name"
+	nameBranch403     = "permission-denied"
+	nameBranchMissing = "project-not-found"
 )
+
+// longBranch is one character over the 253 of a Git branch name of the API.
+var longBranch = strings.Repeat("b", 254)
 
 // longName is one character over the 63 a label value may hold: a label
 // selector with it answers 400, a get by it 404.
@@ -470,6 +484,60 @@ var contractRows = []contractRow{
 		wantExit: 1, name: "long-env-name"},
 	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatUnknown, fixture: "none",
 		wantExit: 1, name: nameUnknownFormat},
+
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches", name: "page"},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-empty", name: "empty"},
+	{cmd: cmdBranchList, args: []string{projectName, "--limit", "1"}, format: formatJSON, fixture: "branches-next",
+		name: "next-cursor"},
+	{cmd: cmdBranchList, args: []string{projectName, "--limit", "1", "--cursor", branchCursor}, format: formatJSON,
+		fixture: "branches-cursor", name: "cursor"},
+	{cmd: cmdBranchList, args: []string{projectName, "--limit", "101"}, format: formatJSON,
+		fixture: "branches-invalid-limit", wantExit: 1, name: "limit-out-of-range"},
+	{cmd: cmdBranchList, args: []string{projectName, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "branches-namespace", name: nameNamespaceFlag},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-404", wantExit: 1,
+		name: nameBranchMissing},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-403", wantExit: 1,
+		name: nameBranch403},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-401", wantExit: 1,
+		name: nameUnauthorized},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-404-unknown-reason",
+		wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdBranchList, args: []string{"My_App"}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "invalid-project"},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatUnknown, fixture: "none", wantExit: 1,
+		name: nameUnknownFormat},
+	{cmd: cmdBranchList, args: []string{projectName, "--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "empty-cursor"},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch", name: "detail"},
+	{cmd: cmdBranchGet, args: []string{projectName, branchRelease}, format: formatJSON, fixture: "branch-release",
+		name: nameBranchSlash},
+	{cmd: cmdBranchGet, args: []string{projectName, branchTwoSlashes}, format: formatJSON,
+		fixture: "branch-two-slashes", name: "two-slashes-in-name"},
+	{cmd: cmdBranchGet, args: []string{projectName, branchStale}, format: formatJSON, fixture: "branch-stale",
+		name: "stale"},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch-newer-field",
+		name: "field-of-a-newer-contract"},
+	{cmd: cmdBranchGet, args: []string{projectName, "main", "-n", selectedNamespace}, format: formatJSON,
+		fixture: "branch-namespace", name: nameNamespaceFlag},
+	{cmd: cmdBranchGet, args: []string{projectName, branchRelease}, format: formatJSON, fixture: "branch-409",
+		wantExit: 1, name: "branch-ambiguous"},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch-project-404",
+		wantExit: 1, name: nameBranchMissing},
+	{cmd: cmdBranchGet, args: []string{projectName, "ghost"}, format: formatJSON, fixture: "branch-404",
+		wantExit: 1, name: "branch-not-found"},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch-404-unknown-reason",
+		wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch-403",
+		wantExit: 1, name: nameBranch403},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch-401",
+		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdBranchGet, args: []string{projectName, ".."}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "dot-segment"},
+	{cmd: cmdBranchGet, args: []string{projectName, longBranch}, format: formatJSON, fixture: "branch-400",
+		wantExit: 1, name: "long-branch-name"},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatUnknown, fixture: "none", wantExit: 1,
+		name: nameUnknownFormat},
 }
 
 // stopTooMany is one name over the 100 that one stop call takes.
@@ -495,6 +563,9 @@ type route struct {
 	bodyContains                               []string
 	status                                     int
 	body, contentType                          string
+
+	// escapedPath, when set, is the path as sent, percent-encoding included.
+	escapedPath string
 }
 
 // request is what a route matches besides the method, path and raw query.
@@ -512,7 +583,8 @@ func (rt route) matches(r *http.Request, req request) bool {
 		rt.namespace == req.namespace && (rt.namespace != "" || !req.namespaceSent) &&
 		strings.Contains(r.URL.RawQuery, rt.query) &&
 		(rt.params == nil || maps.EqualFunc(rt.params, r.URL.Query(), slices.Equal[[]string])) &&
-		!slices.ContainsFunc(rt.bodyContains, func(s string) bool { return !strings.Contains(req.body, s) })
+		!slices.ContainsFunc(rt.bodyContains, func(s string) bool { return !strings.Contains(req.body, s) }) &&
+		(rt.escapedPath == "" || rt.escapedPath == r.URL.EscapedPath())
 }
 
 func (rt route) in(ns string) route {
@@ -723,6 +795,18 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	projects := getQuery(pathProjects, url.Values{}, "projects-page")
 	projectsWith := func(params url.Values, body string) route { return getQuery(pathProjects, params, body) }
 	projectRead := getQuery(pathProjects+"/"+projectName, url.Values{}, "project-read")
+	branchPage := func(params url.Values, body string) route { return getQuery(pathBranches, params, body) }
+	branchList := branchPage(url.Values{}, "branches-page")
+	// branchRead matches the branch segment as sent: escaped.
+	branchRead := func(name, escaped, body string) route {
+		rt := getQuery(pathBranches+"/"+name, url.Values{}, body)
+		rt.escapedPath = pathBranches + "/" + escaped
+
+		return rt
+	}
+	branchMain := branchRead("main", "main", "branch-main")
+	branchReleaseRead := branchRead(branchRelease, "release%2F1.0", "branch-release")
+
 	return map[string][]route{
 		"runs":                     {runs},
 		"runs-namespace":           {inSelectedNamespace(runs)},
@@ -836,6 +920,34 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 			http.StatusBadRequest, file("project-invalid-name"))},
 		"project-403": {fail(projectRead, http.StatusForbidden, file("project-permission-denied"))},
 		"project-401": {fail(projectRead, http.StatusUnauthorized, file("unauthenticated"))},
+
+		"branches":       {branchList},
+		"branches-empty": {branchPage(url.Values{}, "branches-empty")},
+		"branches-next":  {branchPage(url.Values{"limit": {"1"}}, "branches-next")},
+		"branches-cursor": {branchPage(url.Values{"limit": {"1"}, "cursor": {branchCursor}},
+			"branches-cursor")},
+		"branches-invalid-limit": {fail(branchPage(url.Values{"limit": {"101"}}, "branches-page"),
+			http.StatusBadRequest, file("branch-invalid-limit"))},
+		"branches-namespace": {inSelectedNamespace(branchList)},
+		"branches-404":       {fail(branchList, http.StatusNotFound, file("branch-project-not-found"))},
+		"branches-403":       {fail(branchList, http.StatusForbidden, file("branch-permission-denied"))},
+		"branches-401":       {fail(branchList, http.StatusUnauthorized, file("unauthenticated"))},
+		"branch":             {branchMain},
+		"branch-release":     {branchReleaseRead},
+		"branch-two-slashes": {branchRead(branchTwoSlashes, "feature%2Fteam%2Fx", "branch-two-slashes")},
+		"branch-stale":       {branchRead(branchStale, "feature%2Fgone", "branch-stale")},
+		"branch-newer-field": {branchRead("main", "main", "branch-newer-field")},
+		"branch-namespace":   {inSelectedNamespace(branchMain)},
+		"branch-409":         {fail(branchReleaseRead, http.StatusConflict, file("branch-ambiguous"))},
+		"branch-project-404": {fail(branchMain, http.StatusNotFound, file("branch-project-not-found"))},
+		"branch-404": {fail(branchRead("ghost", "ghost", "branch-main"), http.StatusNotFound,
+			file("branch-not-found"))},
+		"branch-404-unknown-reason": {fail(branchMain, http.StatusNotFound, unknownReason)},
+		"branch-403":                {fail(branchMain, http.StatusForbidden, file("branch-permission-denied"))},
+		"branch-401":                {fail(branchMain, http.StatusUnauthorized, file("unauthenticated"))},
+		"branch-400": {fail(branchRead(longBranch, longBranch, "branch-main"), http.StatusBadRequest,
+			file("branch-invalid-name"))},
+		"branches-404-unknown-reason": {fail(branchList, http.StatusNotFound, unknownReason)},
 	}, files
 }
 
@@ -908,7 +1020,7 @@ func portalStub(t *testing.T, routes []route, cluster, token string, log *served
 			}
 		}
 
-		t.Errorf("unmatched request %s %s %+v query=%q", r.Method, r.URL.Path, req, r.URL.RawQuery)
+		t.Errorf("unmatched request %s %s %+v query=%q", r.Method, r.URL.EscapedPath(), req, r.URL.RawQuery)
 		w.WriteHeader(http.StatusInternalServerError)
 		log.add("")
 	})
@@ -992,6 +1104,8 @@ var oneCallVerbs = map[string]bool{
 	cmdEnvGet:          true,
 	cmdProjectList:     true,
 	cmdProjectGet:      true,
+	cmdBranchList:      true,
+	cmdBranchGet:       true,
 }
 
 // rawAnswerVerbs print the API answer of a success unchanged, unknown fields
@@ -1000,6 +1114,8 @@ var rawAnswerVerbs = map[string]bool{
 	cmdPipelineRunLogs: true,
 	cmdProjectList:     true,
 	cmdProjectGet:      true,
+	cmdBranchList:      true,
+	cmdBranchGet:       true,
 }
 
 // stubResult is one CLI run against the stub portal.

@@ -28,6 +28,8 @@ verbs are
 [`pipelinerun stop`](#krci-pipelinerun-stop-name),
 [`project list`](#krci-project-list),
 [`project get`](#krci-project-get-name),
+[`branch list`](#krci-branch-list-project),
+[`branch get`](#krci-branch-get-project-branch),
 [`deployment list`](#krci-deployment-list),
 [`env list`](#krci-env-list-deployment),
 [`env get`](#krci-env-get-deployment-env), and
@@ -1129,6 +1131,87 @@ Rules:
   token has none; RFC3339 in UTC, `null` when neither is set.
 - `user` and `name` are omitted when the token claims cannot be decoded; the
   session is still valid in that case.
+
+## `krci branch list <project>`
+
+Bare object, no envelope: the answer of the list call of the KubeRocketCI API
+(`GET /rest/v1/projects/{project}/branches`) as is, a field that krci does not
+know included.
+
+```json
+{
+  "items": [
+    {
+      "name": "release/1.0",
+      "project": "my-app",
+      "default": false,
+      "release": true,
+      "version": "1.0.0-RC",
+      "buildPipeline": "github-go-gin-app-build-default",
+      "reviewPipeline": "github-go-gin-app-review",
+      "securityPipeline": null,
+      "lastSuccessfulBuild": "3",
+      "status": "created",
+      "message": null,
+      "available": true,
+      "stale": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app?tab=branches"
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+### Branch object
+
+Each item of `items`, and the output of
+[`branch get`](#krci-branch-get-project-branch). Every field is always
+present; a value that the Branch does not have is `null`.
+
+| Field | Value |
+|---|---|
+| `name` | Git branch name; it identifies the Branch in its Project |
+| `project` | Project name |
+| `default` | `true` for the default branch of the Project |
+| `release` | `true` for a release branch |
+| `version` | Version of the Branch; `null` when the versioning type gives none |
+| `buildPipeline`, `reviewPipeline`, `securityPipeline` | Tekton Pipeline names, or `null` |
+| `lastSuccessfulBuild` | Build number; `null` before the first successful build |
+| `status` | Status that the platform reports: `created`, `in_progress`, `failed`, ... |
+| `message` | Status message; for a stale Branch, the message of its `Stale` condition |
+| `available` | `true` when the status is `created` and the Branch is not stale: a build can start. The table shows it as READY |
+| `stale` | `true` when the codebase operator did not find the Git branch in the Git repository at its last check; always `false` for the default branch. Absent from a Portal before API contract 2.6.0 |
+| `portalUrl` | Link to the Branches tab of the Project in the Portal, or `null` |
+
+Rules:
+
+- One call of the API. `nextCursor` is `null` on the last page; pass it to
+  `--cursor` for the next page. The CLI reads no next page by itself.
+- `--limit` is sent as given; the API answers 50 items by default and refuses
+  a value out of 1 to 100 with its message, exit `1`.
+- An empty `items` exits `0`.
+- Errors are reported on stderr only, with the message of the API, e.g.
+  `The namespace ns has no Project my-app.` (`project_not_found`) or the
+  `permission_denied` message. A 401 prints `authentication required:
+  unauthorized: please run 'krci auth login'`.
+
+## `krci branch get <project> <branch>`
+
+Bare object, no envelope: the answer of the read call of the KubeRocketCI API
+(`GET /rest/v1/projects/{project}/branches/{branch}`) as is, the
+[Branch object](#branch-object). `<branch>` is the Git branch name; a slash in
+it is sent as `%2F`.
+
+Rules:
+
+- One call of the API.
+- A Branch with `stale` `true` exits `0`; `available` is then `false`.
+- Errors are reported on stderr only, with the message of the API:
+  `project_not_found` and `branch_not_found` (404), `branch_ambiguous` (409:
+  two Branch resources of the Project have the Git branch name),
+  `permission_denied` (403), `invalid_input` (400, e.g. a name over 253
+  characters). A tag that krci does not know shows its message as is.
+- `<branch>` `.` or `..` is refused before the call, exit `1`.
 
 ## Error envelope
 

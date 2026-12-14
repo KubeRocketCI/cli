@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "CONFLICT",
+    "reason": "branch_ambiguous",
+    "message": "More than one Branch resource of the Project my-app has the Git branch release/1.0. A platform administrator removes the duplicate."
+  }
+}

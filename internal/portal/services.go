@@ -114,6 +114,12 @@ func (s *Services) PipelineRunStart() *PipelineRunStartService {
 	return NewPipelineRunStartService(s.client, s.target.Namespace)
 }
 
+// Branch returns the branch service of Target.Namespace; empty sends no
+// namespace.
+func (s *Services) Branch() *BranchService {
+	return NewBranchService(s.client, s.target.Namespace)
+}
+
 // ProjectBuild returns the project build service of the target.
 func (s *Services) ProjectBuild() *ProjectBuildService {
 	return NewProjectBuildService(s.client, s.target.Namespace)

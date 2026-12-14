@@ -9,6 +9,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/cmdutil"
 	"github.com/KubeRocketCI/cli/internal/config"
 	"github.com/KubeRocketCI/cli/pkg/cmd/auth"
+	"github.com/KubeRocketCI/cli/pkg/cmd/branch"
 	"github.com/KubeRocketCI/cli/pkg/cmd/deployment"
 	"github.com/KubeRocketCI/cli/pkg/cmd/env"
 	"github.com/KubeRocketCI/cli/pkg/cmd/pipelinerun"
@@ -35,6 +36,7 @@ func NewCmdRoot(f *cmdutil.Factory, v, commit, date string) *cobra.Command {
 	cmd.AddCommand(
 		auth.NewCmdAuth(f),
 		project.NewCmdProject(f),
+		branch.NewCmdBranch(f),
 		deployment.NewCmdDeployment(f),
 		env.NewCmdEnv(f),
 		pipelinerun.NewCmdPipelineRun(f),

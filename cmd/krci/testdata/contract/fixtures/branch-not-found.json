@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "reason": "branch_not_found",
+    "message": "The Project my-app has no Branch ghost."
+  }
+}
