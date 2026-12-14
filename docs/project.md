@@ -145,11 +145,10 @@ krci project get payments-api -o json | jq -r '.defaultBranch'
 | Condition                    | Message                                                                                                   |
 |------------------------------|-----------------------------------------------------------------------------------------------------------|
 | No such project (`project_not_found`) | The message of the API: `The namespace team-a has no Project payments-api.`                        |
-| Name not valid (`invalid_input`) | The message of the API: ``The input is not valid. `project` has a format that is not valid.``          |
 | No RBAC (`permission_denied`) | The message of the API, which names the namespace, the verb and the resource                             |
 | Not signed in                | `authentication required: unauthorized: please run 'krci auth login'`                                    |
 | A 404 with no message of the API | `project "payments-api" not found`                                                                    |
-| Name empty, `.` or `..`      | `<name> must not be empty, "." or ".."`; no request is sent                                               |
+| Name not lowercase letters, digits and `-` | `<name> must be a valid DNS-1123 name: …`; no request is sent                                |
 
 ## `project deployments`
 

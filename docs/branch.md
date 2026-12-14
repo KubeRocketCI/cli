@@ -98,4 +98,7 @@ Portal URL:            https://portal.example.com/c/core/projects/krci/my-app?ta
 ```
 
 A stale branch exits `0`; its `available` is `false`. `<branch>` `.` or `..`
-is refused before the call; the API refuses a name over 253 characters.
+is refused before the call (`<branch> must not be "." or ".."`); the API
+refuses a name over 253 characters. A `<project>` that is not lowercase
+letters, digits and `-` is refused before the call: `<project> must be a
+valid DNS-1123 name: …`.

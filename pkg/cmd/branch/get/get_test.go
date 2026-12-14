@@ -50,8 +50,8 @@ func TestGet_RefusesBeforeTheCall(t *testing.T) {
 		"invalid name":   {[]string{"My_App", "main"}, "<project> must be a valid DNS-1123 name"},
 		"dot in name":    {[]string{"my.app", "main"}, "lowercase alphanumeric and '-', no dots"},
 		"empty branch":   {[]string{"my-app", ""}, "<branch> must not be empty"},
-		"dot":            {[]string{"my-app", "."}, `<branch> "." is not a Git branch name`},
-		"dot dot":        {[]string{"my-app", ".."}, `<branch> ".." is not a Git branch name`},
+		"dot":            {[]string{"my-app", "."}, `<branch> must not be "." or ".."`},
+		"dot dot":        {[]string{"my-app", ".."}, `<branch> must not be "." or ".."`},
 		"unknown format": {[]string{"my-app", "main", "-o", "xml"}, "unknown output format: xml"},
 	} {
 		opts, err := cmdtest.RunCmd(t, NewCmdGet, tc.args)

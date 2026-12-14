@@ -3,7 +3,6 @@ package get
 
 import (
 	"context"
-	"errors"
 	"io"
 	"strconv"
 
@@ -47,9 +46,8 @@ default branch, CI tool, versioning type, status and Portal link.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Name = args[0]
 
-			// The name is a path segment of the route; the API checks every other value.
-			if opts.Name == "" || opts.Name == "." || opts.Name == ".." {
-				return errors.New(`<name> must not be empty, "." or ".."`)
+			if err := cmdutil.ValidateK8sName("<name>", opts.Name); err != nil {
+				return err
 			}
 
 			if err := render.ValidateJSONOrTable(opts.OutputFormat); err != nil {

@@ -835,9 +835,9 @@ Bare object, no envelope: the answer of the read call of the KubeRocketCI API
 
 Rules:
 
-- `-o` is checked before the call. A name that is empty, `.` or `..` is
-  rejected before the call, exit `1`: `<name> must not be empty, "." or ".."`.
-  The API checks every other name.
+- `-o` is checked before the call. A name that is not lowercase letters,
+  digits and `-` (no dots, at most 253 characters) is rejected before the
+  call, exit `1`: `<name> must be a valid DNS-1123 name: …`.
 - Errors are reported on stderr only, with the message of the API, e.g. `The
   namespace ns has no Project my-app.` A 404 with no message of the API gives
   `project "<name>" not found`.
@@ -1210,7 +1210,10 @@ Rules:
   two Branch resources of the Project have the Git branch name),
   `permission_denied` (403), `invalid_input` (400, e.g. a name over 253
   characters). A tag that krci does not know shows its message as is.
-- `<branch>` `.` or `..` is refused before the call, exit `1`.
+- `<branch>` `.` or `..` is refused before the call, exit `1`:
+  `<branch> must not be "." or ".."`. A `<project>` that is not lowercase
+  letters, digits and `-` is refused before the call: `<project> must be a
+  valid DNS-1123 name: …`.
 
 ## Error envelope
 

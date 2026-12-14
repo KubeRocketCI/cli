@@ -244,8 +244,9 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-get-name)
 | not-found | `krci project get my-app -o json` | 1 | empty | `Error: The namespace ns has no Project my-app.` |
 | unknown-reason | `krci project get my-app -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 | reason-with-status-phrase | `krci project get my-app -o json` | 1 | empty | `Error: project "my-app" not found` |
-| invalid-name | `krci project get My_App -o json` | 1 | empty | `` Error: The input is not valid. `project` has a format that is not valid. `` |
-| dot-name | `krci project get .. -o json` | 1 | empty | `Error: <name> must not be empty, "." or ".."` |
+| invalid-name | `krci project get My_App -o json` | 1 | empty | `Error: <name> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
+| dotted-name | `krci project get my.app -o json` | 1 | empty | `Error: <name> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
+| dot-name | `krci project get .. -o json` | 1 | empty | `Error: <name> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
 | permission-denied | `krci project get my-app -o json` | 1 | empty | `Error: The Caller has no permission to get Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci project get my-app -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci project get my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
@@ -384,6 +385,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-list-project)
 | unauthorized | `krci branch list my-app -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-reason | `krci branch list my-app -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 | invalid-project | `krci branch list My_App -o json` | 1 | empty | `Error: <project> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
+| dotted-project | `krci branch list my.app -o json` | 1 | empty | `Error: <project> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
 | unknown-format | `krci branch list my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | empty-cursor | `krci branch list my-app --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
 | cursor-swallows-a-flag | `krci branch list my-app --cursor --limit 5 -o json` | 1 | empty | `Error: flag needs an argument: --cursor` |
@@ -406,6 +408,6 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-get-project-branch)
 | unknown-reason | `krci branch get my-app main -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 | permission-denied | `krci branch get my-app main -o json` | 1 | empty | `Error: The Caller has no permission to get Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci branch get my-app main -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
-| dot-segment | `krci branch get my-app .. -o json` | 1 | empty | `Error: <branch> ".." is not a Git branch name` |
+| dot-segment | `krci branch get my-app .. -o json` | 1 | empty | `Error: <branch> must not be "." or ".."` |
 | long-branch-name | `krci branch get my-app bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -o json` | 1 | empty | `` Error: The input is not valid. `branch` must have 253 or fewer characters. `` |
 | unknown-format | `krci branch get my-app main -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |

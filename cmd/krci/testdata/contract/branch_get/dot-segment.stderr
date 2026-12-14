@@ -1,1 +1,1 @@
-Error: <branch> ".." is not a Git branch name
+Error: <branch> must not be "." or ".."

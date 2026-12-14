@@ -89,7 +89,7 @@ func (opts *StopOptions) validate() error {
 		}
 	}
 
-	return render.ValidateOutputFormat(opts.OutputFormat, render.FormatJSON, render.FormatTable)
+	return render.ValidateJSONOrTable(opts.OutputFormat)
 }
 
 func stopRun(ctx context.Context, opts *StopOptions) error {

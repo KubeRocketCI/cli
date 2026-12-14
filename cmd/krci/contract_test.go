@@ -157,6 +157,9 @@ var longBranch = strings.Repeat("b", 254)
 // selector with it answers 400, a get by it 404.
 var longName = strings.Repeat("l", 64)
 
+// dottedName is a DNS-1123 subdomain that is not a DNS-1123 label.
+const dottedName = "my.app"
+
 // envToken is the default KRCI_TOKEN: an unsigned JWT that expires in 2100.
 var envToken = base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"none"}`)) + "." +
 	base64.RawURLEncoding.EncodeToString([]byte(
@@ -376,8 +379,10 @@ var contractRows = []contractRow{
 		wantExit: 1, name: nameUnknownReason},
 	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-404-status-phrase",
 		wantExit: 1, name: "reason-with-status-phrase"},
-	{cmd: cmdProjectGet, args: []string{invalidProjectName}, format: formatJSON, fixture: "project-400",
+	{cmd: cmdProjectGet, args: []string{invalidProjectName}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "invalid-name"},
+	{cmd: cmdProjectGet, args: []string{dottedName}, format: formatJSON, fixture: "none",
+		wantExit: 1, name: "dotted-name"},
 	{cmd: cmdProjectGet, args: []string{".."}, format: formatJSON, fixture: "none", wantExit: 1, name: "dot-name"},
 	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-403", wantExit: 1,
 		name: "permission-denied"},
@@ -533,6 +538,8 @@ var contractRows = []contractRow{
 		wantExit: 1, name: nameUnknownReason},
 	{cmd: cmdBranchList, args: []string{"My_App"}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "invalid-project"},
+	{cmd: cmdBranchList, args: []string{dottedName}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "dotted-project"},
 	{cmd: cmdBranchList, args: []string{projectName}, format: formatUnknown, fixture: "none", wantExit: 1,
 		name: nameUnknownFormat},
 	{cmd: cmdBranchList, args: []string{projectName, "--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
@@ -950,8 +957,6 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"project-404-unknown-reason": {fail(projectRead, http.StatusNotFound, unknownReason)},
 		"project-404-status-phrase": {
 			fail(projectRead, http.StatusNotFound, file("status-phrase-reason"))},
-		"project-400": {fail(getQuery(pathProjects+"/"+invalidProjectName, url.Values{}, "project-read"),
-			http.StatusBadRequest, file("project-invalid-name"))},
 		"project-403": {fail(projectRead, http.StatusForbidden, file("project-permission-denied"))},
 		"project-401": {fail(projectRead, http.StatusUnauthorized, file("unauthenticated"))},
 
