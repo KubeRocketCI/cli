@@ -275,10 +275,18 @@ Schema: [json-schemas.md](json-schemas.md#krci-deployment-list)
 
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
-| deployments | `krci deployment list -o json` | 0 | bare | empty |
+| page | `krci deployment list -o json` | 0 | bare | empty |
+| empty | `krci deployment list -o json` | 0 | bare | empty |
+| next-cursor | `krci deployment list --limit 1 -o json` | 0 | bare | empty |
+| cursor | `krci deployment list --limit 1 --cursor eyJvIjoxfQ -o json` | 0 | bare | empty |
+| empty-cursor | `krci deployment list --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+| limit-out-of-range | `krci deployment list --limit 101 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 100 or less. `` |
+| namespace-flag | `krci deployment list -n team-b -o json` | 0 | bare | empty |
+| permission-denied | `krci deployment list -o json` | 1 | empty | `Error: The Caller has no permission to list Deployments in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci deployment list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| unauthenticated | `krci deployment list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unauthorized-plain-body | `krci deployment list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
-| page-not-json | `krci deployment list -o json` | 1 | empty | `Error: listing cdpipelines: unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON` |
+| page-not-json | `krci deployment list -o json` | 1 | empty | `Error: listing deployments: unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON` |
 | unknown-format | `krci deployment list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 
 ## `krci deployment get`
@@ -288,11 +296,14 @@ Schema: [json-schemas.md](json-schemas.md#krci-deployment-get-name)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | detail | `krci deployment get my-pipeline -o json` | 0 | bare | empty |
-| no-stages | `krci deployment get api-pipeline -o json` | 0 | bare | empty |
-| stages-page-not-json | `krci deployment get my-pipeline -o json` | 1 | empty | `Error: listing stages for cdpipeline "my-pipeline": unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON` |
-| not-found | `krci deployment get my-pipeline -o json` | 1 | empty | `Error: deployment "my-pipeline" not found` |
-| long-name | `krci deployment get llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <name> is not a valid deployment name: use at most 63 characters` |
+| namespace-flag | `krci deployment get my-pipeline -n team-b -o json` | 0 | bare | empty |
+| not-found | `krci deployment get ghost -o json` | 1 | empty | `Error: The namespace ns has no Deployment ghost.` |
+| not-found-no-reason | `krci deployment get ghost -o json` | 1 | empty | `Error: deployment "ghost" not found` |
+| unknown-reason | `krci deployment get ghost -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| permission-denied | `krci deployment get my-pipeline -o json` | 1 | empty | `Error: The Caller has no permission to get Deployments in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci deployment get my-pipeline -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| page-not-json | `krci deployment get my-pipeline -o json` | 1 | empty | `Error: getting deployment: unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON` |
+| long-name | `krci deployment get llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <name> is not a valid deployment name: use at most 63 characters` |
 | unknown-format | `krci deployment get my-pipeline -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 
 ## `krci env list`

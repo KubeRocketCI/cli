@@ -108,7 +108,8 @@ const (
 	missingEnv    = "prod"
 	envNamespace  = "my-pipeline-dev"
 
-	emptyDeployment = "api-pipeline"
+	pathDeployments   = "/rest/v1/deployments"
+	deploymentsCursor = "eyJvIjoxfQ"
 
 	pathResources = "/rest/v1/resources/"
 	pathList      = pathResources + "list"
@@ -393,24 +394,44 @@ var contractRows = []contractRow{
 	{cmd: cmdProjectDeployments, args: []string{projectName}, format: formatJSON, fixture: "cdpipelines-401",
 		wantExit: 1, name: nameUnauthorized},
 
-	{cmd: cmdDeploymentList, format: formatJSON, fixture: "project", name: "deployments"},
-	{cmd: cmdDeploymentList, format: formatJSON, fixture: "cdpipelines-401", wantExit: 1, name: nameUnauthorized},
-	{cmd: cmdDeploymentList, format: formatJSON, fixture: "cdpipelines-401-plain", wantExit: 1,
+	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments", name: "page"},
+	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments-empty", name: "empty"},
+	{cmd: cmdDeploymentList, args: []string{"--limit", "1"}, format: formatJSON, fixture: "deployments-first",
+		name: "next-cursor"},
+	{cmd: cmdDeploymentList, args: []string{"--limit", "1", "--cursor", deploymentsCursor}, format: formatJSON,
+		fixture: "deployments-last", name: "cursor"},
+	{cmd: cmdDeploymentList, args: []string{"--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "empty-cursor"},
+	{cmd: cmdDeploymentList, args: []string{"--limit", "101"}, format: formatJSON, fixture: "deployments-400",
+		wantExit: 1, name: "limit-out-of-range"},
+	{cmd: cmdDeploymentList, args: []string{"-n", selectedNamespace}, format: formatJSON,
+		fixture: "deployments-namespace", name: nameNamespaceFlag},
+	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments-403", wantExit: 1, name: "permission-denied"},
+	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments-401", wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments-401-tagged", wantExit: 1,
+		name: "unauthenticated"},
+	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments-401-plain", wantExit: 1,
 		name: "unauthorized-plain-body"},
-	{cmd: cmdDeploymentList, format: formatJSON, fixture: "cdpipelines-page", wantExit: 1, name: "page-not-json"},
-	{cmd: cmdDeploymentList, format: formatUnknown, fixture: "project", wantExit: 1, name: nameUnknownFormat},
-	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "env", name: "detail"},
-	{cmd: cmdDeploymentGet, args: []string{emptyDeployment}, format: formatJSON, fixture: "project",
-		name: "no-stages"},
-	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "stages-page", wantExit: 1,
-		name: "stages-page-not-json"},
-	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "cdpipeline-404",
-		wantExit: 1, name: nameNotFound},
+	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments-html", wantExit: 1, name: "page-not-json"},
+	{cmd: cmdDeploymentList, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
+	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "deployment", name: "detail"},
+	{cmd: cmdDeploymentGet, args: []string{envDeployment, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "deployment-namespace", name: nameNamespaceFlag},
+	{cmd: cmdDeploymentGet, args: []string{"ghost"}, format: formatJSON, fixture: "deployment-404", wantExit: 1,
+		name: nameNotFound},
+	{cmd: cmdDeploymentGet, args: []string{"ghost"}, format: formatJSON, fixture: "deployment-404-no-reason",
+		wantExit: 1, name: "not-found-no-reason"},
+	{cmd: cmdDeploymentGet, args: []string{"ghost"}, format: formatJSON, fixture: "deployment-404-unknown-reason",
+		wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "deployment-403",
+		wantExit: 1, name: "permission-denied"},
+	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "deployment-401",
+		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "deployment-html",
+		wantExit: 1, name: "page-not-json"},
 	{cmd: cmdDeploymentGet, args: []string{longName}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "long-name"},
-	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "cdpipeline-401",
-		wantExit: 1, name: nameUnauthorized},
-	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatUnknown, fixture: "env", wantExit: 1,
+	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatUnknown, fixture: "none", wantExit: 1,
 		name: nameUnknownFormat},
 
 	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments", name: "page"},
@@ -720,14 +741,10 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	branches := list("CodebaseBranch", "project-branches")
 	branches.bodyContains = byProject
 	cdpipelines := list(kindCDPipeline, "deployment-cdpipelines")
-	apiPipeline := at(http.MethodPost, pathGet, "deployment-api-pipeline")
-	apiPipeline.kind, apiPipeline.name = kindCDPipeline, emptyDeployment
-	apiPipelineStages := list("Stage", "deployment-api-pipeline-stages")
-	apiPipelineStages.bodyContains = []string{`"labels":{"app.edp.epam.com/cdPipelineName":"` + emptyDeployment + `"}`}
 	projectApps := list("Application", "project-applications")
 	projectApps.bodyContains = []string{`"labels":{"app.edp.epam.com/app-name":"` + projectName + `"}`}
 	project := []route{
-		codebase, streams, branches, cdpipelines, apiPipeline, apiPipelineStages, stages, projectApps,
+		codebase, streams, branches, cdpipelines, stages, projectApps,
 	}
 	longCodebase := codebase
 	longCodebase.name = longName
@@ -807,6 +824,16 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	branchMain := branchRead("main", "main", "branch-main")
 	branchReleaseRead := branchRead(branchRelease, "release%2F1.0", "branch-release")
 
+	deployments := getQuery(pathDeployments, url.Values{}, "deployments-page")
+	deploymentsEmpty := getQuery(pathDeployments, url.Values{}, "deployments-empty")
+	deploymentsFirst := getQuery(pathDeployments, url.Values{"limit": {"1"}}, "deployments-first")
+	deploymentsLast := getQuery(pathDeployments, url.Values{"limit": {"1"}, "cursor": {deploymentsCursor}},
+		"deployments-last")
+	deploymentsBadLimit := getQuery(pathDeployments, url.Values{"limit": {"101"}}, "deployments-page")
+	deployment := func(name string) route {
+		return getQuery(pathDeployments+"/"+name, url.Values{}, "deployment-read")
+	}
+
 	return map[string][]route{
 		"runs":                     {runs},
 		"runs-namespace":           {inSelectedNamespace(runs)},
@@ -838,16 +865,14 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"env-pods-401":             append([]route{deny(pods)}, env...),
 		"env-events-401":           append([]route{deny(events)}, env...),
 		"cdpipeline-404":           append([]route{missing(pipeline)}, env...),
-		"cdpipeline-401":           append([]route{deny(pipeline)}, env...),
 		"project":                  project,
 		"codebase-404":             append([]route{missing(codebase)}, project...),
 		"long-project":             longProject,
 		"image-streams-401":        append([]route{deny(streams)}, project...),
 		"cdpipelines-401":          append([]route{deny(cdpipelines)}, project...),
-		"cdpipelines-401-plain": append([]route{
-			fail(cdpipelines, http.StatusUnauthorized, unauthorizedPlain)}, project...),
-		"cdpipelines-page": append([]route{page(cdpipelines)}, project...),
-		"stages-page":      append([]route{page(stages)}, env...),
+		"deployments-401-plain": {
+			fail(deployments, http.StatusUnauthorized, unauthorizedPlain)},
+		"deployments-html": {page(deployments)},
 		"config":           {cfgRoute},
 		"none":             {},
 		"config-401":       {deny(cfgRoute)},
@@ -948,6 +973,25 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"branch-400": {fail(branchRead(longBranch, longBranch, "branch-main"), http.StatusBadRequest,
 			file("branch-invalid-name"))},
 		"branches-404-unknown-reason": {fail(branchList, http.StatusNotFound, unknownReason)},
+
+		"deployments":                   {deployments},
+		"deployments-empty":             {deploymentsEmpty},
+		"deployments-first":             {deploymentsFirst},
+		"deployments-last":              {deploymentsLast},
+		"deployments-400":               {fail(deploymentsBadLimit, http.StatusBadRequest, file("deployments-invalid-limit"))},
+		"deployments-namespace":         {inSelectedNamespace(deployments)},
+		"deployments-403":               {fail(deployments, http.StatusForbidden, file("deployments-permission-denied"))},
+		"deployments-401":               {deny(deployments)},
+		"deployments-401-tagged":        {fail(deployments, http.StatusUnauthorized, file("unauthenticated"))},
+		"deployment":                    {deployment(envDeployment)},
+		"deployment-namespace":          {inSelectedNamespace(deployment(envDeployment))},
+		"deployment-404":                {fail(deployment("ghost"), http.StatusNotFound, file("deployment-not-found"))},
+		"deployment-404-no-reason":      {missing(deployment("ghost"))},
+		"deployment-404-unknown-reason": {fail(deployment("ghost"), http.StatusNotFound, unknownReason)},
+		"deployment-403": {
+			fail(deployment(envDeployment), http.StatusForbidden, file("deployment-permission-denied"))},
+		"deployment-401":  {deny(deployment(envDeployment))},
+		"deployment-html": {page(deployment(envDeployment))},
 	}, files
 }
 
@@ -1106,6 +1150,8 @@ var oneCallVerbs = map[string]bool{
 	cmdProjectGet:      true,
 	cmdBranchList:      true,
 	cmdBranchGet:       true,
+	cmdDeploymentList:  true,
+	cmdDeploymentGet:   true,
 }
 
 // rawAnswerVerbs print the API answer of a success unchanged, unknown fields
@@ -1116,6 +1162,8 @@ var rawAnswerVerbs = map[string]bool{
 	cmdProjectGet:      true,
 	cmdBranchList:      true,
 	cmdBranchGet:       true,
+	cmdDeploymentList:  true,
+	cmdDeploymentGet:   true,
 }
 
 // stubResult is one CLI run against the stub portal.

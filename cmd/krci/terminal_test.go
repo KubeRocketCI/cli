@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// hostileDescription is a CDPipeline description, as JSON text, that carries a
+// hostileDescription is a Deployment description, as JSON text, that carries a
 // title change, a javascript: link, a clear-screen, a C1 CSI and a newline.
 const hostileDescription = `Demo\u001b]0;pwned\u0007\nFORGED: Status: created` +
 	`\u001b]8;;javascript:alert(1)\u001b\\click\u001b]8;;\u001b\\ \u001b[2J \u009b2J tail`
@@ -17,13 +17,11 @@ const hostileDescription = `Demo\u001b]0;pwned\u0007\nFORGED: Status: created` +
 // sequence or control character, through the real process streams.
 func TestHostileDescription(t *testing.T) {
 	tables, _ := fixtures(t)
-	routes := tables["env"]
+	routes := tables["deployment"]
 
 	for i := range routes {
-		if routes[i].kind == kindCDPipeline {
-			routes[i].body = strings.Replace(routes[i].body, `"deploymentType": "container"`,
-				`"deploymentType": "container", "description": "`+hostileDescription+`"`, 1)
-		}
+		routes[i].body = strings.Replace(routes[i].body, `"description": null`,
+			`"description": "`+hostileDescription+`"`, 1)
 	}
 
 	res := runStub(t, routes, nil, "", []string{"deployment", "get", envDeployment})

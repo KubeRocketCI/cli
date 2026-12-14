@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "name": "api-pipeline",
+      "namespace": "ns",
+      "description": "API pipeline",
+      "projects": [
+        "my-api"
+      ],
+      "environments": [],
+      "status": "failed",
+      "message": "failed to create namespace api-pipeline-dev: quota exceeded",
+      "available": false,
+      "portalUrl": null
+    }
+  ],
+  "nextCursor": "eyJvIjoxfQ"
+}

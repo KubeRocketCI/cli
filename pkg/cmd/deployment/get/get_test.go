@@ -1,69 +1,60 @@
 package get
 
 import (
-	"bytes"
 	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/cmdtest"
 )
 
-func TestPrintDeploymentDetail_Messages(t *testing.T) {
+func TestGet_Table(t *testing.T) {
 	t.Parallel()
 
-	d := &portal.DeploymentDetail{
-		Name:            "my-pipeline",
-		Namespace:       "ns",
-		Applications:    []string{"foo"},
-		Status:          "failed",
-		DetailedMessage: "gitops repository unreachable",
-		Stages: []portal.Stage{
-			{Name: "dev", Order: 0, TriggerType: "Auto", Namespace: "ns-dev", Status: "failed", DetailedMessage: "quota exceeded"},
-			{Name: "qa", Order: 1, TriggerType: "Manual", Namespace: "ns-qa", Status: "created"},
+	cases := map[string]struct {
+		body string
+		want string
+	}{
+		"all fields": {
+			body: `{"name":"my-pipeline","namespace":"ns","description":"Payments","projects":["my-app","my-api"],` +
+				`"environments":["dev","qa","prod"],"status":"failed","message":"gitops repository unreachable",` +
+				`"available":false,"portalUrl":"https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline"}`,
+			want: "Name:         my-pipeline\n" +
+				"Namespace:    ns\n" +
+				"Projects:     my-app, my-api\n" +
+				"Environments: dev → qa → prod\n" +
+				"Description:  Payments\n" +
+				"Status:       failed\n" +
+				"Available:    false\n" +
+				"Message:      gitops repository unreachable\n" +
+				"Portal URL:   https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline\n",
+		},
+		"null and empty fields": {
+			body: `{"name":"api","namespace":"ns","description":null,"projects":[],"environments":[],` +
+				`"status":null,"message":null,"available":true,"portalUrl":null}`,
+			want: "Name:         api\n" +
+				"Namespace:    ns\n" +
+				"Projects:     -\n" +
+				"Environments: -\n" +
+				"Status:       -\n" +
+				"Available:    true\n",
 		},
 	}
 
-	var buf bytes.Buffer
-	if err := printDeploymentDetail(&buf, false, d); err != nil {
-		t.Fatalf("printDeploymentDetail error: %v", err)
-	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	out := buf.String()
-	for _, want := range []string{"Message:", "gitops repository unreachable", "Messages:", "  dev: quota exceeded"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("output missing %q:\n%s", want, out)
-		}
-	}
+			f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK, tc.body))
 
-	if strings.Contains(out, "  qa:") {
-		t.Errorf("stages without a message must not be listed:\n%s", out)
-	}
-}
-
-func TestPrintDeploymentDetail_NoMessages(t *testing.T) {
-	t.Parallel()
-
-	d := &portal.DeploymentDetail{
-		Name:         "my-pipeline",
-		Namespace:    "ns",
-		Applications: []string{"foo"},
-		Status:       "created",
-		Available:    true,
-		Stages: []portal.Stage{
-			{Name: "dev", Order: 0, TriggerType: "Auto", Namespace: "ns-dev", Status: "created"},
-		},
-	}
-
-	var buf bytes.Buffer
-	if err := printDeploymentDetail(&buf, false, d); err != nil {
-		t.Fatalf("printDeploymentDetail error: %v", err)
-	}
-
-	if strings.Contains(buf.String(), "Message") {
-		t.Errorf("output should not mention messages without diagnostics:\n%s", buf.String())
+			require.NoError(t, cmdtest.Execute(NewCmdGet, f, []string{"my-pipeline"}))
+			assert.Equal(t, tc.want, out.String())
+		})
 	}
 }
 
@@ -84,6 +75,18 @@ func TestGet_NotFoundKeepsTheSentinel(t *testing.T) {
 	if !errors.Is(err, portal.ErrNotFound) {
 		t.Errorf("errors.Is(%q, portal.ErrNotFound) = false, want true", err)
 	}
+}
+
+func TestGet_PortalWithoutTheRouteIsNotANotFound(t *testing.T) {
+	t.Parallel()
+
+	f, _ := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusNotFound,
+		`{"message":"Route GET:/rest/v1/deployments/my-deployment not found","error":"Not Found","statusCode":404}`))
+
+	err := cmdtest.Execute(NewCmdGet, f, []string{"my-deployment"})
+	assert.ErrorIs(t, err, portal.ErrPortalUnsupported)
+	assert.EqualError(t, err, "portal has no endpoint for this command "+
+		"(Route GET:/rest/v1/deployments/my-deployment not found); upgrade the portal")
 }
 
 func TestGet_RejectsInvalidNameBeforeTheRequest(t *testing.T) {
