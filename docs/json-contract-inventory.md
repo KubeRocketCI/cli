@@ -323,6 +323,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-list-deployment)
 | namespace-flag | `krci env list my-pipeline -n team-b -o json` | 0 | bare | empty |
 | limit-out-of-range | `krci env list my-pipeline --limit 101 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 100 or less. `` |
 | deployment-not-found | `krci env list my-pipeline -o json` | 1 | empty | `Error: The namespace ns has no Deployment my-pipeline.` |
+| not-found-no-reason | `krci env list my-pipeline -o json` | 1 | empty | `Error: deployment "my-pipeline" not found` |
 | permission-denied | `krci env list my-pipeline -o json` | 1 | empty | `Error: The Caller has no permission to get Deployments in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci env list my-pipeline -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | no-deployment | `krci env list -o json` | 1 | empty | `Error: requires a deployment (e.g. krci env list my-pipeline)\n\nUsage: krci env list <deployment> [flags]\n\nHint: to see available deployments: krci deployment list` |
@@ -361,6 +362,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-get-deployment-env)
 | namespace-flag | `krci env get my-pipeline qa -n team-b -o json` | 0 | bare | empty |
 | deployment-not-found | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: The namespace ns has no Deployment my-pipeline.` |
 | env-not-found | `krci env get my-pipeline prod -o json` | 1 | empty | `Error: The Deployment my-pipeline has no Environment prod.` |
+| not-found-no-reason | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: environment "qa" not found in deployment "my-pipeline"` |
 | unknown-reason | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 | invalid-input | `krci env get my-pipeline qa -o json` | 1 | empty | `` Error: The input is not valid. `namespace` has a format that is not valid. `` |
 | permission-denied | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: The Caller has no permission to get Deployments in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
@@ -381,6 +383,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-list-project)
 | limit-out-of-range | `krci branch list my-app --limit 101 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 100 or less. `` |
 | namespace-flag | `krci branch list my-app -n team-b -o json` | 0 | bare | empty |
 | project-not-found | `krci branch list my-app -o json` | 1 | empty | `Error: The namespace ns has no Project my-app.` |
+| not-found-no-reason | `krci branch list my-app -o json` | 1 | empty | `Error: project "my-app" not found` |
 | permission-denied | `krci branch list my-app -o json` | 1 | empty | `Error: The Caller has no permission to get Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci branch list my-app -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-reason | `krci branch list my-app -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
@@ -405,6 +408,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-get-project-branch)
 | branch-ambiguous | `krci branch get my-app release/1.0 -o json` | 1 | empty | `Error: More than one Branch resource of the Project my-app has the Git branch release/1.0. A platform administrator removes the duplicate.` |
 | project-not-found | `krci branch get my-app main -o json` | 1 | empty | `Error: The namespace ns has no Project my-app.` |
 | branch-not-found | `krci branch get my-app ghost -o json` | 1 | empty | `Error: The Project my-app has no Branch ghost.` |
+| not-found-no-reason | `krci branch get my-app main -o json` | 1 | empty | `Error: branch "main" not found in project "my-app"` |
 | unknown-reason | `krci branch get my-app main -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 | permission-denied | `krci branch get my-app main -o json` | 1 | empty | `Error: The Caller has no permission to get Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci branch get my-app main -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |

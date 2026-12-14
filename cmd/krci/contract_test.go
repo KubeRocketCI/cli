@@ -82,6 +82,7 @@ const (
 	nameInsecurePortalURL   = "insecure-portal-url"
 	nameNamespaceFlag       = "namespace-flag"
 	nameUnknownReason       = "unknown-reason"
+	nameNotFoundNoReason    = "not-found-no-reason"
 	nameCursorSwallowsAFlag = "cursor-swallows-a-flag"
 
 	nameDeploymentNotFound = "deployment-not-found"
@@ -430,7 +431,7 @@ var contractRows = []contractRow{
 	{cmd: cmdDeploymentGet, args: []string{"ghost"}, format: formatJSON, fixture: "deployment-404", wantExit: 1,
 		name: nameNotFound},
 	{cmd: cmdDeploymentGet, args: []string{"ghost"}, format: formatJSON, fixture: "deployment-404-no-reason",
-		wantExit: 1, name: "not-found-no-reason"},
+		wantExit: 1, name: nameNotFoundNoReason},
 	{cmd: cmdDeploymentGet, args: []string{"ghost"}, format: formatJSON, fixture: "deployment-404-unknown-reason",
 		wantExit: 1, name: nameUnknownReason},
 	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, fixture: "deployment-403",
@@ -459,6 +460,8 @@ var contractRows = []contractRow{
 		fixture: "environments-400", wantExit: 1, name: "limit-out-of-range"},
 	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-404",
 		wantExit: 1, name: nameDeploymentNotFound},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-404-no-reason",
+		wantExit: 1, name: nameNotFoundNoReason},
 	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-403",
 		wantExit: 1, name: "permission-denied"},
 	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-401",
@@ -505,6 +508,8 @@ var contractRows = []contractRow{
 		wantExit: 1, name: nameDeploymentNotFound},
 	{cmd: cmdEnvGet, args: []string{envDeployment, missingEnv}, format: formatJSON,
 		fixture: "environment-404-environment", wantExit: 1, name: nameEnvNotFound},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-404-no-reason",
+		wantExit: 1, name: nameNotFoundNoReason},
 	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-404-unknown-reason",
 		wantExit: 1, name: nameUnknownReason},
 	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-400",
@@ -530,6 +535,8 @@ var contractRows = []contractRow{
 		fixture: "branches-namespace", name: nameNamespaceFlag},
 	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-404", wantExit: 1,
 		name: nameBranchMissing},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-404-no-reason",
+		wantExit: 1, name: nameNotFoundNoReason},
 	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-403", wantExit: 1,
 		name: nameBranch403},
 	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, fixture: "branches-401", wantExit: 1,
@@ -563,6 +570,8 @@ var contractRows = []contractRow{
 		wantExit: 1, name: nameBranchMissing},
 	{cmd: cmdBranchGet, args: []string{projectName, "ghost"}, format: formatJSON, fixture: "branch-404",
 		wantExit: 1, name: "branch-not-found"},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch-404-no-reason",
+		wantExit: 1, name: nameNotFoundNoReason},
 	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch-404-unknown-reason",
 		wantExit: 1, name: nameUnknownReason},
 	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch-403",
@@ -1001,6 +1010,10 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"deployment-namespace":          {inSelectedNamespace(deployment(envDeployment))},
 		"deployment-404":                {fail(deployment("ghost"), http.StatusNotFound, file("deployment-not-found"))},
 		"deployment-404-no-reason":      {missing(deployment("ghost"))},
+		"environments-404-no-reason":    {missing(environments)},
+		"environment-404-no-reason":     {missing(environment)},
+		"branches-404-no-reason":        {missing(branchList)},
+		"branch-404-no-reason":          {missing(branchMain)},
 		"deployment-404-unknown-reason": {fail(deployment("ghost"), http.StatusNotFound, unknownReason)},
 		"deployment-403": {
 			fail(deployment(envDeployment), http.StatusForbidden, file("deployment-permission-denied"))},

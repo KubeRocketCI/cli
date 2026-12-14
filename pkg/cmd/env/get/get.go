@@ -84,6 +84,10 @@ func getRun(ctx context.Context, opts *GetOptions) error {
 
 	env, err := services.Environment().Get(ctx, opts.Deployment, opts.Env)
 	if err != nil {
+		if portal.IsUntaggedNotFound(err) {
+			return cmdutil.Rewritef(err, "environment %q not found in deployment %q", opts.Env, opts.Deployment)
+		}
+
 		return render.HandleAuthError(err)
 	}
 
