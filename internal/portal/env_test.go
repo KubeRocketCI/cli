@@ -15,7 +15,7 @@ import (
 
 // envTestRecorder routes /rest/v1/resources/list calls to a list of typed
 // responses keyed by Kind, plus optional /rest/v1/resources/get for the
-// CDPipeline parent fetch in EnvService.Get.
+// CDPipeline parent fetch in EnvService.Projects.
 //
 //nolint:unused // false positives for fields populated through composite literals
 type envTestRecorder struct {
@@ -182,139 +182,7 @@ func newDeploymentByProjectServiceForTest(t *testing.T, rec *envTestRecorder) (*
 	return NewDeploymentByProjectService(client, "in-cluster", "ns"), closer
 }
 
-func TestEnvService_List_Default(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t: t,
-		listByKind: map[string]string{
-			"Stage": stageListJSON([]stageStub{
-				{name: "my-pipeline-prod", deployment: "my-pipeline", env: "prod", cluster: "in-cluster", namespace: "my-pipeline-prod", trigger: "Manual", order: 2, status: "created"},
-				{name: "my-pipeline-dev", deployment: "my-pipeline", env: "dev", cluster: "in-cluster", namespace: "my-pipeline-dev", trigger: "Auto", order: 0, status: "created"},
-				{name: "other-pipe-dev", deployment: "other-pipe", env: "dev", cluster: "in-cluster", namespace: "other-pipe-dev", trigger: "Auto", order: 0, status: "in_progress"},
-				{name: "my-pipeline-stage", deployment: "my-pipeline", env: "stage", cluster: "in-cluster", namespace: "my-pipeline-stage", trigger: "Manual", order: 1, status: "created"},
-			}),
-		},
-	}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	rows, err := svc.List(context.Background(), EnvListFilters{})
-	if err != nil {
-		t.Fatalf("List error: %v", err)
-	}
-
-	want := []EnvSummary{
-		{Deployment: "my-pipeline", Env: "dev", Cluster: "in-cluster", Namespace: "my-pipeline-dev", TriggerType: "Auto", Status: "created", Order: 0},
-		{Deployment: "my-pipeline", Env: "stage", Cluster: "in-cluster", Namespace: "my-pipeline-stage", TriggerType: "Manual", Status: "created", Order: 1},
-		{Deployment: "my-pipeline", Env: "prod", Cluster: "in-cluster", Namespace: "my-pipeline-prod", TriggerType: "Manual", Status: "created", Order: 2},
-		{Deployment: "other-pipe", Env: "dev", Cluster: "in-cluster", Namespace: "other-pipe-dev", TriggerType: "Auto", Status: "in_progress", Order: 0},
-	}
-
-	if len(rows) != len(want) {
-		t.Fatalf("got %d rows, want %d: %+v", len(rows), len(want), rows)
-	}
-
-	for i, row := range rows {
-		if row != want[i] {
-			t.Errorf("row[%d] = %+v, want %+v", i, row, want[i])
-		}
-	}
-}
-
-func TestEnvService_List_FilteredByDeployment(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t: t,
-		listByKind: map[string]string{
-			"Stage": stageListJSON([]stageStub{
-				{name: "my-pipeline-dev", deployment: "my-pipeline", env: "dev", cluster: "in-cluster", namespace: "my-pipeline-dev", trigger: "Auto", order: 0, status: "created"},
-			}),
-		},
-	}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	rows, err := svc.List(context.Background(), EnvListFilters{Deployment: "my-pipeline"})
-	if err != nil {
-		t.Fatalf("List error: %v", err)
-	}
-
-	if len(rows) != 1 {
-		t.Fatalf("got %d rows, want 1: %+v", len(rows), rows)
-	}
-
-	if len(rec.calls) != 1 {
-		t.Fatalf("expected 1 call, got %d", len(rec.calls))
-	}
-
-	if got := rec.calls[0].LabelSelectors[labelCDPipelineName]; got != "my-pipeline" {
-		t.Errorf("label %s = %q, want %q", labelCDPipelineName, got, "my-pipeline")
-	}
-}
-
-func TestEnvService_List_ClusterFilter(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t: t,
-		listByKind: map[string]string{
-			"Stage": stageListJSON([]stageStub{
-				{name: "a", deployment: "p", env: "dev", cluster: "in-cluster", order: 0, status: "created"},
-				{name: "b", deployment: "p", env: "stage", cluster: "remote", order: 1, status: "created"},
-			}),
-		},
-	}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	rows, err := svc.List(context.Background(), EnvListFilters{Cluster: "remote"})
-	if err != nil {
-		t.Fatalf("List error: %v", err)
-	}
-
-	if len(rows) != 1 || rows[0].Env != "stage" {
-		t.Fatalf("expected 1 remote row, got %+v", rows)
-	}
-}
-
-func TestEnvService_List_Empty(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{t: t, listByKind: map[string]string{}}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	rows, err := svc.List(context.Background(), EnvListFilters{})
-	if err != nil {
-		t.Fatalf("List error: %v", err)
-	}
-
-	if len(rows) != 0 {
-		t.Errorf("expected empty rows, got %+v", rows)
-	}
-}
-
-func TestEnvService_List_Unauthorized(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{t: t, statusByKind: map[string]int{"Stage": http.StatusUnauthorized}}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	_, err := svc.List(context.Background(), EnvListFilters{})
-	if !errors.Is(err, ErrUnauthorized) {
-		t.Errorf("expected ErrUnauthorized, got %v", err)
-	}
-}
-
-func TestEnvService_Get_DeploymentNotFound(t *testing.T) {
+func TestEnvService_Projects_DeploymentNotFound(t *testing.T) {
 	t.Parallel()
 
 	rec := &envTestRecorder{
@@ -326,7 +194,7 @@ func TestEnvService_Get_DeploymentNotFound(t *testing.T) {
 	svc, closer := newEnvServiceForTest(t, rec)
 	defer closer()
 
-	_, err := svc.Get(context.Background(), "nope", "dev")
+	_, err := svc.Projects(context.Background(), "nope", "dev")
 	if !errors.Is(err, ErrDeploymentNotFound) {
 		t.Errorf("expected ErrDeploymentNotFound, got %v", err)
 	}
@@ -336,7 +204,7 @@ func TestEnvService_Get_DeploymentNotFound(t *testing.T) {
 	}
 }
 
-func TestEnvService_Get_EnvNotFound(t *testing.T) {
+func TestEnvService_Projects_EnvNotFound(t *testing.T) {
 	t.Parallel()
 
 	rec := &envTestRecorder{
@@ -354,7 +222,7 @@ func TestEnvService_Get_EnvNotFound(t *testing.T) {
 	svc, closer := newEnvServiceForTest(t, rec)
 	defer closer()
 
-	_, err := svc.Get(context.Background(), "my-pipeline", "wat")
+	_, err := svc.Projects(context.Background(), "my-pipeline", "wat")
 	if !errors.Is(err, ErrEnvNotFound) {
 		t.Errorf("expected ErrEnvNotFound, got %v", err)
 	}
@@ -365,7 +233,7 @@ func TestEnvService_Get_EnvNotFound(t *testing.T) {
 }
 
 // The losing call answers first.
-func TestEnvService_Get_ErrorOrder(t *testing.T) {
+func TestEnvService_Projects_ErrorOrder(t *testing.T) {
 	t.Parallel()
 
 	const late = 100 * time.Millisecond
@@ -427,7 +295,7 @@ func TestEnvService_Get_ErrorOrder(t *testing.T) {
 			svc, closer := newEnvServiceForTest(t, rec)
 			defer closer()
 
-			_, err := svc.Get(t.Context(), "my-pipeline", tc.env)
+			_, err := svc.Projects(t.Context(), "my-pipeline", tc.env)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
 			}
@@ -456,7 +324,7 @@ func TestEnvService_NamespaceOf_DeploymentFirst(t *testing.T) {
 	}
 }
 
-func TestEnvService_Get_ProjectsRegisteredButNotDeployed(t *testing.T) {
+func TestEnvService_Projects_ProjectsRegisteredButNotDeployed(t *testing.T) {
 	t.Parallel()
 
 	rec := &envTestRecorder{
@@ -478,13 +346,9 @@ func TestEnvService_Get_ProjectsRegisteredButNotDeployed(t *testing.T) {
 	svc, closer := newEnvServiceForTest(t, rec)
 	defer closer()
 
-	d, err := svc.Get(context.Background(), "my-pipeline", "prod")
+	d, err := svc.Projects(context.Background(), "my-pipeline", "prod")
 	if err != nil {
-		t.Fatalf("Get error: %v", err)
-	}
-
-	if got := d.Env; got != "prod" {
-		t.Errorf("env = %q, want %q", got, "prod")
+		t.Fatalf("Projects error: %v", err)
 	}
 
 	if len(d.Projects) != 3 {

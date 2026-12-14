@@ -50,6 +50,7 @@ const (
 	cmdPipelineRunStart = "pipelinerun start"
 	cmdProjectBuild     = "project build"
 	cmdEnvGet           = "env get"
+	cmdEnvProjects      = "env projects"
 	cmdEnvPods          = "env pods"
 	cmdEnvEvents        = "env events"
 	cmdAuthStatus       = "auth status"
@@ -125,6 +126,11 @@ const (
 	pathSCAGet        = "/rest/v1/sca/get"
 	pathSCAComponents = "/rest/v1/sca/components"
 	pathSCAFindings   = "/rest/v1/sca/findings"
+
+	pathEnvironments = "/rest/v1/deployments/" + envDeployment + "/environments"
+	envCursor        = "eyJrIjpbMCwiZGV2Il19"
+	envQA            = "qa"
+	envFailed        = "perf"
 )
 
 // longName is one character over the 63 a label value may hold: a label
@@ -237,24 +243,26 @@ var contractRows = []contractRow{
 	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-404-unknown-reason",
 		wantExit: 1, name: nameUnknownReason},
 
-	{cmd: cmdEnvGet, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "detail"},
-	{cmd: cmdEnvGet, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env-applications-401",
-		wantExit: 1, name: nameUnauthorized},
-	{cmd: cmdEnvGet, args: []string{envDeployment, envName}, format: formatUnknown, fixture: "none",
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "detail"},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON,
+		fixture: "env-applications-401", wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatUnknown, fixture: "none",
 		wantExit: 1, name: nameUnknownFormat},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "env-projects-namespace", name: nameNamespaceFlag},
 	{cmd: cmdEnvPods, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "pods"},
 	{cmd: cmdEnvPods, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env-pods-401",
 		wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdEnvEvents, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "events"},
 	{cmd: cmdEnvEvents, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env-events-401",
 		wantExit: 1, name: nameUnauthorized},
-	{cmd: cmdEnvGet, args: []string{envDeployment, envName}, format: formatJSON, fixture: "cdpipeline-404",
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, fixture: "cdpipeline-404",
 		wantExit: 1, name: nameDeploymentNotFound},
-	{cmd: cmdEnvGet, args: []string{envDeployment, missingEnv}, format: formatJSON, fixture: "env",
+	{cmd: cmdEnvProjects, args: []string{envDeployment, missingEnv}, format: formatJSON, fixture: "env",
 		wantExit: 1, name: nameEnvNotFound},
-	{cmd: cmdEnvGet, args: []string{longName, envName}, format: formatJSON, fixture: "none",
+	{cmd: cmdEnvProjects, args: []string{longName, envName}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "long-deployment-name"},
-	{cmd: cmdEnvGet, args: []string{envDeployment, longName}, format: formatJSON, fixture: "none",
+	{cmd: cmdEnvProjects, args: []string{envDeployment, longName}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "long-env-name"},
 	{cmd: cmdEnvPods, args: []string{envDeployment, envName}, format: formatJSON, fixture: "cdpipeline-404",
 		wantExit: 1, name: nameDeploymentNotFound},
@@ -362,9 +370,33 @@ var contractRows = []contractRow{
 	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatUnknown, fixture: "env", wantExit: 1,
 		name: nameUnknownFormat},
 
-	{cmd: cmdEnvList, format: formatJSON, fixture: "env", name: "stages"},
-	{cmd: cmdEnvList, format: formatJSON, fixture: "stages-401", wantExit: 1, name: nameUnauthorized},
-	{cmd: cmdEnvList, format: formatJSON, fixture: "none",
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments", name: "page"},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-new-field",
+		name: "new-field"},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-empty",
+		name: "empty"},
+	{cmd: cmdEnvList, args: []string{envDeployment, "--limit", "1"}, format: formatJSON,
+		fixture: "environments-first-page", name: "next-cursor"},
+	{cmd: cmdEnvList, args: []string{envDeployment, "--limit", "1", "--cursor", envCursor}, format: formatJSON,
+		fixture: "environments-last-page", name: "cursor"},
+	{cmd: cmdEnvList, args: []string{envDeployment, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "environments-namespace", name: nameNamespaceFlag},
+	{cmd: cmdEnvList, args: []string{envDeployment, "--limit", "101"}, format: formatJSON,
+		fixture: "environments-400", wantExit: 1, name: "limit-out-of-range"},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-404",
+		wantExit: 1, name: nameDeploymentNotFound},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-403",
+		wantExit: 1, name: "permission-denied"},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "environments-401",
+		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdEnvList, format: formatJSON, fixture: "none", wantExit: 1, name: "no-deployment"},
+	{cmd: cmdEnvList, args: []string{envDeployment, "--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "empty-cursor"},
+	{cmd: cmdEnvList, args: []string{longName}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "long-deployment-name"},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatUnknown, fixture: "none", wantExit: 1,
+		name: nameUnknownFormat},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, fixture: "none",
 		env: map[string]string{"KRCI_PORTAL_URL": "http://portal.example.com"}, wantExit: 1, name: nameInsecurePortalURL},
 
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop", name: "stopping"},
@@ -385,6 +417,30 @@ var contractRows = []contractRow{
 		name: "invalid-name"},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA}, format: formatUnknown, fixture: "none", wantExit: 1,
 		name: nameUnknownFormat},
+
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment", name: "detail"},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envFailed}, format: formatJSON, fixture: "environment-failed",
+		name: "null-fields"},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-new-field",
+		name: "new-field"},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "environment-namespace", name: nameNamespaceFlag},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-404-deployment",
+		wantExit: 1, name: nameDeploymentNotFound},
+	{cmd: cmdEnvGet, args: []string{envDeployment, missingEnv}, format: formatJSON,
+		fixture: "environment-404-environment", wantExit: 1, name: nameEnvNotFound},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-404-unknown-reason",
+		wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-400",
+		wantExit: 1, name: "invalid-input"},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-403",
+		wantExit: 1, name: "permission-denied"},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "environment-401",
+		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdEnvGet, args: []string{envDeployment, longName}, format: formatJSON, fixture: "none",
+		wantExit: 1, name: "long-env-name"},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatUnknown, fixture: "none",
+		wantExit: 1, name: nameUnknownFormat},
 }
 
 // stopTooMany is one name over the 100 that one stop call takes.
@@ -621,6 +677,21 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		stopTooManyRuns = append(stopTooManyRuns, `{"name":"`+name+`"}`)
 	}
 
+	environments := getQuery(pathEnvironments, url.Values{}, "environments-page")
+	environmentsEmpty := getQuery(pathEnvironments, url.Values{}, "environments-empty")
+	environmentsFirst := getQuery(pathEnvironments, url.Values{"limit": {"1"}}, "environments-first-page")
+	environmentsLast := getQuery(pathEnvironments, url.Values{"limit": {"1"}, "cursor": {envCursor}},
+		"environments-last-page")
+	environmentsLimit := fail(getQuery(pathEnvironments, url.Values{"limit": {"101"}}, "environments-page"),
+		http.StatusBadRequest, file("environments-invalid-input"))
+	deploymentNotFound := file("environments-deployment-not-found")
+	environmentsDenied := file("environments-permission-denied")
+	environmentsUnauthenticated := file("environments-unauthenticated")
+	environment := getQuery(pathEnvironments+"/"+envQA, url.Values{}, "environment-qa")
+	environmentFailed := getQuery(pathEnvironments+"/"+envFailed, url.Values{}, "environment-failed")
+	environmentMissing := fail(getQuery(pathEnvironments+"/"+missingEnv, url.Values{}, "environment-qa"),
+		http.StatusNotFound, file("environments-environment-not-found"))
+
 	return map[string][]route{
 		"runs":                     {runs},
 		"runs-namespace":           {inSelectedNamespace(runs)},
@@ -652,7 +723,6 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"env-applications-401":     append([]route{deny(apps)}, env...),
 		"env-pods-401":             append([]route{deny(pods)}, env...),
 		"env-events-401":           append([]route{deny(events)}, env...),
-		"stages-401":               append([]route{deny(stages)}, env...),
 		"cdpipeline-404":           append([]route{missing(pipeline)}, env...),
 		"cdpipeline-401":           append([]route{deny(pipeline)}, env...),
 		"project":                  project,
@@ -689,6 +759,32 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"stop-403": {fail(stop(stopAB, "stop-stopping"), http.StatusForbidden,
 			file("stop-permission-denied"))},
 		"stop-401": {deny(stop(stopAB, "stop-stopping"))},
+
+		"env-projects-namespace": {
+			inSelectedNamespace(stages), inSelectedNamespace(pipeline), inSelectedNamespace(apps),
+		},
+		"environments":            {environments},
+		"environments-empty":      {environmentsEmpty},
+		"environments-new-field":  {getQuery(pathEnvironments, url.Values{}, "environments-new-field")},
+		"environments-first-page": {environmentsFirst},
+		"environments-last-page":  {environmentsLast},
+		"environments-namespace":  {inSelectedNamespace(environments)},
+		"environments-400":        {environmentsLimit},
+		"environments-404":        {fail(environments, http.StatusNotFound, deploymentNotFound)},
+		"environments-403":        {fail(environments, http.StatusForbidden, environmentsDenied)},
+		"environments-401":        {fail(environments, http.StatusUnauthorized, environmentsUnauthenticated)},
+		"environment":             {environment},
+		"environment-failed":      {environmentFailed},
+		"environment-new-field":   {getQuery(pathEnvironments+"/"+envQA, url.Values{}, "environment-new-field")},
+		"environment-namespace":   {inSelectedNamespace(environment)},
+		"environment-404-deployment": {
+			fail(environment, http.StatusNotFound, deploymentNotFound)},
+		"environment-404-environment": {environmentMissing},
+		"environment-404-unknown-reason": {
+			fail(environment, http.StatusNotFound, unknownReason)},
+		"environment-400": {fail(environment, http.StatusBadRequest, file("environment-invalid-input"))},
+		"environment-403": {fail(environment, http.StatusForbidden, environmentsDenied)},
+		"environment-401": {fail(environment, http.StatusUnauthorized, environmentsUnauthenticated)},
 	}, files
 }
 
@@ -827,6 +923,10 @@ func runContractRow(t *testing.T, row contractRow) {
 	if row.cmd == cmdPipelineRunStop && res.stdout != "" && assert.Len(t, res.served, 1) {
 		assert.JSONEq(t, res.served[0], res.stdout, "the stop JSON output is the API answer")
 	}
+
+	if (row.cmd == cmdEnvList || row.cmd == cmdEnvGet) && row.wantExit == 0 && assert.Len(t, res.served, 1) {
+		assert.JSONEq(t, res.served[0], res.stdout, "the %s JSON output is the API answer", row.cmd)
+	}
 }
 
 // oneCallVerbs send one call of the KubeRocketCI API for each run; a --wait
@@ -837,6 +937,8 @@ var oneCallVerbs = map[string]bool{
 	cmdPipelineRunLogs: true,
 	cmdProjectBuild:    true,
 	cmdPipelineRunStop: true,
+	cmdEnvList:         true,
+	cmdEnvGet:          true,
 }
 
 // stubResult is one CLI run against the stub portal.

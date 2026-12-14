@@ -35,7 +35,7 @@ func newDeploymentServiceForTest(t *testing.T, rec *envTestRecorder) (*Deploymen
 	return NewDeploymentService(client, "in-cluster", "ns"), closer
 }
 
-func TestEnvService_Get_ArgoDiagnostics(t *testing.T) {
+func TestEnvService_Projects_ArgoDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	rec := &envTestRecorder{
@@ -63,13 +63,9 @@ func TestEnvService_Get_ArgoDiagnostics(t *testing.T) {
 	svc, closer := newEnvServiceForTest(t, rec)
 	defer closer()
 
-	d, err := svc.Get(context.Background(), "my-pipeline", "dev")
+	d, err := svc.Projects(context.Background(), "my-pipeline", "dev")
 	if err != nil {
-		t.Fatalf("Get error: %v", err)
-	}
-
-	if d.DetailedMessage == nil || *d.DetailedMessage != "namespace creation failed" {
-		t.Errorf("detailedMessage = %v, want the Stage status.detailed_message", d.DetailedMessage)
+		t.Fatalf("Projects error: %v", err)
 	}
 
 	byName := map[string]EnvProject{}
@@ -118,48 +114,10 @@ func TestEnvService_Get_ArgoDiagnostics(t *testing.T) {
 		t.Fatalf("marshal: %v", err)
 	}
 
-	for _, want := range []string{`"conditions":[]`, `"operation":null`, `"detailedMessage":"namespace creation failed"`} {
+	for _, want := range []string{`"conditions":[]`, `"operation":null`} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("JSON missing %s: %s", want, raw)
 		}
-	}
-}
-
-func TestEnvService_Get_NoDetailedMessage(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t: t,
-		listByKind: map[string]string{
-			"Stage": stageListJSON([]stageStub{
-				{name: "billing-dev", deployment: "billing", env: "dev", cluster: "in-cluster", namespace: "billing-dev", trigger: "Auto", order: 0, status: "created"},
-			}),
-			"Application": applicationListJSON(nil),
-		},
-		getByName: map[string]string{
-			"billing": cdPipelineGetJSON("billing", []string{"foo"}),
-		},
-	}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	d, err := svc.Get(context.Background(), "billing", "dev")
-	if err != nil {
-		t.Fatalf("Get error: %v", err)
-	}
-
-	if d.DetailedMessage != nil {
-		t.Errorf("detailedMessage = %q, want nil without status.detailed_message", *d.DetailedMessage)
-	}
-
-	raw, err := json.Marshal(d)
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
-	}
-
-	if !strings.Contains(string(raw), `"detailedMessage":null`) {
-		t.Errorf("JSON should carry detailedMessage:null, got %s", raw)
 	}
 }
 

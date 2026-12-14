@@ -61,7 +61,7 @@ const (
 
 // ArgoHealthStatus is one of ArgoCD's documented health-status values for an
 // Application's `status.health.status` field. The CLI surfaces these in
-// lowercase across `env get` and `project deployments`; renderers use the
+// lowercase across `env projects` and `project deployments`; renderers use the
 // constants below to dispatch coloring without raw-string switches.
 type ArgoHealthStatus string
 
@@ -99,60 +99,14 @@ type QualityGate struct {
 	Type string `json:"type"`
 }
 
-// EnvSummary is one row in `krci env list`. The JSON envelope emits this
-// slice under the wire-key "stages" (see EnvListPayload.Stages) to match the
-// upstream Stage K8s resource; the Go-side name "EnvSummary" reflects the
-// CLI's user-facing "environment" abstraction.
-type EnvSummary struct {
-	Deployment  string `json:"deployment"`
-	Env         string `json:"env"`
-	Cluster     string `json:"cluster"`
-	Namespace   string `json:"namespace"`
-	TriggerType string `json:"triggerType"`
-	Status      string `json:"status"`
-	Order       int    `json:"order"`
+// EnvProjectsPayload is the envelope `data` block for
+// `krci env projects <deployment> <env>`.
+type EnvProjectsPayload struct {
+	Projects []EnvProject `json:"projects"`
 }
 
-// EnvListPayload is the envelope `data` block for `krci env list`.
-type EnvListPayload struct {
-	Stages []EnvSummary `json:"stages"`
-}
-
-// EnvDetail is the response for `krci env get <deployment> <env>`.
-// DetailedMessage is the Stage's status.detailed_message, null when the
-// operator reported none.
-type EnvDetail struct {
-	Deployment      string              `json:"deployment"`
-	Env             string              `json:"env"`
-	Status          string              `json:"status"`
-	DetailedMessage *string             `json:"detailedMessage"`
-	Description     *string             `json:"description"`
-	Order           int                 `json:"order"`
-	Infrastructure  Infrastructure      `json:"infrastructure"`
-	QualityGates    []QualityGateDetail `json:"qualityGates"`
-	Projects        []EnvProject        `json:"projects"`
-}
-
-// Infrastructure carries the technical placement of an environment.
-type Infrastructure struct {
-	Cluster        string  `json:"cluster"`
-	Namespace      string  `json:"namespace"`
-	TriggerType    string  `json:"triggerType"`
-	DeployPipeline string  `json:"deployPipeline"`
-	CleanPipeline  *string `json:"cleanPipeline"`
-}
-
-// QualityGateDetail extends QualityGate with autotest + branch metadata
-// surfaced in `krci env get`.
-type QualityGateDetail struct {
-	Type         string  `json:"type"`
-	StepName     string  `json:"stepName"`
-	AutotestName *string `json:"autotestName"`
-	BranchName   *string `json:"branchName"`
-}
-
-// EnvProject is one row in EnvDetail.Projects. Conditions is always an array
-// and Operation is null until the Application has been synced once.
+// EnvProject is one row in EnvProjectsPayload.Projects. Conditions is always
+// an array and Operation is null until the Application has been synced once.
 type EnvProject struct {
 	Name           string         `json:"name"`
 	Status         *string        `json:"status"`

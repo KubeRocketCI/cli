@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "name": "dev",
+      "deployment": "my-pipeline",
+      "order": 0,
+      "cluster": "in-cluster",
+      "namespace": "my-pipeline-dev",
+      "triggerType": "Auto",
+      "deployPipeline": "deploy",
+      "cleanPipeline": "clean",
+      "qualityGates": [
+        {
+          "type": "manual",
+          "name": "dev-approval",
+          "autotestProject": null,
+          "autotestBranch": null
+        }
+      ],
+      "status": "created",
+      "message": null,
+      "available": true,
+      "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/dev",
+      "promotion": {
+        "approvers": [
+          "team-a"
+        ]
+      }
+    },
+    {
+      "name": "qa",
+      "deployment": "my-pipeline",
+      "order": 1,
+      "cluster": "in-cluster",
+      "namespace": "my-pipeline-qa",
+      "triggerType": "Manual",
+      "deployPipeline": "deploy",
+      "cleanPipeline": null,
+      "qualityGates": [
+        {
+          "type": "autotests",
+          "name": "smoke",
+          "autotestProject": "my-autotests",
+          "autotestBranch": "main"
+        }
+      ],
+      "status": "in_progress",
+      "message": null,
+      "available": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/qa"
+    },
+    {
+      "name": "prod",
+      "deployment": "my-pipeline",
+      "order": 2,
+      "cluster": "prod-cluster",
+      "namespace": null,
+      "triggerType": null,
+      "deployPipeline": null,
+      "cleanPipeline": null,
+      "qualityGates": [],
+      "status": "failed",
+      "message": "failed to serve handler: previous stage not found",
+      "available": false,
+      "portalUrl": null
+    }
+  ],
+  "nextCursor": null,
+  "total": 3
+}

@@ -1,1 +1,1 @@
-Error: authentication required: listing stages: unauthorized: please run 'krci auth login'
+Error: authentication required: unauthorized: please run 'krci auth login'

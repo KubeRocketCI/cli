@@ -1,6 +1,0 @@
-{
-  "schemaVersion": "1",
-  "error": {
-    "message": "authentication required: listing stages: unauthorized: please run 'krci auth login'"
-  }
-}

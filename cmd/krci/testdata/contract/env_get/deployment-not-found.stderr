@@ -1,1 +1,1 @@
-Error: deployment "my-pipeline" not found
+Error: The namespace ns has no Deployment my-pipeline.

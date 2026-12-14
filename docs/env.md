@@ -1,12 +1,13 @@
 # `krci env` — Environments (Stages)
 
 Inspect KRCI environments — the `Stage` resources surfaced as
-"environments" in the Portal — without leaving the terminal. Lists every
-stage in the configured namespace or shows full detail for one
-(deployment, env) pair, including infrastructure, quality gates, and the
-projects deployed there with health, sync, version, image digest, and
-ingress URLs. For an environment on the cluster the Portal runs on, lists
-the pods of its namespace and the Kubernetes events of that namespace.
+"environments" in the Portal — without leaving the terminal. Lists the
+environments of one deployment in order or shows one environment: target
+cluster and namespace, trigger type, Deploy and Clean pipelines, and quality
+gates. Shows the projects deployed in an environment with health, sync,
+version, image digest, and ingress URLs. For an environment on the cluster
+the Portal runs on, lists the pods of its namespace and the Kubernetes events
+of that namespace.
 
 **Alias:** `e`
 
@@ -14,16 +15,19 @@ the pods of its namespace and the Kubernetes events of that namespace.
 
 | Command                                     | Purpose                                                                |
 |---------------------------------------------|------------------------------------------------------------------------|
-| `env list` (`ls`)                           | List every environment in the namespace, optionally filtered           |
-| `env get <deployment> <env>`                | Full detail for one environment, including the projects deployed there |
+| `env list <deployment>` (`ls`)              | The environments of one deployment, in order                           |
+| `env get <deployment> <env>`                | One environment: target, pipelines, quality gates, status              |
+| `env projects <deployment> <env>`           | The projects deployed in one environment, with their Argo CD state     |
 | `env pods <deployment> <env>`               | The pods of one environment, with the state of every container         |
 | `env events <deployment> <env>`             | The Kubernetes events of one environment, newest first                 |
 
 Every subcommand accepts `-o, --output` with `table` (default) or `json`.
 
 Every subcommand takes the global flag `--namespace` (`-n`): the namespace of
-the deployments and environments, default the configured namespace. `pods` and
-`events` read the target namespace of the environment, not this one. See
+the deployments and environments. With no `--namespace`, `list` and `get`
+send no namespace and the Portal default applies; `projects`, `pods` and
+`events` read in the configured namespace. `pods` and `events` read the target
+namespace of the environment, not this one. See
 [Namespace](../README.md#namespace).
 
 `<env>` everywhere refers to `Stage.spec.name` (the short user-facing
@@ -33,71 +37,72 @@ name.
 ## `env list`
 
 ```bash
-krci env list
+krci env list my-pipeline
 ```
 
 ```
-DEPLOYMENT     ENV     CLUSTER       NAMESPACE             TRIGGER   STATUS
-my-pipeline    dev     in-cluster    my-pipeline-dev       Auto      created
-my-pipeline    stage   in-cluster    my-pipeline-stage     Manual    created
-my-pipeline    prod    in-cluster    my-pipeline-prod      Manual    created
-other-pipe     dev     in-cluster    other-pipe-dev        Auto      in_progress
+ENV     ORDER  CLUSTER       NAMESPACE           TRIGGER  DEPLOY  CLEAN  GATES  STATUS   AVAILABLE
+dev     0      in-cluster    my-pipeline-dev     Auto     deploy  clean  1      created  Yes
+qa      1      in-cluster    my-pipeline-qa      Manual   deploy  -      1      created  Yes
+prod    2      prod-cluster  my-pipeline-prod    Manual   deploy  -      2      failed   No
+
+Messages (1):
+  - prod: failed to serve handler: previous stage not found
 ```
 
-Sort order: `deployment` ascending, then `Stage.spec.order` ascending.
+One call of the KubeRocketCI API: the environments of the deployment, in
+their order. `<deployment>` is required. On a terminal the `ENV` cell links to
+the environment in the Portal. `Messages` lists the status message of each
+environment that has one.
 
-### Filters
+| Flag            | Purpose                                                                      |
+|-----------------|------------------------------------------------------------------------------|
+| `--limit`       | Maximum number of environments, 1 to 100 (default 50); sent as given         |
+| `--cursor`      | The `nextCursor` of the `-o json` output, to read the next page; not empty   |
+| `-o, --output`  | `table` (default) or `json`                                                  |
+
+An empty list is success: `items: []`, exit `0`, with `No environments found.`
+to stderr in table mode. When more environments exist, the table view says so
+on stderr; the `nextCursor` of `-o json` reads the next page.
+
+### JSON
 
 ```bash
-# Only one deployment
-krci env list --deployment my-pipeline
-
-# Only one cluster
-krci env list --cluster in-cluster
-
-# Combined
-krci env list --deployment my-pipeline --cluster in-cluster
-```
-
-| Flag            | Purpose                                                       |
-|-----------------|---------------------------------------------------------------|
-| `--deployment`  | Filter by deployment name                                     |
-| `--cluster`     | Filter by `Stage.spec.clusterName` (DNS-1123 name)            |
-| `-o, --output`  | `table` (default) or `json`                                   |
-
-An empty `--deployment` or `--cluster` value is an error, not "no filter".
-Empty result is success: `data.stages: []`, exit `0`, with
-`No environments found.` to stderr in table mode.
-
-### JSON envelope
-
-```bash
-krci env list -o json
+krci env list my-pipeline -o json
 ```
 
 ```json
 {
-  "schemaVersion": "1",
-  "data": {
-    "stages": [
-      {
-        "deployment": "my-pipeline",
-        "env": "dev",
-        "cluster": "in-cluster",
-        "namespace": "my-pipeline-dev",
-        "triggerType": "Auto",
-        "status": "created",
-        "order": 0
-      }
-    ]
-  }
+  "items": [
+    {
+      "name": "dev",
+      "deployment": "my-pipeline",
+      "order": 0,
+      "cluster": "in-cluster",
+      "namespace": "my-pipeline-dev",
+      "triggerType": "Auto",
+      "deployPipeline": "deploy",
+      "cleanPipeline": "clean",
+      "qualityGates": [
+        { "type": "manual", "name": "dev-approval", "autotestProject": null, "autotestBranch": null }
+      ],
+      "status": "created",
+      "message": null,
+      "available": true,
+      "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/dev"
+    }
+  ],
+  "nextCursor": null
 }
 ```
 
-Scripting — group environments by status:
+The answer of the API with no change and no envelope. Field rules:
+[Environment object](json-schemas.md#environment-object).
+
+Scripting — the status of each environment:
 
 ```bash
-krci env list -o json | jq -r '.data.stages[] | "\(.deployment)/\(.env): \(.status)"'
+krci env list my-pipeline -o json | jq -r '.items[] | "\(.name): \(.status)"'
 ```
 
 ## `env get`
@@ -107,23 +112,89 @@ krci env get my-pipeline prod
 ```
 
 ```
-Environment:  prod
-Deployment:   my-pipeline
-Status:       created
-Description:  Production environment
-Order:        2
-
-Infrastructure:
-  Cluster:           in-cluster
-  Namespace:         my-pipeline-prod
-  Trigger Type:      Manual
-  Deploy Pipeline:   deploy-with-helm
-  Clean Pipeline:    clean-helm
+Environment:       prod
+Deployment:        my-pipeline
+Order:             2
+Status:            created
+Available:         Yes
+Cluster:           in-cluster
+Namespace:         my-pipeline-prod
+Trigger Type:      Manual
+Deploy Pipeline:   deploy-with-helm
+Clean Pipeline:    clean-helm
+Portal:            https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/prod
 
 Quality Gates (2):
   - manual: stage-approval
-  - autotests: smoke-tests (branch: main)
+  - autotests: smoke (autotests: smoke-tests, branch: main)
+```
 
+One call of the KubeRocketCI API. A `Message` line follows `Status` when the
+environment reports a status message. A missing value shows as `-`.
+
+`<deployment>` and `<env>` are **both positional and both required**. Each uses
+lowercase letters, digits and `-`, starts and ends with a letter or digit, and
+has at most 63 characters. Invalid input fails with exit `1` before contacting
+the Portal: `<deployment> is not a valid deployment name: …` or
+`<env> is not a valid environment name: …`.
+
+### Errors
+
+```bash
+$ krci env get nope dev
+Error: The namespace ns has no Deployment nope.
+
+$ krci env get my-pipeline wat
+Error: The Deployment my-pipeline has no Environment wat.
+```
+
+Both exit `1`; the message is the one of the API. `list` and `get` print no
+JSON on an error, also under `-o json`.
+
+### JSON
+
+```bash
+krci env get my-pipeline prod -o json
+```
+
+```json
+{
+  "name": "prod",
+  "deployment": "my-pipeline",
+  "order": 2,
+  "cluster": "in-cluster",
+  "namespace": "my-pipeline-prod",
+  "triggerType": "Manual",
+  "deployPipeline": "deploy-with-helm",
+  "cleanPipeline": "clean-helm",
+  "qualityGates": [
+    { "type": "manual", "name": "stage-approval", "autotestProject": null, "autotestBranch": null },
+    { "type": "autotests", "name": "smoke", "autotestProject": "smoke-tests", "autotestBranch": "main" }
+  ],
+  "status": "created",
+  "message": null,
+  "available": true,
+  "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline/stages/prod"
+}
+```
+
+The answer of the API with no change and no envelope. Field rules:
+[Environment object](json-schemas.md#environment-object).
+
+Scripting — the autotests gates of this env:
+
+```bash
+krci env get my-pipeline prod -o json |
+  jq -r '.qualityGates[] | select(.type=="autotests") | "\(.name): \(.autotestProject)@\(.autotestBranch)"'
+```
+
+## `env projects`
+
+```bash
+krci env projects my-pipeline prod
+```
+
+```
 Projects (3):
 PROJECT  STATUS    SYNC        VERSION   IMAGE_SHA          INGRESS
 foo      healthy   synced      1.2.0     sha256:abc12345    foo.prod.example.com
@@ -132,27 +203,16 @@ bar      healthy   synced      2.0.1     sha256:def34567    bar.prod.example.com
 baz      -         -           -         -                  -
 ```
 
-`<deployment>` and `<env>` are **both positional and both required**. Each uses
-lowercase letters, digits and `-`, starts and ends with a letter or digit, and
-has at most 63 characters. Invalid input fails with exit `1` before contacting
-the Portal: `<deployment> is not a valid deployment name: …` or
-`<env> is not a valid environment name: …`.
+The projects that the deployment registers, with the Argo CD state of each
+in this environment. It reads the Stages, the CDPipeline and the Argo CD
+Applications through the resource routes of the Portal. `<deployment>` and
+`<env>` follow the rules of `env get`.
 
 ### Output blocks
 
-The TTY view is layered top-to-bottom:
-
-1. **Header** — `Environment / Deployment / Status / Description / Order`. Status
-   uses `output.StatusColor` (`created` → green, `failed` → red, `in_progress` → yellow).
-   A `Message` line follows `Status` when the Stage reports
-   `status.detailed_message`, the operator's reason behind a `failed` status.
-2. **Infrastructure** — indented block with the Stage's static placement.
-   `Clean Pipeline: —` when no `cleanTemplate` is set.
-3. **Quality Gates** — one bullet per gate; `autotests` gates show their
-   autotest name and branch (e.g. `autotests: smoke-tests (branch: main)`).
-4. **Projects sub-table** — column order: `PROJECT`, `STATUS`, `SYNC`,
+1. **Projects sub-table** — column order: `PROJECT`, `STATUS`, `SYNC`,
    `VERSION`, `IMAGE_SHA`, `INGRESS`. Sorted by project name ascending.
-5. **Conditions** — printed only when a project carries an Argo CD condition
+2. **Conditions** — printed only when a project carries an Argo CD condition
    or a sync operation that did not succeed:
 
    ```
@@ -184,10 +244,10 @@ Projects sub-table semantics:
 ### Not-found errors
 
 ```bash
-$ krci env get nope dev
+$ krci env projects nope dev
 Error: deployment "nope" not found
 
-$ krci env get my-pipeline wat
+$ krci env projects my-pipeline wat
 Error: environment "wat" not found in deployment "my-pipeline"
 ```
 
@@ -199,30 +259,13 @@ failed Stage list, a missing environment, a failed Applications read.
 ### JSON envelope
 
 ```bash
-krci env get my-pipeline prod -o json
+krci env projects my-pipeline prod -o json
 ```
 
 ```json
 {
   "schemaVersion": "1",
   "data": {
-    "deployment": "my-pipeline",
-    "env": "prod",
-    "status": "created",
-    "detailedMessage": null,
-    "description": "Production environment",
-    "order": 2,
-    "infrastructure": {
-      "cluster": "in-cluster",
-      "namespace": "my-pipeline-prod",
-      "triggerType": "Manual",
-      "deployPipeline": "deploy-with-helm",
-      "cleanPipeline": "clean-helm"
-    },
-    "qualityGates": [
-      { "type": "manual", "stepName": "stage-approval", "autotestName": null, "branchName": null },
-      { "type": "autotests", "stepName": "smoke", "autotestName": "smoke-tests", "branchName": "main" }
-    ],
     "projects": [
       {
         "name": "foo",
@@ -284,9 +327,6 @@ krci env get my-pipeline prod -o json
 
 Field absence rules:
 
-- `description`, `cleanPipeline` → `null` when the Stage spec omits them.
-- `detailedMessage` → the Stage's `status.detailed_message`, `null` when the
-  operator reported none.
 - Per-project dynamic fields (`status`, `sync`, `version`, `imageTag`,
   `imageDigest`, `argocdUrl`, `deployedAt`, `valuesOverride`) → `null` for
   registered-but-not-deployed projects. `ingressUrls` is always an array,
@@ -297,7 +337,6 @@ Field absence rules:
   registered-but-not-deployed projects and for Applications never synced;
   otherwise `phase`, `message`, `startedAt`, `finishedAt`, each of the last
   three `null` when absent.
-- `qualityGates[]` is always an array (empty when none).
 - In `-o json`, `imageDigest` is the FULL `sha256:...`. The table view
   shortens it to 15 visible characters under `IMAGE_SHA`.
 
@@ -305,21 +344,17 @@ Field absence rules:
 
 ```bash
 # Projects that aren't healthy in this env
-krci env get my-pipeline prod -o json |
+krci env projects my-pipeline prod -o json |
   jq -r '.data.projects[] | select(.status != "healthy" and .status != null) | "\(.name): \(.status)"'
 
 # All ingress URLs for one project in this env
-krci env get my-pipeline prod -o json |
+krci env projects my-pipeline prod -o json |
   jq -r '.data.projects[] | select(.name=="foo") | .ingressUrls[]'
 
 # Why is a project unknown or degraded? Argo CD conditions and the last operation
-krci env get my-pipeline prod -o json |
+krci env projects my-pipeline prod -o json |
   jq -r '.data.projects[] | .name as $n | (.conditions[] | "\($n): \(.type): \(.message)"),
          (select(.operation != null and .operation.phase != "Succeeded") | "\($n): operation \(.operation.phase): \(.operation.message)")'
-
-# Quality-gate names + branches
-krci env get my-pipeline prod -o json |
-  jq -r '.data.qualityGates[] | "\(.type): \(.stepName) (\(.branchName // "no-branch"))"'
 ```
 
 ## `env pods`
@@ -339,9 +374,9 @@ Details (1):
       image: registry.example.com/ns/foo:1.2.0@sha256:abc12345
 ```
 
-Lists every pod in the namespace of the environment (`infrastructure.namespace`
-of `env get`), sorted by name. This is where the reason behind a `degraded`
-or `progressing` project of `env get` shows: a crash loop, an image that
+Lists every pod in the namespace of the environment (`namespace` of
+`env get`), sorted by name. This is where the reason behind a `degraded`
+or `progressing` project of `env projects` shows: a crash loop, an image that
 cannot be pulled, a pod that cannot be scheduled.
 
 Columns:
@@ -388,7 +423,7 @@ Multi-line messages are collapsed to one row.
 
 - Container logs are not part of the output. The `message` of a terminated
   container is its termination message, which most images leave empty.
-- A missing deployment or environment is reported like `env get` does.
+- A missing deployment or environment is reported like `env projects` does.
 - An empty namespace is success: `data.pods: []`, exit `0`, with
   `No pods found in namespace <namespace>.` to stderr in table mode.
 
@@ -488,7 +523,7 @@ Field rules:
 - `containers[].image` → the image the pod asks for. `imageID` → the
   `imageID` the container runtime reports, `null` until the image is
   present. `imageDigest` → the registry digest in it, the full `sha256:...`
-  that `env get` reports as `imageDigest` and `project versions` as
+  that `env projects` reports as `imageDigest` and `project versions` as
   `digest`; `null` when `imageID` names none. A bare `sha256:...` `imageID`
   is the image's local ID on the node (an image loaded onto the node, not
   pulled), not a registry digest. The Details line shows the short registry
@@ -646,17 +681,20 @@ krci env events my-pipeline dev --warnings -o json |
 ## Typical workflows
 
 ```bash
-# Where do I have stages, and what state are they in?
-krci env list
+# Which environments does a deployment have, and what state are they in?
+krci env list my-pipeline
 
 # Drill into one environment
 krci env get my-pipeline prod
 
-# Quick "what's deployed in dev?" loop, JSON-friendly
-krci env list --deployment my-pipeline -o json |
-  jq -r '.data.stages[] | "\(.env): \(.status)"'
+# What is deployed there?
+krci env projects my-pipeline prod
+
+# Quick status loop, JSON-friendly
+krci env list my-pipeline -o json |
+  jq -r '.items[] | "\(.name): \(.status)"'
 
 # Pre-deploy sanity check — every project healthy in prod?
-krci env get my-pipeline prod -o json |
+krci env projects my-pipeline prod -o json |
   jq -e 'all(.data.projects[]; .status == "healthy" or .status == null)' >/dev/null
 ```

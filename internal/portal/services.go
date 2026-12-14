@@ -89,9 +89,17 @@ func (s *Services) Deployment() *DeploymentService {
 	return NewDeploymentService(s.client, s.target.Cluster, s.target.resourceNamespace())
 }
 
-// Env returns the environment service of the target.
+// Env returns the service of `env projects`, `env pods` and `env events`: the
+// resource routes, in the resource namespace. `env list` and `env get` use
+// Environment.
 func (s *Services) Env() *EnvService {
 	return NewEnvService(s.client, s.target.Cluster, s.target.resourceNamespace())
+}
+
+// Environment returns the service of the Environments routes for
+// Target.Namespace; empty sends no namespace.
+func (s *Services) Environment() *EnvironmentService {
+	return NewEnvironmentService(s.client, s.target.Namespace)
 }
 
 // PipelineRun returns the pipeline run service of Target.Namespace; empty

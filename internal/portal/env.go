@@ -10,15 +10,8 @@ import (
 	"github.com/KubeRocketCI/cli/internal/ptr"
 )
 
-// EnvListFilters bounds an `env list` query.
-type EnvListFilters struct {
-	// Deployment is the parent CDPipeline name to filter by, or "" for all.
-	Deployment string
-	// Cluster is the post-mapping cluster filter, or "" for all.
-	Cluster string
-}
-
-// EnvService surfaces KRCI Stages as user-facing "environments".
+// EnvService reads the Stages of a deployment and the resources of their
+// environments through the resource routes.
 type EnvService struct {
 	client      *restapi.ClientWithResponses
 	clusterName string
@@ -32,40 +25,6 @@ func NewEnvService(client *restapi.ClientWithResponses, clusterName, namespace s
 
 func (s *EnvService) listBody(rc restapi.K8sListJSONBody, labels map[string]string) restapi.K8sListJSONRequestBody {
 	return buildK8sListBody(s.clusterName, s.namespace, rc, labels)
-}
-
-// List returns every KRCI Stage in the configured namespace, optionally
-// filtered by parent deployment and/or cluster. The returned slice is always
-// non-nil so callers can JSON-marshal it as `[]` rather than `null`.
-func (s *EnvService) List(ctx context.Context, f EnvListFilters) ([]EnvSummary, error) {
-	var labels map[string]string
-	if f.Deployment != "" {
-		labels = map[string]string{labelCDPipelineName: f.Deployment}
-	}
-
-	resp, err := s.client.K8sListWithResponse(ctx, s.listBody(stageResourceConfig, labels))
-	if err != nil {
-		return nil, withContext(err, "listing stages")
-	}
-
-	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, withContext(err, "listing stages")
-	}
-
-	rows := make([]EnvSummary, 0, len(resp.JSON200.Items))
-	for _, item := range resp.JSON200.Items {
-		row := mapEnvSummary(item)
-
-		if f.Cluster != "" && row.Cluster != f.Cluster {
-			continue
-		}
-
-		rows = append(rows, row)
-	}
-
-	sortEnvSummaries(rows)
-
-	return rows, nil
 }
 
 // envTarget is what one (deployment, env) pair resolves to: its Stage and the
@@ -172,14 +131,10 @@ func (s *EnvService) applicationsOf(ctx context.Context, deployment, env string)
 	return resp, checkResponse(resp.StatusCode(), resp.Body)
 }
 
-// Get returns the full detail of one stage. Fans out three k8s calls in
-// parallel: list Stages (to resolve env-name → metadata.name), get parent
-// CDPipeline (to enumerate registered apps), list Applications scoped to the
-// (pipeline, stage) pair. The Application label `app.edp.epam.com/stage`
-// carries `stage.spec.name` (the short identifier "dev"/"stage"/"prod"), not
-// the compound resource name. The error order is the resolveTarget error,
-// ErrEnvNotFound, then the Applications list error.
-func (s *EnvService) Get(ctx context.Context, deployment, env string) (*EnvDetail, error) {
+// Projects: the Application label `app.edp.epam.com/stage` carries
+// `stage.spec.name`, not the Stage resource name. The error order is the
+// resolveTarget error, ErrEnvNotFound, then the Applications list error.
+func (s *EnvService) Projects(ctx context.Context, deployment, env string) (*EnvProjectsPayload, error) {
 	var (
 		target  envTarget
 		appResp *restapi.K8sListResponse
@@ -209,55 +164,12 @@ func (s *EnvService) Get(ctx context.Context, deployment, env string) (*EnvDetai
 		return nil, err
 	}
 
-	detail := buildEnvDetail(deployment, target.stage, target.projects, appResp.JSON200.Items)
-
-	return &detail, nil
+	return &EnvProjectsPayload{Projects: buildEnvProjects(target.projects, appResp.JSON200.Items)}, nil
 }
 
-// mapEnvSummary projects one Stage k8s item to an EnvSummary row.
-func mapEnvSummary(item k8sItem) EnvSummary {
-	spec := ptr.Deref(item.Spec, nil)
-	status := ptr.Deref(item.Status, nil)
-
-	return EnvSummary{
-		Deployment:  stringVal(spec, "cdPipeline"),
-		Env:         stringVal(spec, "name"),
-		Cluster:     stringVal(spec, "clusterName"),
-		Namespace:   stringVal(spec, "namespace"),
-		TriggerType: stringVal(spec, "triggerType"),
-		Status:      stringVal(status, "status"),
-		Order:       stageOrder(spec),
-	}
-}
-
-// sortEnvSummaries orders rows by deployment name then by Stage.spec.order.
-func sortEnvSummaries(rows []EnvSummary) {
-	sort.SliceStable(rows, func(i, j int) bool {
-		if rows[i].Deployment != rows[j].Deployment {
-			return rows[i].Deployment < rows[j].Deployment
-		}
-
-		return rows[i].Order < rows[j].Order
-	})
-}
-
-// buildEnvDetail composes EnvDetail from the parent Stage item, the registered
-// project list (CDPipeline.spec.applications), and the Application list scoped
-// to this (deployment, env) pair.
-func buildEnvDetail(deployment string, stageItem k8sItem, registered []string, apps []k8sItem) EnvDetail {
-	spec := ptr.Deref(stageItem.Spec, nil)
-	status := ptr.Deref(stageItem.Status, nil)
-
-	infra := Infrastructure{
-		Cluster:        stringVal(spec, "clusterName"),
-		Namespace:      stringVal(spec, "namespace"),
-		TriggerType:    stringVal(spec, "triggerType"),
-		DeployPipeline: stringVal(spec, "triggerTemplate"),
-		CleanPipeline:  nonEmpty(stringVal(spec, "cleanTemplate")),
-	}
-
-	gates := mapQualityGateDetails(spec)
-
+// buildEnvProjects: registered is CDPipeline.spec.applications; apps are the
+// Applications of one (deployment, env) pair.
+func buildEnvProjects(registered []string, apps []k8sItem) []EnvProject {
 	appsByProject := indexAppsByProjectName(apps)
 
 	projects := make([]EnvProject, 0, len(registered))
@@ -275,17 +187,7 @@ func buildEnvDetail(deployment string, stageItem k8sItem, registered []string, a
 		return projects[i].Name < projects[j].Name
 	})
 
-	return EnvDetail{
-		Deployment:      deployment,
-		Env:             stringVal(spec, "name"),
-		Status:          stringVal(status, "status"),
-		DetailedMessage: nonEmpty(stringVal(status, "detailed_message")),
-		Description:     nonEmpty(stringVal(spec, "description")),
-		Order:           stageOrder(spec),
-		Infrastructure:  infra,
-		QualityGates:    gates,
-		Projects:        projects,
-	}
+	return projects
 }
 
 // indexAppsByProjectName indexes ArgoCD Application items by the
@@ -432,31 +334,6 @@ func fillEnvProjectFromApp(p *EnvProject, item k8sItem) {
 	spec := ptr.Deref(item.Spec, nil)
 	_, hasSources := spec["sources"]
 	p.ValuesOverride = &hasSources
-}
-
-// mapQualityGateDetails projects Stage.spec.qualityGates into the QualityGateDetail
-// shape used by `env get`. Empty input returns an empty (non-nil) slice so the
-// JSON envelope emits `[]` rather than `null`.
-func mapQualityGateDetails(spec map[string]any) []QualityGateDetail {
-	raw := sliceVal(spec, "qualityGates")
-
-	gates := make([]QualityGateDetail, 0, len(raw))
-
-	for _, entry := range raw {
-		m, ok := entry.(map[string]any)
-		if !ok {
-			continue
-		}
-
-		gates = append(gates, QualityGateDetail{
-			Type:         stringVal(m, "qualityGateType"),
-			StepName:     stringVal(m, "stepName"),
-			AutotestName: nonEmpty(stringVal(m, "autotestName")),
-			BranchName:   nonEmpty(stringVal(m, "branchName")),
-		})
-	}
-
-	return gates
 }
 
 // deployedVersion derives the user-facing "deployed version" string from the

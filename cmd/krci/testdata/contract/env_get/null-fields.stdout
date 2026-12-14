@@ -1,0 +1,15 @@
+{
+  "name": "perf",
+  "deployment": "my-pipeline",
+  "order": 5,
+  "cluster": null,
+  "namespace": null,
+  "triggerType": null,
+  "deployPipeline": null,
+  "cleanPipeline": null,
+  "qualityGates": [],
+  "status": null,
+  "message": "failed to serve handler: previous stage not found",
+  "available": false,
+  "portalUrl": null
+}
