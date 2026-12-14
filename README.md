@@ -135,7 +135,7 @@ if (($path -split ";") -notcontains $dir) { [Environment]::SetEnvironmentVariabl
 
 Check the installation with `krci version` (on Windows, in a new terminal).
 
-`krci pipelinerun list`, `get`, `logs` and `krci project build` need
+`krci pipelinerun list`, `get`, `logs`, `stop` and `krci project build` need
 KubeRocketCI 3.17 or later (krci-portal 0.11.0 or later, API contract 2.6.0).
 Against an older Portal they fail with
 `portal has no endpoint for this command (...); upgrade the portal`.
@@ -170,7 +170,7 @@ krci [--portal-url <url>] [--namespace <namespace>]
   project     list | get <name> | deployments <name> | versions <name> | build <name>
   deployment  list | get <name>
   env         list | get | pods | events <deployment> <env>
-  pipelinerun list | get <name> | logs <name> | start <pipeline>   (also filters, --wait)
+  pipelinerun list | get <name> | logs <name> | start <pipeline> | stop <name>...   (also filters, --wait)
   sonar       list | get | gate | issues <project>
   sca         list | get | components | findings <project>
   version
@@ -202,6 +202,7 @@ it before the first Portal call.
 | Commands | With `--namespace` | With no `--namespace` |
 |---|---|---|
 | `pipelinerun list`, `get`, `logs`, `start`, `project build` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
+| `pipelinerun stop` | The CLI sends the value as `namespace` of each run | The CLI sends no `namespace`; the Portal default namespace applies |
 | `project list`, `get`, `deployments`, `versions`, `deployment list`, `get`, `env list`, `get`, `pods`, `events` | The CLI reads in that namespace | The CLI reads in the configured namespace: `KRCI_NAMESPACE`, else `namespace` in `config.yaml` (the Portal default at login) |
 | `sonar`, `sca`, `auth status` with `KRCI_TOKEN` | The CLI checks the value and sends no `namespace` | — |
 | `auth login`, `auth logout`, `auth status` with a stored session, `version` | No effect; the value is not checked | — |

@@ -25,8 +25,7 @@ func Render(ios *iostreams.IOStreams, outputFormat string, data any, renderTable
 }
 
 // RenderBare is Render with "json" emitting data as is, without the envelope.
-// Use it only for the bare verbs listed in docs/json-schemas.md; new verbs use
-// Render.
+// Use it only for the bare verbs listed in docs/json-schemas.md.
 func RenderBare(ios *iostreams.IOStreams, outputFormat string, data any, renderTable TableRenderer) error {
 	return dispatch(ios, outputFormat, renderTable, func(w io.Writer) error {
 		return output.PrintJSON(w, data)
