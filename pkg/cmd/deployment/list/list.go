@@ -14,23 +14,21 @@ import (
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/internal/ptr"
+	"github.com/KubeRocketCI/cli/pkg/cmd/internal/paging"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
 const maxInlineProjects = 3
 
-// maxLimit is the contract maximum of the list call limit.
-const maxLimit = 100
-
-// ListOptions holds all inputs for the deployment list command. A nil Limit is
-// not sent; the API default applies.
+// ListOptions holds all inputs for the deployment list command.
 type ListOptions struct {
 	IO           *iostreams.IOStreams
 	Services     func() (*portal.Services, error)
-	Limit        *int
-	Cursor       string
+	Page         portal.PageQuery
 	OutputFormat string
 }
+
+var noun = paging.Noun{One: "deployment", Many: "deployments"}
 
 // NewCmdList returns the "deployment list" cobra.Command.
 // runF is the business logic function; pass nil to use the default listRun.
@@ -40,7 +38,7 @@ func NewCmdList(f *cmdutil.Factory, runF func(*ListOptions) error) *cobra.Comman
 		Services: f.Services,
 	}
 
-	var limit int
+	var page *paging.Flags
 
 	cmd := &cobra.Command{
 		Use:     "list",
@@ -64,15 +62,12 @@ with the nextCursor of the JSON answer and --cursor.`,
   krci deployment list --cursor "$(krci deployment list -o json | jq -r .nextCursor)"`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if cmd.Flags().Changed("limit") {
-				opts.Limit = &limit
-			}
-
-			if err := cmdutil.ValidateNonEmptyFlag("cursor", cmd.Flags().Changed("cursor"), opts.Cursor); err != nil {
+			var err error
+			if opts.Page, err = page.Query(cmd); err != nil {
 				return err
 			}
 
-			if err := render.ValidateOutputFormat(opts.OutputFormat, render.FormatJSON, render.FormatTable); err != nil {
+			if err := render.ValidateJSONOrTable(opts.OutputFormat); err != nil {
 				return err
 			}
 
@@ -84,9 +79,7 @@ with the nextCursor of the JSON answer and --cursor.`,
 		},
 	}
 
-	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum number of deployments, 1 to 100 (default 50)")
-	cmd.Flags().StringVar(&opts.Cursor, "cursor", "",
-		"For scripts: the nextCursor of the -o json output, to read the next page")
+	page = paging.AddFlags(cmd, noun)
 	cmd.Flags().StringVarP(&opts.OutputFormat, "output", "o", "", render.OutputFlagUsage)
 
 	return cmd
@@ -98,69 +91,33 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return err
 	}
 
-	page, err := services.Deployment().List(ctx, portal.PageQuery{Limit: opts.Limit, Cursor: opts.Cursor})
+	page, err := services.Deployment().List(ctx, opts.Page)
 	if err != nil {
 		return render.HandleAuthError(err)
 	}
 
 	return render.RenderBare(opts.IO, opts.OutputFormat, page, func(w io.Writer, isTTY bool) error {
-		return renderTable(w, isTTY, opts, page)
+		return paging.Print(w, opts.IO.ErrOut, noun,
+			paging.Page{Shown: len(page.Items), NextCursor: page.NextCursor, Limit: opts.Page.Limit},
+			func() error { return renderTable(w, isTTY, page) })
 	})
 }
 
-func renderTable(w io.Writer, isTTY bool, opts *ListOptions, page *portal.DeploymentPage) error {
-	switch {
-	case len(page.Items) > 0:
-		headers := []string{"NAME", "PROJECTS", "ENVIRONMENTS", "STATUS", "AVAILABLE"}
-		rows := make([][]output.Cell, 0, len(page.Items))
+func renderTable(w io.Writer, isTTY bool, page *portal.DeploymentPage) error {
+	headers := []string{"NAME", "PROJECTS", "ENVIRONMENTS", "STATUS", "AVAILABLE"}
+	rows := make([][]output.Cell, 0, len(page.Items))
 
-		for _, d := range page.Items {
-			rows = append(rows, []output.Cell{
-				output.Hyperlink(d.Name, ptr.Deref(d.PortalURL, "")),
-				output.Text(output.OrDash(formatProjects(d.Projects))),
-				output.Text(output.OrDash(strings.Join(d.Environments, " → "))),
-				output.StatusColor(output.OrDash(ptr.Deref(d.Status, ""))),
-				output.AvailableText(d.Available),
-			})
-		}
-
-		if err := output.PrintTable(w, isTTY, headers, rows); err != nil {
-			return err
-		}
-	case page.NextCursor != nil:
-		if _, err := fmt.Fprintln(w, output.DimStyle.Render("No deployments on this page")); err != nil {
-			return err
-		}
-	default:
-		_, err := fmt.Fprintln(w, output.DimStyle.Render("No deployments found"))
-
-		return err
+	for _, d := range page.Items {
+		rows = append(rows, []output.Cell{
+			output.Hyperlink(d.Name, ptr.Deref(d.PortalURL, "")),
+			output.Text(output.OrDash(formatProjects(d.Projects))),
+			output.Text(output.OrDash(strings.Join(d.Environments, " → "))),
+			output.StatusColor(output.OrDash(ptr.Deref(d.Status, ""))),
+			output.AvailableText(d.Available),
+		})
 	}
 
-	if page.NextCursor != nil {
-		_, _ = fmt.Fprintln(opts.IO.ErrOut, output.DimStyle.Render(moreNote(len(page.Items), opts.Limit)))
-	}
-
-	return nil
-}
-
-// moreNote leaves out the cursor: it is for scripts, in the JSON output.
-func moreNote(shown int, limit *int) string {
-	next := "Read the next page: --cursor with the nextCursor of -o json"
-	if limit == nil || *limit < maxLimit {
-		next = fmt.Sprintf("Show up to %d: add --limit %d", maxLimit, maxLimit)
-	}
-
-	if shown == 0 {
-		return "More deployments exist. " + next
-	}
-
-	noun := "deployments"
-	if shown == 1 {
-		noun = "deployment"
-	}
-
-	return fmt.Sprintf("Showing %d %s; more exist. %s", shown, noun, next)
+	return output.PrintTable(w, isTTY, headers, rows)
 }
 
 func formatProjects(projects []string) string {

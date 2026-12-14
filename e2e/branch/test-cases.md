@@ -50,7 +50,7 @@ The orchestrator fills these; the table never hard-codes them.
 | BR-L-01 | `krci branch list {{BRANCH_PROJECT}}`                       | portal | —                    | `exit=0; stdout~/^NAME\s+DEFAULT\s+RELEASE\s+STATUS\s+READY\s+STALE$/`                             |
 | BR-L-02 | `krci branch ls {{BRANCH_PROJECT}} -o json`                 | portal | —                    | `exit=0; stdout_json.items:exists; stdout_json.nextCursor:exists; stdout_json.items.0.stale:exists` |
 | BR-L-03 | `krci branch list {{BRANCH_PROJECT}} --limit 1 -o json`     | portal | two or more branches | `exit=0; stdout_json.items:len=1; stdout_json.nextCursor!=null`                                     |
-| BR-L-04 | `krci branch list {{BRANCH_PROJECT}} --limit 1`             | portal | two or more branches | `exit=0; stderr~/More branches exist/`                                                              |
+| BR-L-04 | `krci branch list {{BRANCH_PROJECT}} --limit 1`             | portal | two or more branches | `exit=0; stderr~/more exist/`                                                                       |
 | BR-L-05 | `krci branch list {{BRANCH_PROJECT}} --limit 101`           | portal | —                    | `exit=1; stderr~/limit. must be 100 or less/; stdout!~/./`                                          |
 | BR-L-06 | `krci branch list {{BRANCH_PROJECT_MISSING}}`               | portal | —                    | `exit=1; stderr~/has no Project/`                                                                   |
 

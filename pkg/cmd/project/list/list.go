@@ -3,7 +3,6 @@ package list
 
 import (
 	"context"
-	"fmt"
 	"io"
 
 	"github.com/spf13/cobra"
@@ -14,20 +13,21 @@ import (
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/internal/ptr"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/discovery"
+	"github.com/KubeRocketCI/cli/pkg/cmd/internal/paging"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
-// ListOptions holds all inputs for the project list command. Limit is nil
-// when --limit is not set.
+// ListOptions holds all inputs for the project list command.
 type ListOptions struct {
 	IO           *iostreams.IOStreams
 	Services     func() (*portal.Services, error)
 	Type         string
 	Search       string
-	Limit        *int
-	Cursor       string
+	Page         portal.PageQuery
 	OutputFormat string
 }
+
+var noun = paging.Noun{One: "project", Many: "projects"}
 
 // NewCmdList returns the "project list" cobra.Command.
 // runF is the business logic function; pass nil to use the default listRun.
@@ -37,7 +37,7 @@ func NewCmdList(f *cmdutil.Factory, runF func(*ListOptions) error) *cobra.Comman
 		Services: f.Services,
 	}
 
-	var limit int
+	var page *paging.Flags
 
 	cmd := &cobra.Command{
 		Use:     "list",
@@ -61,16 +61,16 @@ values of --type, --search, --limit and --cursor.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			changed := cmd.Flags().Changed
-			if changed("limit") {
-				opts.Limit = &limit
-			}
 
-			for _, f := range []struct{ name, value string }{
-				{"type", opts.Type}, {"search", opts.Search}, {"cursor", opts.Cursor},
-			} {
+			for _, f := range []struct{ name, value string }{{"type", opts.Type}, {"search", opts.Search}} {
 				if err := cmdutil.ValidateNonEmptyFlag(f.name, changed(f.name), f.value); err != nil {
 					return err
 				}
+			}
+
+			var err error
+			if opts.Page, err = page.Query(cmd); err != nil {
+				return err
 			}
 
 			if err := render.ValidateJSONOrTable(opts.OutputFormat); err != nil {
@@ -90,9 +90,7 @@ values of --type, --search, --limit and --cursor.`,
 	cmd.Flags().StringVar(&opts.Search, "search", "",
 		"Filter by a part of the project name: letters, digits, '-' and '.'; any case")
 	cmdutil.MarkFreeText(cmd.Flags(), "search")
-	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum number of projects, 1 to 100 (default 50)")
-	cmd.Flags().StringVar(&opts.Cursor, "cursor", "",
-		"For scripts: the nextCursor of the -o json output, to read the next page with the same filters")
+	page = paging.AddFlags(cmd, noun)
 	cmd.Flags().StringVarP(&opts.OutputFormat, "output", "o", "", render.OutputFlagUsage)
 
 	return cmd
@@ -107,14 +105,16 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 	page, err := services.Project().List(ctx, portal.ProjectQuery{
 		Type:      opts.Type,
 		Search:    opts.Search,
-		PageQuery: portal.PageQuery{Limit: opts.Limit, Cursor: opts.Cursor},
+		PageQuery: opts.Page,
 	})
 	if err != nil {
 		return render.HandleAuthError(err)
 	}
 
 	return render.RenderBare(opts.IO, opts.OutputFormat, page, func(w io.Writer, isTTY bool) error {
-		return renderTable(w, opts.IO.ErrOut, isTTY, page)
+		return paging.Print(w, opts.IO.ErrOut, noun,
+			paging.Page{Shown: len(page.Items), NextCursor: page.NextCursor, Limit: opts.Page.Limit},
+			func() error { return renderTable(w, isTTY, page) })
 	})
 }
 
@@ -122,36 +122,14 @@ var headers = []string{
 	"NAME", "TYPE", "LANGUAGE", "BUILD TOOL", "DEFAULT BRANCH", "CI TOOL", "VERSIONING", "STATUS",
 }
 
-// renderTable writes the projects to w and the note of a next page to errOut.
-func renderTable(w, errOut io.Writer, isTTY bool, page *portal.ProjectPage) error {
-	switch {
-	case len(page.Items) > 0:
-		rows := make([][]output.Cell, 0, len(page.Items))
+func renderTable(w io.Writer, isTTY bool, page *portal.ProjectPage) error {
+	rows := make([][]output.Cell, 0, len(page.Items))
 
-		for i := range page.Items {
-			rows = append(rows, projectRow(&page.Items[i]))
-		}
-
-		if err := output.PrintTable(w, isTTY, headers, rows); err != nil {
-			return err
-		}
-	case page.NextCursor != nil:
-		if _, err := fmt.Fprintln(w, output.DimStyle.Render("No projects on this page")); err != nil {
-			return err
-		}
-	default:
-		_, err := fmt.Fprintln(w, output.DimStyle.Render("No projects found"))
-
-		return err
+	for i := range page.Items {
+		rows = append(rows, projectRow(&page.Items[i]))
 	}
 
-	if page.NextCursor != nil {
-		_, _ = fmt.Fprintln(errOut, output.DimStyle.Render(
-			"More projects exist. Narrow the list: --type or --search; or read the next page: "+
-				"--cursor with the nextCursor of -o json"))
-	}
-
-	return nil
+	return output.PrintTable(w, isTTY, headers, rows)
 }
 
 func projectRow(p *portal.Project) []output.Cell {

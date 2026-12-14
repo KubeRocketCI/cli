@@ -54,7 +54,7 @@ func TestList_TableSaysWhenMoreProjectsExist(t *testing.T) {
 		t.Fatalf("Execute: %v", err)
 	}
 
-	if want := "More projects exist."; !strings.Contains(cmdtest.Stderr(f), want) {
+	if want := "Showing 1 project; more exist."; !strings.Contains(cmdtest.Stderr(f), want) {
 		t.Errorf("stderr misses %q:\n%s", want, cmdtest.Stderr(f))
 	}
 }
@@ -106,13 +106,13 @@ func TestList_LimitIsSentOnlyWhenSet(t *testing.T) {
 	t.Parallel()
 
 	opts, err := cmdtest.RunCmd(t, NewCmdList, nil)
-	if err != nil || opts.Limit != nil {
-		t.Fatalf("no --limit: err = %v, Limit = %v; want no limit", err, opts.Limit)
+	if err != nil || opts.Page.Limit != nil {
+		t.Fatalf("no --limit: err = %v, Limit = %v; want no limit", err, opts.Page.Limit)
 	}
 
 	opts, err = cmdtest.RunCmd(t, NewCmdList, []string{"--limit", "0"})
-	if err != nil || opts.Limit == nil || *opts.Limit != 0 {
-		t.Fatalf("--limit 0: err = %v, Limit = %v; want 0 as given", err, opts.Limit)
+	if err != nil || opts.Page.Limit == nil || *opts.Page.Limit != 0 {
+		t.Fatalf("--limit 0: err = %v, Limit = %v; want 0 as given", err, opts.Page.Limit)
 	}
 }
 

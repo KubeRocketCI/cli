@@ -3,7 +3,6 @@ package list
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"strconv"
 
@@ -16,19 +15,20 @@ import (
 	"github.com/KubeRocketCI/cli/internal/ptr"
 	envinternal "github.com/KubeRocketCI/cli/pkg/cmd/env/internal"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/discovery"
+	"github.com/KubeRocketCI/cli/pkg/cmd/internal/paging"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
-// ListOptions holds all inputs for `krci env list <deployment>`. Limit is nil
-// when --limit is not set.
+// ListOptions holds all inputs for `krci env list <deployment>`.
 type ListOptions struct {
 	IO           *iostreams.IOStreams
 	Services     func() (*portal.Services, error)
 	Deployment   string
-	Limit        *int
-	Cursor       string
+	Page         portal.PageQuery
 	OutputFormat string
 }
+
+var noun = paging.Noun{One: "environment", Many: "environments"}
 
 // NewCmdList returns the "env list" cobra.Command.
 // runF is the business-logic function; pass nil to use the default listRun.
@@ -38,7 +38,7 @@ func NewCmdList(f *cmdutil.Factory, runF func(*ListOptions) error) *cobra.Comman
 		Services: f.Services,
 	}
 
-	var limit int
+	var page *paging.Flags
 
 	cmd := &cobra.Command{
 		Use:   "list <deployment>",
@@ -61,10 +61,6 @@ Scripts page with the nextCursor of the JSON answer and --cursor.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Deployment = args[0]
 
-			if cmd.Flags().Changed("limit") {
-				opts.Limit = &limit
-			}
-
 			if err := render.ValidateJSONOrTable(opts.OutputFormat); err != nil {
 				return err
 			}
@@ -73,7 +69,8 @@ Scripts page with the nextCursor of the JSON answer and --cursor.`,
 				return err
 			}
 
-			if err := cmdutil.ValidateNonEmptyFlag("cursor", cmd.Flags().Changed("cursor"), opts.Cursor); err != nil {
+			var err error
+			if opts.Page, err = page.Query(cmd); err != nil {
 				return err
 			}
 
@@ -85,9 +82,7 @@ Scripts page with the nextCursor of the JSON answer and --cursor.`,
 		},
 	}
 
-	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum number of environments, 1 to 100 (default 50)")
-	cmd.Flags().StringVar(&opts.Cursor, "cursor", "",
-		"For scripts: the nextCursor of the -o json output, to read the next page")
+	page = paging.AddFlags(cmd, noun)
 	cmd.Flags().StringVarP(&opts.OutputFormat, "output", "o", "", render.OutputFlagUsage)
 
 	return cmd
@@ -99,44 +94,16 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return err
 	}
 
-	page, err := services.Environment().List(ctx, opts.Deployment, portal.PageQuery{
-		Limit:  opts.Limit,
-		Cursor: opts.Cursor,
-	})
+	page, err := services.Environment().List(ctx, opts.Deployment, opts.Page)
 	if err != nil {
 		return render.HandleAuthError(err)
 	}
 
 	return render.RenderBare(opts.IO, opts.OutputFormat, page, func(w io.Writer, isTTY bool) error {
-		return renderTable(w, opts.IO.ErrOut, isTTY, page)
+		return paging.Print(w, opts.IO.ErrOut, noun,
+			paging.Page{Shown: len(page.Items), NextCursor: page.NextCursor, Limit: opts.Page.Limit},
+			func() error { return printEnvironments(w, isTTY, page.Items) })
 	})
-}
-
-// renderTable writes the table to w and the notes to errOut.
-func renderTable(w, errOut io.Writer, isTTY bool, page *portal.EnvironmentPage) error {
-	switch {
-	case len(page.Items) > 0:
-		if err := printEnvironments(w, isTTY, page.Items); err != nil {
-			return err
-		}
-	case page.NextCursor != nil:
-		if _, err := fmt.Fprintln(errOut, "No environments on this page."); err != nil {
-			return err
-		}
-	default:
-		_, err := fmt.Fprintln(errOut, "No environments found.")
-
-		return err
-	}
-
-	if page.NextCursor != nil {
-		_, err := fmt.Fprintln(errOut, output.DimStyle.Render(
-			"More environments exist: the nextCursor of -o json reads the next page with --cursor."))
-
-		return err
-	}
-
-	return nil
 }
 
 func printEnvironments(w io.Writer, isTTY bool, items []portal.Environment) error {

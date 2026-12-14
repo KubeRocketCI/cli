@@ -61,9 +61,9 @@ environment that has one.
 | `--cursor`      | The `nextCursor` of the `-o json` output, to read the next page; not empty   |
 | `-o, --output`  | `table` (default) or `json`                                                  |
 
-An empty list is success: `items: []`, exit `0`, with `No environments found.`
-to stderr in table mode. When more environments exist, the table view says so
-on stderr; the `nextCursor` of `-o json` reads the next page.
+An empty list is success: `items: []`, exit `0`; the table view prints
+`No environments found`. When more environments exist, a note on stderr says
+so; the `nextCursor` of `-o json` reads the next page with `--cursor`.
 
 ### JSON
 
