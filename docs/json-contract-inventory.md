@@ -352,3 +352,45 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-get-deployment-env)
 | unauthorized | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | long-env-name | `krci env get my-pipeline llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <env> is not a valid environment name: use at most 63 characters` |
 | unknown-format | `krci env get my-pipeline qa -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+
+## `krci branch list`
+
+Schema: [json-schemas.md](json-schemas.md#krci-branch-list-project)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| page | `krci branch list my-app -o json` | 0 | bare | empty |
+| empty | `krci branch list my-app -o json` | 0 | bare | empty |
+| next-cursor | `krci branch list my-app --limit 1 -o json` | 0 | bare | empty |
+| cursor | `krci branch list my-app --limit 1 --cursor eyJ2IjoxLCJrIjpbIm1haW4iXX0 -o json` | 0 | bare | empty |
+| limit-out-of-range | `krci branch list my-app --limit 101 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 100 or less. `` |
+| namespace-flag | `krci branch list my-app -n team-b -o json` | 0 | bare | empty |
+| project-not-found | `krci branch list my-app -o json` | 1 | empty | `Error: The namespace ns has no Project my-app.` |
+| permission-denied | `krci branch list my-app -o json` | 1 | empty | `Error: The Caller has no permission to get Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| unauthorized | `krci branch list my-app -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| unknown-reason | `krci branch list my-app -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| invalid-project | `krci branch list My_App -o json` | 1 | empty | `Error: <project> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
+| unknown-format | `krci branch list my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| empty-cursor | `krci branch list my-app --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+
+## `krci branch get`
+
+Schema: [json-schemas.md](json-schemas.md#krci-branch-get-project-branch)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| detail | `krci branch get my-app main -o json` | 0 | bare | empty |
+| slash-in-name | `krci branch get my-app release/1.0 -o json` | 0 | bare | empty |
+| two-slashes-in-name | `krci branch get my-app feature/team/x -o json` | 0 | bare | empty |
+| stale | `krci branch get my-app feature/gone -o json` | 0 | bare | empty |
+| field-of-a-newer-contract | `krci branch get my-app main -o json` | 0 | bare | empty |
+| namespace-flag | `krci branch get my-app main -n team-b -o json` | 0 | bare | empty |
+| branch-ambiguous | `krci branch get my-app release/1.0 -o json` | 1 | empty | `Error: More than one Branch resource of the Project my-app has the Git branch release/1.0. A platform administrator removes the duplicate.` |
+| project-not-found | `krci branch get my-app main -o json` | 1 | empty | `Error: The namespace ns has no Project my-app.` |
+| branch-not-found | `krci branch get my-app ghost -o json` | 1 | empty | `Error: The Project my-app has no Branch ghost.` |
+| unknown-reason | `krci branch get my-app main -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| permission-denied | `krci branch get my-app main -o json` | 1 | empty | `Error: The Caller has no permission to get Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| unauthorized | `krci branch get my-app main -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| dot-segment | `krci branch get my-app .. -o json` | 1 | empty | `Error: <branch> ".." is not a Git branch name` |
+| long-branch-name | `krci branch get my-app bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -o json` | 1 | empty | `` Error: The input is not valid. `branch` must have 253 or fewer characters. `` |
+| unknown-format | `krci branch get my-app main -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |

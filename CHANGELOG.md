@@ -14,6 +14,10 @@ list the commits on GitHub.
   `result`, `reason`) and `summary`. Exit `1` when a run failed to stop;
   `stopping` and `skipped` exit `0`. See
   [docs/pipelinerun.md](docs/pipelinerun.md#pipelinerun-stop).
+- `branch list <project>` (flags `--limit`, `--cursor`) and
+  `branch get <project> <branch>`: the Branches of a Project, one call of the
+  API each; `-o json` is the API answer as is. `<branch>` is the Git branch
+  name, a slash included. See [docs/branch.md](docs/branch.md).
 
 ### Changed
 
