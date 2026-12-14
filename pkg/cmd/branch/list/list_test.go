@@ -32,7 +32,7 @@ func TestList_TableShowsTheFlagsOfEachBranch(t *testing.T) {
 		"release/1.0   No        Yes       created   No      Yes\n", out.String())
 	// cmdtest streams keep the dim style.
 	assert.Contains(t, cmdtest.Stderr(f),
-		"More branches exist. The nextCursor of the -o json output reads the next page with --cursor")
+		"Showing 2 branches; more exist. Show up to 100: add --limit 100")
 	assert.NotContains(t, cmdtest.Stderr(f), "c2")
 }
 
@@ -50,14 +50,6 @@ func TestList_StaleUnknownToAnOlderPortal(t *testing.T) {
 		"main   Yes       No        created   Yes     -\n", out.String())
 }
 
-func TestList_CursorStartingWithADash(t *testing.T) {
-	t.Parallel()
-
-	opts, err := cmdtest.RunInTree(t, NewCmdList, []string{"my-app", "--cursor", "-c2"})
-	require.NoError(t, err)
-	assert.Equal(t, "-c2", opts.Cursor)
-}
-
 func TestList_EmptyProject(t *testing.T) {
 	t.Parallel()
 
@@ -65,7 +57,7 @@ func TestList_EmptyProject(t *testing.T) {
 
 	require.NoError(t, cmdtest.Execute(NewCmdList, f, []string{"my-app"}))
 
-	assert.Contains(t, out.String(), "The project my-app has no branches")
+	assert.Contains(t, out.String(), "No branches found")
 	assert.Empty(t, cmdtest.Stderr(f))
 }
 

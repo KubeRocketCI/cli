@@ -3,7 +3,6 @@ package list
 
 import (
 	"context"
-	"fmt"
 	"io"
 
 	"github.com/spf13/cobra"
@@ -13,18 +12,19 @@ import (
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/branch"
+	"github.com/KubeRocketCI/cli/pkg/cmd/internal/paging"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
 type ListOptions struct {
-	IO       *iostreams.IOStreams
-	Services func() (*portal.Services, error)
-	Project  string
-	// Limit is nil when --limit is not set.
-	Limit        *int
-	Cursor       string
+	IO           *iostreams.IOStreams
+	Services     func() (*portal.Services, error)
+	Project      string
+	Page         portal.PageQuery
 	OutputFormat string
 }
+
+var noun = paging.Noun{One: "branch", Many: "branches"}
 
 // NewCmdList returns the "branch list" cobra.Command.
 // runF is the business logic function; pass nil to use the default listRun.
@@ -34,7 +34,7 @@ func NewCmdList(f *cmdutil.Factory, runF func(*ListOptions) error) *cobra.Comman
 		Services: f.Services,
 	}
 
-	var limit int
+	var page *paging.Flags
 
 	cmd := &cobra.Command{
 		Use:     "list <project>",
@@ -59,11 +59,13 @@ repository at its last check; a build of a stale branch does not start.`,
 		Args: cmdutil.ExactArgs(1, "a project name", "to find project names: krci project list"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Project = args[0]
-			if cmd.Flags().Changed("limit") {
-				opts.Limit = &limit
+
+			if err := opts.validate(); err != nil {
+				return err
 			}
 
-			if err := opts.validate(cmd.Flags().Changed("cursor")); err != nil {
+			var err error
+			if opts.Page, err = page.Query(cmd); err != nil {
 				return err
 			}
 
@@ -75,26 +77,18 @@ repository at its last check; a build of a stale branch does not start.`,
 		},
 	}
 
-	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum number of branches, 1 to 100 (default 50)")
-	cmd.Flags().StringVar(&opts.Cursor, "cursor", "",
-		"The nextCursor of the -o json output, to read the next page")
-	// A cursor is opaque base64url and can start with "-".
-	cmdutil.MarkFreeText(cmd.Flags(), "cursor")
+	page = paging.AddFlags(cmd, noun)
 	cmd.Flags().StringVarP(&opts.OutputFormat, "output", "o", "", render.OutputFlagUsage)
 
 	return cmd
 }
 
-func (opts *ListOptions) validate(cursorSet bool) error {
+func (opts *ListOptions) validate() error {
 	if err := cmdutil.ValidateK8sName("<project>", opts.Project); err != nil {
 		return err
 	}
 
-	if err := cmdutil.ValidateNonEmptyFlag("cursor", cursorSet, opts.Cursor); err != nil {
-		return err
-	}
-
-	return render.ValidateOutputFormat(opts.OutputFormat, render.FormatJSON, render.FormatTable)
+	return render.ValidateJSONOrTable(opts.OutputFormat)
 }
 
 func listRun(ctx context.Context, opts *ListOptions) error {
@@ -103,41 +97,23 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return err
 	}
 
-	page, err := services.Branch().List(ctx, opts.Project, portal.PageQuery{Limit: opts.Limit, Cursor: opts.Cursor})
+	page, err := services.Branch().List(ctx, opts.Project, opts.Page)
 	if err != nil {
 		return render.HandleAuthError(err)
 	}
 
 	return render.RenderBare(opts.IO, opts.OutputFormat, page, func(w io.Writer, isTTY bool) error {
-		return renderTable(w, isTTY, opts, page)
+		return paging.Print(w, opts.IO.ErrOut, noun,
+			paging.Page{Shown: len(page.Items), NextCursor: page.NextCursor, Limit: opts.Page.Limit},
+			func() error { return renderTable(w, isTTY, page) })
 	})
 }
 
-func renderTable(w io.Writer, isTTY bool, opts *ListOptions, page *portal.BranchPage) error {
-	switch {
-	case len(page.Items) > 0:
-		rows := make([][]output.Cell, 0, len(page.Items))
-		for i := range page.Items {
-			rows = append(rows, branch.Row(&page.Items[i]))
-		}
-
-		if err := output.PrintTable(w, isTTY, branch.Headers, rows); err != nil {
-			return err
-		}
-	case page.NextCursor != nil:
-		if _, err := fmt.Fprintln(w, output.DimStyle.Render("No branches on this page")); err != nil {
-			return err
-		}
-	default:
-		_, err := fmt.Fprintln(w, output.DimStyle.Render("The project "+opts.Project+" has no branches"))
-
-		return err
+func renderTable(w io.Writer, isTTY bool, page *portal.BranchPage) error {
+	rows := make([][]output.Cell, 0, len(page.Items))
+	for i := range page.Items {
+		rows = append(rows, branch.Row(&page.Items[i]))
 	}
 
-	if page.NextCursor != nil {
-		_, _ = fmt.Fprintln(opts.IO.ErrOut, output.DimStyle.Render(
-			"More branches exist. The nextCursor of the -o json output reads the next page with --cursor"))
-	}
-
-	return nil
+	return output.PrintTable(w, isTTY, branch.Headers, rows)
 }

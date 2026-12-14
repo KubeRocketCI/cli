@@ -424,8 +424,7 @@ Each item of `items` is the [Environment object](#environment-object).
 Rules:
 
 - `items` is in the order of the environments in the deployment.
-- An empty `items` exits `0`; the table view writes `No environments found.`
-  to stderr.
+- An empty `items` exits `0`; the table view prints `No environments found`.
 - `nextCursor` is `null` on the last page; pass it to `--cursor` for the next
   page. A page holds at most `--limit` items, 50 by default.
 - `--limit` is sent as given; a value out of 1 to 100 is an error of the API,

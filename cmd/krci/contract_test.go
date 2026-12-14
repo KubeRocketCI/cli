@@ -76,12 +76,13 @@ const (
 	stopRunB           = "review-my-app-main-r3n4g"
 	pathStop           = pathRuns + "/stop"
 
-	nameUnauthorized      = "unauthorized"
-	nameUnknownFormat     = "unknown-format"
-	nameNotFound          = "not-found"
-	nameInsecurePortalURL = "insecure-portal-url"
-	nameNamespaceFlag     = "namespace-flag"
-	nameUnknownReason     = "unknown-reason"
+	nameUnauthorized        = "unauthorized"
+	nameUnknownFormat       = "unknown-format"
+	nameNotFound            = "not-found"
+	nameInsecurePortalURL   = "insecure-portal-url"
+	nameNamespaceFlag       = "namespace-flag"
+	nameUnknownReason       = "unknown-reason"
+	nameCursorSwallowsAFlag = "cursor-swallows-a-flag"
 
 	nameDeploymentNotFound = "deployment-not-found"
 	nameEnvNotFound        = "env-not-found"
@@ -357,6 +358,8 @@ var contractRows = []contractRow{
 		wantExit: 1, name: "limit-zero"},
 	{cmd: cmdProjectList, args: []string{"--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "empty-cursor"},
+	{cmd: cmdProjectList, args: []string{"--cursor", "--limit", "5"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: nameCursorSwallowsAFlag},
 	{cmd: cmdProjectList, format: formatJSON, fixture: "projects-403", wantExit: 1, name: "permission-denied"},
 	{cmd: cmdProjectList, format: formatJSON, fixture: "projects-401", wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdProjectList, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
@@ -402,6 +405,8 @@ var contractRows = []contractRow{
 		fixture: "deployments-last", name: "cursor"},
 	{cmd: cmdDeploymentList, args: []string{"--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "empty-cursor"},
+	{cmd: cmdDeploymentList, args: []string{"--cursor", "--limit", "5"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: nameCursorSwallowsAFlag},
 	{cmd: cmdDeploymentList, args: []string{"--limit", "101"}, format: formatJSON, fixture: "deployments-400",
 		wantExit: 1, name: "limit-out-of-range"},
 	{cmd: cmdDeploymentList, args: []string{"-n", selectedNamespace}, format: formatJSON,
@@ -456,6 +461,8 @@ var contractRows = []contractRow{
 	{cmd: cmdEnvList, format: formatJSON, fixture: "none", wantExit: 1, name: "no-deployment"},
 	{cmd: cmdEnvList, args: []string{envDeployment, "--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "empty-cursor"},
+	{cmd: cmdEnvList, args: []string{envDeployment, "--cursor", "--limit", "5"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: nameCursorSwallowsAFlag},
 	{cmd: cmdEnvList, args: []string{longName}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "long-deployment-name"},
 	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatUnknown, fixture: "none", wantExit: 1,
@@ -530,6 +537,8 @@ var contractRows = []contractRow{
 		name: nameUnknownFormat},
 	{cmd: cmdBranchList, args: []string{projectName, "--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "empty-cursor"},
+	{cmd: cmdBranchList, args: []string{projectName, "--cursor", "--limit", "5"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: nameCursorSwallowsAFlag},
 	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch", name: "detail"},
 	{cmd: cmdBranchGet, args: []string{projectName, branchRelease}, format: formatJSON, fixture: "branch-release",
 		name: nameBranchSlash},

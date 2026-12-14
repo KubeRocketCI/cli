@@ -226,6 +226,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-list)
 | limit-out-of-range | `krci project list --limit 101 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 100 or less. `` |
 | limit-zero | `krci project list --limit 0 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 1 or more. `` |
 | empty-cursor | `krci project list --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+| cursor-swallows-a-flag | `krci project list --cursor --limit 5 -o json` | 1 | empty | `Error: flag needs an argument: --cursor` |
 | permission-denied | `krci project list -o json` | 1 | empty | `Error: The Caller has no permission to list Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci project list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci project list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
@@ -280,6 +281,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-deployment-list)
 | next-cursor | `krci deployment list --limit 1 -o json` | 0 | bare | empty |
 | cursor | `krci deployment list --limit 1 --cursor eyJvIjoxfQ -o json` | 0 | bare | empty |
 | empty-cursor | `krci deployment list --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+| cursor-swallows-a-flag | `krci deployment list --cursor --limit 5 -o json` | 1 | empty | `Error: flag needs an argument: --cursor` |
 | limit-out-of-range | `krci deployment list --limit 101 -o json` | 1 | empty | `` Error: The input is not valid. `limit` must be 100 or less. `` |
 | namespace-flag | `krci deployment list -n team-b -o json` | 0 | bare | empty |
 | permission-denied | `krci deployment list -o json` | 1 | empty | `Error: The Caller has no permission to list Deployments in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
@@ -324,6 +326,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-list-deployment)
 | unauthorized | `krci env list my-pipeline -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | no-deployment | `krci env list -o json` | 1 | empty | `Error: requires a deployment (e.g. krci env list my-pipeline)\n\nUsage: krci env list <deployment> [flags]\n\nHint: to see available deployments: krci deployment list` |
 | empty-cursor | `krci env list my-pipeline --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+| cursor-swallows-a-flag | `krci env list my-pipeline --cursor --limit 5 -o json` | 1 | empty | `Error: flag needs an argument: --cursor` |
 | long-deployment-name | `krci env list llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <deployment> is not a valid deployment name: use at most 63 characters` |
 | unknown-format | `krci env list my-pipeline -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | insecure-portal-url | `KRCI_PORTAL_URL=http://portal.example.com krci env list my-pipeline -o json` | 1 | empty | `Error: invalid portal URL: must use https, or http on localhost or a loopback IP: http://portal.example.com` |
@@ -383,6 +386,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-list-project)
 | invalid-project | `krci branch list My_App -o json` | 1 | empty | `Error: <project> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
 | unknown-format | `krci branch list my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | empty-cursor | `krci branch list my-app --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+| cursor-swallows-a-flag | `krci branch list my-app --cursor --limit 5 -o json` | 1 | empty | `Error: flag needs an argument: --cursor` |
 
 ## `krci branch get`
 

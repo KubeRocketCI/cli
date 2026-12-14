@@ -2,6 +2,7 @@ package list
 
 import (
 	"bytes"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -51,14 +52,14 @@ func TestList_Input(t *testing.T) {
 				t.Fatalf("expected the run function to be reached, got error %v", err)
 			}
 
-			if (opts.Limit == nil) != (tc.wantLimit == nil) || (opts.Limit != nil && *opts.Limit != *tc.wantLimit) {
-				t.Errorf("Limit = %v, want %v", opts.Limit, tc.wantLimit)
+			if (opts.Page.Limit == nil) != (tc.wantLimit == nil) || (opts.Page.Limit != nil && *opts.Page.Limit != *tc.wantLimit) {
+				t.Errorf("Limit = %v, want %v", opts.Page.Limit, tc.wantLimit)
 			}
 		})
 	}
 }
 
-func TestRenderTable(t *testing.T) {
+func TestPrintEnvironments(t *testing.T) {
 	t.Parallel()
 
 	page := &portal.EnvironmentPage{
@@ -76,12 +77,11 @@ func TestRenderTable(t *testing.T) {
 				Status:       ptr.To("failed"), Message: ptr.To("previous stage not found"),
 			},
 		},
-		NextCursor: ptr.To("c2"),
 	}
 
-	var out, errOut bytes.Buffer
-	if err := renderTable(&out, &errOut, false, page); err != nil {
-		t.Fatalf("renderTable error: %v", err)
+	var out bytes.Buffer
+	if err := printEnvironments(&out, false, page.Items); err != nil {
+		t.Fatalf("printEnvironments error: %v", err)
 	}
 
 	for _, want := range []string{
@@ -94,42 +94,22 @@ func TestRenderTable(t *testing.T) {
 			t.Errorf("table misses %q:\n%s", want, out.String())
 		}
 	}
-
-	if !strings.Contains(errOut.String(), "More environments exist") {
-		t.Errorf("stderr = %q, want the next-page note", errOut.String())
-	}
 }
 
-func TestRenderTable_Empty(t *testing.T) {
+func TestList_EmptyListOnStdout(t *testing.T) {
 	t.Parallel()
 
-	cases := map[string]struct {
-		page *portal.EnvironmentPage
-		want string
-	}{
-		"no environments": {page: &portal.EnvironmentPage{}, want: "No environments found.\n"},
-		"empty page with a next page": {
-			page: &portal.EnvironmentPage{NextCursor: ptr.To("c2")},
-			want: "No environments on this page.\n",
-		},
+	f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK, `{"items":[],"nextCursor":null}`))
+
+	if err := cmdtest.Execute(NewCmdList, f, []string{"my-pipeline"}); err != nil {
+		t.Fatalf("Execute: %v", err)
 	}
 
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	if !strings.Contains(out.String(), "No environments found") {
+		t.Errorf("stdout = %q, want the empty note", out.String())
+	}
 
-			var out, errOut bytes.Buffer
-			if err := renderTable(&out, &errOut, false, tc.page); err != nil {
-				t.Fatalf("renderTable error: %v", err)
-			}
-
-			if out.Len() != 0 {
-				t.Errorf("stdout = %q, want empty", out.String())
-			}
-
-			if !strings.HasPrefix(errOut.String(), tc.want) {
-				t.Errorf("stderr = %q, want it to start with %q", errOut.String(), tc.want)
-			}
-		})
+	if stderr := cmdtest.Stderr(f); stderr != "" {
+		t.Errorf("stderr = %q, want empty", stderr)
 	}
 }
