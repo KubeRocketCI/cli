@@ -278,3 +278,35 @@ func TestValidateK8sSubdomain(t *testing.T) {
 		})
 	}
 }
+
+func TestValidatePathSegment(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		in      string
+		wantErr string
+	}{
+		"Git branch name with slashes":   {in: "feature/team/x"},
+		"uppercase and underscore":       {in: "My_Env"},
+		"254 characters, the API checks": {in: strings.Repeat("é", 254)},
+		"empty":                          {in: "", wantErr: "<branch> must not be empty"},
+		"dot":                            {in: ".", wantErr: `<branch> must not be "." or ".."`},
+		"dot dot":                        {in: "..", wantErr: `<branch> must not be "." or ".."`},
+		"dot segment inside is allowed":  {in: "a/../b"},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			err := ValidatePathSegment("<branch>", tc.in)
+			if tc.wantErr == "" {
+				require.NoError(t, err)
+
+				return
+			}
+
+			require.EqualError(t, err, tc.wantErr)
+		})
+	}
+}

@@ -41,7 +41,7 @@ The orchestrator fills these; the table never hard-codes them.
 | BR-V-03 | `krci branch list my-app --cursor=`  | offline | —     | `exit=1; stderr~/--cursor requires a non-empty value/`              |
 | BR-V-04 | `krci branch list my-app -o yaml`    | offline | —     | `exit=1; stderr~/unknown output format/`                            |
 | BR-V-05 | `krci branch get my-app`             | offline | —     | `exit=1; stderr~/requires a project name and a Git branch name/`    |
-| BR-V-06 | `krci branch get my-app ..`          | offline | —     | `exit=1; stderr~/is not a Git branch name/`                         |
+| BR-V-06 | `krci branch get my-app ..`          | offline | —     | `exit=1; stderr~/<branch> must not be "\." or "\.\."/`             |
 
 ## 3. `branch list` (env: `portal`)
 

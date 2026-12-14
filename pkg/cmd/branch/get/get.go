@@ -3,8 +3,6 @@ package get
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"io"
 
 	"github.com/spf13/cobra"
@@ -74,15 +72,11 @@ func (opts *GetOptions) validate() error {
 		return err
 	}
 
-	switch opts.Branch {
-	case "":
-		return errors.New("<branch> must not be empty")
-	// As a path segment, "." and ".." resolve to another route.
-	case ".", "..":
-		return fmt.Errorf("<branch> %q is not a Git branch name", opts.Branch)
+	if err := cmdutil.ValidatePathSegment("<branch>", opts.Branch); err != nil {
+		return err
 	}
 
-	return render.ValidateOutputFormat(opts.OutputFormat, render.FormatJSON, render.FormatTable)
+	return render.ValidateJSONOrTable(opts.OutputFormat)
 }
 
 func getRun(ctx context.Context, opts *GetOptions) error {

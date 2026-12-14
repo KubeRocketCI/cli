@@ -68,14 +68,17 @@ func TestGet_DetailShowsTheProjectFields(t *testing.T) {
 	}
 }
 
-// The name is a path segment: an empty or dot segment would address another
-// route.
-func TestGet_NameThatIsNoPathSegmentIsRejectedBeforeTheCall(t *testing.T) {
+func TestGet_NameIsCheckedBeforeTheCall(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"", ".", ".."} {
+	const shape = "<name> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots"
+
+	for name, want := range map[string]string{
+		"": "<name> must not be empty", ".": shape, "..": shape, "My_App": shape, "my.app": shape,
+		strings.Repeat("a", 254): "<name> must be at most 253 characters (DNS-1123)",
+	} {
 		opts, err := cmdtest.RunInTree(t, NewCmdGet, []string{name})
-		if want := `<name> must not be empty, "." or ".."`; err == nil || err.Error() != want {
+		if err == nil || err.Error() != want {
 			t.Errorf("%q: err = %v, want %q", name, err, want)
 		}
 

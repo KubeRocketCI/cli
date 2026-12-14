@@ -156,6 +156,20 @@ func ValidateK8sSubdomain(placeholder, value string) error {
 	return k8sSubdomainRule.validateDNS1123(placeholder, value, "lowercase alphanumeric, '-' and '.'")
 }
 
+// ValidatePathSegment rejects "", "." and "..", which resolve to another route,
+// in a path parameter with no pattern in the API. The client escapes every
+// other character, "/" included; the API checks the length.
+func ValidatePathSegment(placeholder, value string) error {
+	switch value {
+	case "":
+		return fmt.Errorf("%s must not be empty", placeholder)
+	case ".", "..":
+		return fmt.Errorf(`%s must not be "." or ".."`, placeholder)
+	default:
+		return nil
+	}
+}
+
 // validateDNS1123 reports a problem in Kubernetes terms. allowed names the
 // characters of the shape.
 func (r nameRule) validateDNS1123(placeholder, value, allowed string) error {
