@@ -289,3 +289,20 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-list)
 | stages | `krci env list -o json` | 0 | envelope | empty |
 | unauthorized | `krci env list -o json` | 1 | error envelope | `Error: authentication required: listing stages: unauthorized: please run 'krci auth login'` |
 | insecure-portal-url | `KRCI_PORTAL_URL=http://portal.example.com krci env list -o json` | 1 | error envelope | `Error: invalid portal URL: must use https, or http on localhost or a loopback IP: http://portal.example.com` |
+
+## `krci pipelinerun stop`
+
+Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-stop-name)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| stopping | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 0 | bare | empty |
+| skipped | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-s1a2b -o json` | 0 | bare | empty |
+| failed | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | bare | `Error: 1 of 2 pipeline runs failed to stop` |
+| too-many-runs | `krci pipelinerun stop run-1 run-2 run-3 run-4 run-5 run-6 run-7 run-8 run-9 run-10 run-11 run-12 run-13 run-14 run-15 run-16 run-17 run-18 run-19 run-20 run-21 run-22 run-23 run-24 run-25 run-26 run-27 run-28 run-29 run-30 run-31 run-32 run-33 run-34 run-35 run-36 run-37 run-38 run-39 run-40 run-41 run-42 run-43 run-44 run-45 run-46 run-47 run-48 run-49 run-50 run-51 run-52 run-53 run-54 run-55 run-56 run-57 run-58 run-59 run-60 run-61 run-62 run-63 run-64 run-65 run-66 run-67 run-68 run-69 run-70 run-71 run-72 run-73 run-74 run-75 run-76 run-77 run-78 run-79 run-80 run-81 run-82 run-83 run-84 run-85 run-86 run-87 run-88 run-89 run-90 run-91 run-92 run-93 run-94 run-95 run-96 run-97 run-98 run-99 run-100 run-101 -o json` | 1 | empty | `` Error: The input is not valid. `runs` must have 100 or fewer items. `` |
+| namespace-flag | `krci pipelinerun stop build-my-app-main-r1n2g -n team-b -o json` | 0 | bare | empty |
+| permission-denied | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | empty | `Error: The Caller has no permission to patch PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| unauthorized | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| no-names | `krci pipelinerun stop -o json` | 1 | empty | `Error: requires at least one pipeline run name\n\nUsage: krci pipelinerun stop <name>... [flags]\n\nHint: to find run names: krci pipelinerun list` |
+| invalid-name | `krci pipelinerun stop build-my-app-main-r1n2g my.run -o json` | 1 | empty | `Error: <name> "my.run" must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
+| unknown-format | `krci pipelinerun stop build-my-app-main-r1n2g -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |

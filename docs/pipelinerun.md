@@ -13,14 +13,15 @@ deploy, release), live and archived, and read the log of a task or a step.
 | `pipelinerun get <name>`       | Read a run: tasks, steps, results and failure cause       |
 | `pipelinerun logs <name>`      | Read the log of a task or a step                          |
 | `pipelinerun start <pipeline>` | Create a new run from a Tekton pipeline name              |
+| `pipelinerun stop <name>...`   | Stop 1 to 100 runs that are in progress                   |
 
-`list`, `get` and `logs` each send one call of the KubeRocketCI API, and their
-`-o json` output has the field names of the API. `-o` takes `table` (default)
+`list`, `get`, `logs` and `stop` each send one call of the KubeRocketCI API,
+and their `-o json` output has the field names of the API. `-o` takes `table` (default)
 or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
 `-o`) — see below.
 
-`list`, `get`, `logs` and `project build` need KubeRocketCI 3.17 or later
-(krci-portal 0.11.0 or later, API contract 2.6.0); an older Portal answers
+`list`, `get`, `logs`, `stop` and `project build` need KubeRocketCI 3.17 or
+later (krci-portal 0.11.0 or later, API contract 2.6.0); an older Portal answers
 `portal has no endpoint for this command (...); upgrade the portal`.
 
 ## Namespace
@@ -37,8 +38,8 @@ krci pipelinerun get build-my-app-main-r2b3c -n team-b
 
 An error answer of the API with a reason tag shows the message of the API as
 is on stderr, also for a tag that this krci release does not know; the exit
-code is `1`. `list`, `get` and `logs` print nothing on stdout then; `start`
-also prints the message in its `-o json` error envelope.
+code is `1`. `list`, `get`, `logs` and `stop` print nothing on stdout then;
+`start` also prints the message in its `-o json` error envelope.
 
 A run is **live** while the cluster holds it, and **archived** once the run
 history (Tekton Results) holds it. `list` and `get` give the same fields for
@@ -349,6 +350,44 @@ krci pipelinerun start foo-build -o json
 For `--dry-run`, `data` is the rendered PipelineRun manifest itself instead
 of the run. An error prints the
 [error envelope](json-schemas.md#error-envelope) instead.
+
+## `pipelinerun stop`
+
+Stop 1 to 100 runs with one call of the KubeRocketCI API. All names are in one
+namespace: `--namespace`, else the Portal default.
+
+```bash
+krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-s1a2b
+```
+
+```
+NAME                       NAMESPACE   RESULT     REASON
+build-my-app-main-r1n2g    krci        stopping   -
+review-my-app-main-s1a2b   krci        skipped    already_done
+```
+
+| Result     | Meaning                                                                                  | Exit |
+|------------|------------------------------------------------------------------------------------------|------|
+| `stopping` | The stop is sent; the run ends as `Cancelled` after its `finally` tasks                  | `0`  |
+| `skipped`  | Nothing to stop: `already_done` (also a run in the run history only), `already_stopping`, `not_found` | `0`  |
+| `failed`   | The stop did not happen: `forbidden` (no permission), `error`                            | `1`  |
+
+The output is printed first; with one or more `failed` results the command
+then prints `Error: <n> of <m> pipeline runs failed to stop` on stderr and
+exits `1`. A wrong name, or a run in another namespace than the one sent,
+gives `skipped` with `not_found` and exits `0`; a script reads `results`. A
+repeated name gives one result. More than 100 names is an error of the API:
+``The input is not valid. `runs` must have 100 or fewer items.`` Other errors
+print nothing on stdout.
+
+```bash
+# Stop the Review runs of a change: up to 50 of the newest; an ended run gives skipped
+krci run list --project my-app --pr 42 --type review --limit 50 -o json \
+  | jq -r '.items[].name' | xargs -r krci run stop
+```
+
+`-o json` prints the answer of the API with no envelope
+([schema](json-schemas.md#krci-pipelinerun-stop-name)).
 
 ## JSON output (`list` / `get` / `logs`)
 

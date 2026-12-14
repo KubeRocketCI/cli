@@ -70,6 +70,11 @@ const (
 	cmdDeploymentGet      = "deployment get"
 	cmdEnvList            = "env list"
 
+	cmdPipelineRunStop = "pipelinerun stop"
+	stopRunA           = "build-my-app-main-r1n2g"
+	stopRunB           = "review-my-app-main-r3n4g"
+	pathStop           = pathRuns + "/stop"
+
 	nameUnauthorized      = "unauthorized"
 	nameUnknownFormat     = "unknown-format"
 	nameNotFound          = "not-found"
@@ -361,7 +366,36 @@ var contractRows = []contractRow{
 	{cmd: cmdEnvList, format: formatJSON, fixture: "stages-401", wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdEnvList, format: formatJSON, fixture: "none",
 		env: map[string]string{"KRCI_PORTAL_URL": "http://portal.example.com"}, wantExit: 1, name: nameInsecurePortalURL},
+
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop", name: "stopping"},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, runSucceeded}, format: formatJSON, fixture: "stop-skipped",
+		name: "skipped"},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop-failed",
+		wantExit: 1, name: "failed"},
+	{cmd: cmdPipelineRunStop, args: stopTooMany, format: formatJSON, fixture: "stop-too-many", wantExit: 1,
+		name: "too-many-runs"},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "stop-namespace", name: nameNamespaceFlag},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop-403",
+		wantExit: 1, name: "permission-denied"},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop-401",
+		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdPipelineRunStop, format: formatJSON, fixture: "none", wantExit: 1, name: "no-names"},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, "my.run"}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "invalid-name"},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA}, format: formatUnknown, fixture: "none", wantExit: 1,
+		name: nameUnknownFormat},
 }
+
+// stopTooMany is one name over the 100 that one stop call takes.
+var stopTooMany = func() []string {
+	names := make([]string, 101)
+	for i := range names {
+		names[i] = "run-" + strconv.Itoa(i+1)
+	}
+
+	return names
+}()
 
 // route answers one request. kind and name match resourceConfig.kind and name
 // of the POST body, empty matching anything. namespace matches the namespace
@@ -572,6 +606,21 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	buildBranch := build
 	buildBranch.bodyContains = slices.Concat(build.bodyContains, []string{`"branch":"main"`})
 
+	// stop answers a body that is exactly runs; a run with no namespace field
+	// gets the Portal default.
+	stop := func(runs, body string) route {
+		rt := at(http.MethodPost, pathStop, body).in("")
+		rt.bodyContains = []string{`{"runs":[` + runs + `]}`}
+
+		return rt
+	}
+	stopAB := `{"name":"` + stopRunA + `"},{"name":"` + stopRunB + `"}`
+	stopTooManyRuns := make([]string, 0, len(stopTooMany))
+
+	for _, name := range stopTooMany {
+		stopTooManyRuns = append(stopTooManyRuns, `{"name":"`+name+`"}`)
+	}
+
 	return map[string][]route{
 		"runs":                     {runs},
 		"runs-namespace":           {inSelectedNamespace(runs)},
@@ -630,6 +679,16 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"sca-502":          {fail(scaList, http.StatusBadGateway, file("sca-bad-gateway"))},
 		"sca-503":          {fail(scaList, http.StatusServiceUnavailable, file("sca-unavailable"))},
 		"sca-504":          {fail(scaList, http.StatusGatewayTimeout, file("sca-gateway-timeout"))},
+
+		"stop":         {stop(stopAB, "stop-stopping")},
+		"stop-skipped": {stop(`{"name":"`+stopRunA+`"},{"name":"`+runSucceeded+`"}`, "stop-skipped")},
+		"stop-failed":  {stop(stopAB, "stop-failed")},
+		"stop-too-many": {fail(stop(strings.Join(stopTooManyRuns, ","), "stop-stopping"),
+			http.StatusBadRequest, file("stop-too-many"))},
+		"stop-namespace": {stop(`{"name":"`+stopRunA+`","namespace":"`+selectedNamespace+`"}`, "stop-namespace")},
+		"stop-403": {fail(stop(stopAB, "stop-stopping"), http.StatusForbidden,
+			file("stop-permission-denied"))},
+		"stop-401": {deny(stop(stopAB, "stop-stopping"))},
 	}, files
 }
 
@@ -764,6 +823,10 @@ func runContractRow(t *testing.T, row contractRow) {
 	if row.cmd == cmdPipelineRunLogs && row.wantExit == 0 && assert.Len(t, res.served, 1) {
 		assert.JSONEq(t, res.served[0], res.stdout, "the logs JSON output is the API answer")
 	}
+
+	if row.cmd == cmdPipelineRunStop && res.stdout != "" && assert.Len(t, res.served, 1) {
+		assert.JSONEq(t, res.served[0], res.stdout, "the stop JSON output is the API answer")
+	}
 }
 
 // oneCallVerbs send one call of the KubeRocketCI API for each run; a --wait
@@ -773,6 +836,7 @@ var oneCallVerbs = map[string]bool{
 	cmdPipelineRunGet:  true,
 	cmdPipelineRunLogs: true,
 	cmdProjectBuild:    true,
+	cmdPipelineRunStop: true,
 }
 
 // stubResult is one CLI run against the stub portal.
@@ -1102,13 +1166,31 @@ func stderrCell(t *testing.T, row contractRow) string {
 	return codeCell(t, strings.ReplaceAll(strings.TrimSuffix(raw, "\n"), "\n", `\n`))
 }
 
-// codeCell renders s as a code span inside a table cell.
+// codeCell renders s as a code span inside a table cell. A span that holds a
+// backtick takes a fence one backtick longer than the longest backtick run of
+// s, padded by one space on each side (CommonMark strips the pads).
 func codeCell(t *testing.T, s string) string {
 	t.Helper()
 
-	assert.NotContains(t, s, "`", "a code span cannot hold a backtick")
+	longest, run := 0, 0
 
-	return "`" + strings.ReplaceAll(s, "|", `\|`) + "`"
+	for _, r := range s {
+		if r != '`' {
+			run = 0
+
+			continue
+		}
+
+		run++
+		longest = max(longest, run)
+	}
+
+	fence, pad := "`", ""
+	if longest > 0 {
+		fence, pad = strings.Repeat("`", longest+1), " "
+	}
+
+	return fence + pad + strings.ReplaceAll(s, "|", `\|`) + pad + fence
 }
 
 // readGolden returns the golden of one stream of row: stdout or stderr.
@@ -1119,4 +1201,14 @@ func readGolden(t *testing.T, row contractRow, stream string) string {
 	require.NoError(t, err)
 
 	return string(b)
+}
+
+func TestCodeCell_FenceIsLongerThanEachBacktickRun(t *testing.T) {
+	for s, want := range map[string]string{
+		"a | b":         "`a \\| b`",
+		"`runs` is bad": "`` `runs` is bad ``",
+		"x``y":          "``` x``y ```",
+	} {
+		assert.Equal(t, want, codeCell(t, s), s)
+	}
 }

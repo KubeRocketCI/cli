@@ -19,10 +19,13 @@ are validated: no portal configured, no valid session, a Portal error.
 
 **Bare verbs** print the payload itself and never print an error envelope; on
 error stdout is empty, except `pipelinerun get --wait` for a run that did not
-succeed, which prints the run and then exits `1`. The bare verbs are
+succeed, which prints the run and then exits `1`, and `pipelinerun stop` with
+a run that failed to stop, which prints the answer and then exits `1`. The bare
+verbs are
 [`pipelinerun list`](#krci-pipelinerun-list),
 [`pipelinerun get`](#krci-pipelinerun-get-name),
 [`pipelinerun logs`](#krci-pipelinerun-logs-name),
+[`pipelinerun stop`](#krci-pipelinerun-stop-name),
 [`project list`](#krci-project-list),
 [`project get`](#krci-project-get-name),
 [`deployment list`](#krci-deployment-list), and
@@ -1363,4 +1366,61 @@ All errors exit `1` (per the global rule at the top of this document).
 | Unknown `-o`                                | `unknown output format: <format> (use 'json', 'yaml', or 'table')`                            |
 
 Rejected flags (`--param` / `--label` errors, `-o` errors) are reported on stderr only; no envelope.
+
+## `krci pipelinerun stop <name>...`
+
+Bare object, no envelope: the answer of the stop call of the KubeRocketCI API
+(`POST /rest/v1/pipelineruns/stop`) unchanged, unknown fields included. One
+call for all names; each name is sent with the `--namespace` value, or with no
+namespace and the Portal default applies.
+
+```json
+{
+  "results": [
+    {
+      "namespace": "ns",
+      "name": "build-my-app-main-r1n2g",
+      "result": "stopping"
+    },
+    {
+      "namespace": "ns",
+      "name": "review-my-app-main-s1a2b",
+      "result": "skipped",
+      "reason": "already_done"
+    }
+  ],
+  "summary": {
+    "stopping": 1,
+    "skipped": 1,
+    "failed": 0
+  }
+}
+```
+
+| Field | Value |
+|---|---|
+| `results[].namespace`, `results[].name` | The run reference |
+| `results[].result` | `stopping`: the stop is sent; `skipped`: nothing to stop; `failed`: the stop did not happen |
+| `results[].reason` | `already_done`, `already_stopping`, `not_found`, `forbidden` or `error`; absent, not `null`, when none applies |
+| `summary` | The count of each `result` |
+
+Rules:
+
+- The exit code is `1` when `summary.failed`, or the count of `failed`
+  results, is more than `0`: stdout has the answer, stderr
+  `Error: <n> of <m> pipeline runs failed to stop`. `stopping` and `skipped`
+  exit `0`.
+- A run that ended, a run in the run history only and a run that does not
+  exist give `skipped`. A wrong name or namespace thus exits `0` with reason
+  `not_found`.
+- A repeated name gives one result.
+- No permission to stop a run gives `failed` with reason `forbidden` in a `200`
+  answer. The route declares no `403`; a `403` answer, from the Portal or a
+  proxy, shows its message.
+- 1 to 100 names. The API checks the count: more than 100 names is an error
+  with the message of the API, e.g. ``The input is not valid. `runs` must have
+  100 or fewer items.``
+- Each name is checked before the call: lowercase letters, digits and `-`, at
+  most 253 characters.
+- Errors are reported on stderr only, with the message of the API.
 

@@ -1,0 +1,5 @@
+Error: requires at least one pipeline run name
+
+Usage: krci pipelinerun stop <name>... [flags]
+
+Hint: to find run names: krci pipelinerun list

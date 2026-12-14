@@ -1,0 +1,20 @@
+{
+  "results": [
+    {
+      "namespace": "ns",
+      "name": "build-my-app-main-r1n2g",
+      "result": "stopping"
+    },
+    {
+      "namespace": "ns",
+      "name": "review-my-app-main-r3n4g",
+      "result": "failed",
+      "reason": "forbidden"
+    }
+  ],
+  "summary": {
+    "stopping": 1,
+    "skipped": 0,
+    "failed": 1
+  }
+}

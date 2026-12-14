@@ -396,3 +396,29 @@ Fixtures: `fixtures/*.yaml` (Pipelines + TriggerTemplate); see
 - **All `start` errors exit with code 1.** `cmd/krci/main.go` does not map error types to distinct codes; differentiation is via stderr text only. Earlier "exit 2" / "exit 3" rows have been corrected.
 - **No "missing required param" admission rejection is reachable via this client.** The portal's `createPipelineRunDraftFromPipeline` synthesizes `value: ""` (or `[]` for arrays) for every Pipeline-declared param without a default, so the K8s apiserver always sees a complete `spec.params` list. PR-S-PARAM-SYNTHESIZED documents this property; we removed the earlier PR-S-PARAM-MISSING row that asserted the opposite. The CLI's 422 → `ErrPlatformReject` mapping is still exercised by other admission failure classes (resource quota, conflicting names, unrelated webhook rejections) — covered by `internal/portal/start_test.go`.
 - **Out of scope for e2e, covered by unit tests:** `PR-S-RBAC` (HTTP 403 → `permission denied`) and `PR-S-5XX` (HTTP 502/503/500/504 → `upstream service unavailable`) require infrastructure (low-privilege user, fault-injecting proxy) that the self-contained fixture suite does not provision. The mappings live in `internal/portal/start.go:checkStartResponse` and are validated by `internal/portal/start_test.go`.
+
+### `pipelinerun stop`
+
+Source: `pkg/cmd/pipelinerun/stop/stop.go` and `internal/portal/pipelinerun_stop.go`.
+`-o json` prints the API answer with no envelope. `{{STOP_RUN_NAME}}` is a run
+that these rows stop: start `krci-cli-e2e-noop` with `--param
+sleep-seconds=600` right before the run; it is not `{{RUNNING_RUN_NAME}}`.
+Run the rows in order.
+
+| ID       | Command                                                            | Env     | Setup                     | Expect                                                                                   |
+|----------|---------------------------------------------------------------------|---------|---------------------------|------------------------------------------------------------------------------------------|
+| PR-ST-01 | `krci pipelinerun stop --help`                                      | offline | —                         | `exit=0; stdout~/^\s+krci pipelinerun stop <name>\.\.\. \[flags\]$/; stdout~/-o, --output string/; stdout~/exits 1 when one or more runs/` |
+| PR-ST-02 | `krci pipelinerun stop`                                             | offline | —                         | `exit=1; stderr~/requires at least one pipeline run name/; stderr~/Hint: to find run names: krci pipelinerun list/` |
+| PR-ST-03 | `krci pipelinerun stop some-run my.run -o json`                     | offline | —                         | `exit=1; stdout_empty; stderr~/<name> "my\.run" must be a valid DNS-1123 name/` _(rejected before the call)_ |
+| PR-ST-04 | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun stop some-run -o xml` | offline | — | `exit=1; stderr~/unknown output format: xml/; stderr!~/invalid\.example\.invalid/` |
+| PR-ST-05 | `krci pipelinerun stop {{STOP_RUN_NAME}} -o json`                  | portal  | run in progress           | `exit=0; stdout_json.results.0.name={{STOP_RUN_NAME}}; stdout_json.results.0.result=stopping; stdout_json.summary.stopping=1; stdout_json.summary.failed=0` |
+| PR-ST-06 | `krci run stop {{STOP_RUN_NAME}} {{SUCCEEDED_RUN_NAME}} nonexistent-run-{{NONCE}}` | portal | after PR-ST-05, table mode | `exit=0; stdout~/NAME\s+NAMESPACE\s+RESULT\s+REASON/; stdout~/{{SUCCEEDED_RUN_NAME}}\s+\S+\s+skipped\s+already_done/; stdout~/nonexistent-run-{{NONCE}}\s+\S+\s+skipped\s+not_found/` |
+| PR-ST-07 | `krci pipelinerun stop $(seq -f 'run-%g' 101) -o json`              | portal  | —                         | `exit=1; stdout_empty; stderr~/must have 100 or fewer items/` _(the API checks the count)_ |
+| PR-ST-08 | `KRCI_TOKEN=not-a-token krci pipelinerun stop some-run`            | portal  | the portal rejects the token | `exit=1; stderr~/authentication required/; stderr~/krci auth login/`                 |
+
+Not in e2e, covered by the contract test (`cmd/krci/contract_test.go`) and the
+testbed: a `failed` result (a token with no permission to patch runs) and its
+exit `1`.
+
+- [x] `stop` help, no names, a name with a dot, unknown `-o`
+- [x] `stop`: `stopping`, `skipped` (`already_done`, `not_found`), more than 100 names, rejected token

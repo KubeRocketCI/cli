@@ -9,6 +9,11 @@ list the commits on GitHub.
 
 - Global flag `--namespace`, short `-n`: the namespace of the command. It is
   not saved. See [Namespace](README.md#namespace).
+- `pipelinerun stop <name>...`: stops 1 to 100 pipeline runs with one call.
+  `-o json` prints the answer of the API: `results` (`namespace`, `name`,
+  `result`, `reason`) and `summary`. Exit `1` when a run failed to stop;
+  `stopping` and `skipped` exit `0`. See
+  [docs/pipelinerun.md](docs/pipelinerun.md#pipelinerun-stop).
 
 ### Changed
 
