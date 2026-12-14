@@ -56,8 +56,8 @@ const (
 func AddFlags(fs *pflag.FlagSet) {
 	fs.String(flagPortalURL, "", "KubeRocketCI Portal URL")
 	fs.StringP(flagNamespace, "n", "",
-		"Namespace of the command (default: the Portal default for pipelinerun and project build, "+
-			"else the configured namespace)")
+		"Namespace of the command (default: the Portal default; for project deployments, project versions "+
+			"and env projects, pods and events, the configured namespace)")
 }
 
 // New builds a Loader over fs: flags > env > file > defaults. Register the

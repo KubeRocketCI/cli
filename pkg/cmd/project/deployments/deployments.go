@@ -35,10 +35,10 @@ func NewCmdDeployments(f *cmdutil.Factory, runF func(*ListOptions) error) *cobra
 	cmd := &cobra.Command{
 		Use:   "deployments <project>",
 		Short: "Show every (deployment, env) row where this project is registered",
-		Long: `Show every (deployment, env) pair in the configured namespace where
-the given project is registered, with current health, sync, version, image
-digest, cluster, namespace, and ingress URLs. Rows for stages where the
-project is registered (CDPipeline.spec.applications) but no Application
+		Long: `Show every (deployment, env) pair in --namespace, else the configured
+namespace, where the given project is registered, with current health, sync,
+version, image digest, cluster, namespace, and ingress URLs. Rows for stages
+where the project is registered (CDPipeline.spec.applications) but no Application
 exists yet are emitted with "-" placeholders (table) or null values (JSON).
 
 Rows are sorted by deployment ascending, then by Stage.spec.order ascending.`,

@@ -30,6 +30,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{ENV_LOCAL}}`        | That env of `{{DEPLOYMENT_LOCAL}}`; its namespace has at least one pod.                              | `dev`           |
 | `{{DEPLOYMENT_REMOTE}}` | A deployment with an env on another cluster (`Stage.spec.clusterName` is not `in-cluster`).         | `tekton`        |
 | `{{ENV_REMOTE}}`       | That env of `{{DEPLOYMENT_REMOTE}}`.                                                                 | `prod`          |
+| `{{NAMESPACE_OTHER}}`  | A namespace with no deployment `{{DEPLOYMENT_OK}}`.                                                  | `team-b`        |
 
 The orchestrator fills these; the table never hard-codes them.
 
@@ -140,6 +141,7 @@ prints the error envelope on stdout.
 | ENV-E-03 | `krci env projects {{DEPLOYMENT_MISSING}} {{ENV_OK}} -o json`      | portal | —                                  | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists; stderr~/deployment "{{DEPLOYMENT_MISSING}}" not found/` |
 | ENV-E-04 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_MISSING}}`              | portal | —                                  | `exit=1; stderr~/environment "{{ENV_MISSING}}" not found in deployment "{{DEPLOYMENT_OK}}"/`                       |
 | ENV-E-05 | `krci env list {{DEPLOYMENT_MISSING}}`                             | portal | deployment absent                  | `exit=1; stderr~/has no Deployment {{DEPLOYMENT_MISSING}}/; stdout_empty`                                          |
+| ENV-E-06 | `krci env list {{DEPLOYMENT_OK}} -n {{NAMESPACE_OTHER}}`           | portal | DEPLOYMENT_OK not in NAMESPACE_OTHER | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Deployment {{DEPLOYMENT_OK}}/`                       |
 
 ## 8. `pods` (env: `portal`)
 

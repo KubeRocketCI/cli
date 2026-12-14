@@ -70,8 +70,9 @@ commands need no flags or env vars:
 - **Portal-only** — the CLI talks exclusively to the portal tRPC API (Bearer
   `idToken`). No direct Kubernetes access.
 - **Factory gate** — `internal/cmdutil/Factory` validates `PortalURL`,
-  `ClusterName`, and `Namespace` before creating `PortalClient`; commands
-  never see invalid state.
+  `ClusterName`, and `--namespace` when set, else requires a configured
+  namespace, before creating `PortalClient`; commands never see invalid
+  state.
 - **Config precedence** — flags > env vars > `config.yaml` > defaults
   (Viper-based, `internal/config/`).
 - **Public OIDC issuer** — the issuer URL comes from the portal's
