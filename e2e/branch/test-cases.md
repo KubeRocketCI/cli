@@ -18,6 +18,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{BRANCH_PROJECT}}`         | A project with at least two branches.                | `test-go-app`        |
 | `{{BRANCH_SLASH}}`           | A Git branch of `{{BRANCH_PROJECT}}` with a slash.   | `release/1.0`        |
 | `{{BRANCH_PROJECT_MISSING}}` | A name that does not exist anywhere in the cluster.  | `does-not-exist-xyz` |
+| `{{NAMESPACE_OTHER}}`        | A namespace with no project `{{BRANCH_PROJECT}}`.    | `team-b`             |
 
 The orchestrator fills these; the table never hard-codes them.
 
@@ -53,6 +54,7 @@ The orchestrator fills these; the table never hard-codes them.
 | BR-L-04 | `krci branch list {{BRANCH_PROJECT}} --limit 1`             | portal | two or more branches | `exit=0; stderr~/more exist/`                                                                       |
 | BR-L-05 | `krci branch list {{BRANCH_PROJECT}} --limit 101`           | portal | —                    | `exit=1; stderr~/limit. must be 100 or less/; stdout!~/./`                                          |
 | BR-L-06 | `krci branch list {{BRANCH_PROJECT_MISSING}}`               | portal | —                    | `exit=1; stderr~/has no Project/`                                                                   |
+| BR-L-07 | `krci branch list {{BRANCH_PROJECT}} -n {{NAMESPACE_OTHER}}` | portal | project not in NAMESPACE_OTHER | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Project {{BRANCH_PROJECT}}/`             |
 
 ## 4. `branch get` (env: `portal`)
 

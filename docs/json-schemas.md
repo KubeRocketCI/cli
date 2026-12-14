@@ -31,10 +31,10 @@ verbs are
 [`branch list`](#krci-branch-list-project),
 [`branch get`](#krci-branch-get-project-branch),
 [`deployment list`](#krci-deployment-list),
-[`env list`](#krci-env-list-deployment),
-[`env get`](#krci-env-get-deployment-env), and
-[`deployment get`](#krci-deployment-get-name). Moving them to the envelope is
-a breaking change.
+[`deployment get`](#krci-deployment-get-name),
+[`env list`](#krci-env-list-deployment), and
+[`env get`](#krci-env-get-deployment-env). Moving them to the envelope is a
+breaking change.
 
 Table output is for people. Cluster-supplied text stays on one row, and a
 control character or escape sequence in it is shown in caret notation (`^[`

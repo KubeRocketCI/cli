@@ -137,8 +137,9 @@ if (($path -split ";") -notcontains $dir) { [Environment]::SetEnvironmentVariabl
 Check the installation with `krci version` (on Windows, in a new terminal).
 
 `krci pipelinerun list`, `get`, `logs`, `stop`, `krci project list`, `get`,
-`build`, `krci deployment list` and `get` need KubeRocketCI 3.17 or later
-(krci-portal 0.11.0 or later, API contract 2.6.0).
+`build`, `krci branch list`, `get`, `krci deployment list`, `get`,
+`krci env list` and `get` need KubeRocketCI 3.17 or later (krci-portal 0.11.0
+or later, API contract 2.6.0).
 Against an older Portal they fail with
 `portal has no endpoint for this command (...); upgrade the portal`.
 
@@ -204,10 +205,8 @@ it before the first Portal call.
 
 | Commands | With `--namespace` | With no `--namespace` |
 |---|---|---|
-| `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
+| `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get`, `deployment list`, `get`, `env list`, `get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
 | `pipelinerun stop` | The CLI sends the value as `namespace` of each run | The CLI sends no `namespace`; the Portal default namespace applies |
-| `env list`, `env get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
-| `deployment list`, `get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
 | `project deployments`, `versions`, `env projects`, `pods`, `events` | The CLI reads in that namespace | The CLI reads in the configured namespace: `KRCI_NAMESPACE`, else `namespace` in `config.yaml` (the Portal default at login) |
 | `sonar`, `sca`, `auth status` with `KRCI_TOKEN` | The CLI checks the value and sends no `namespace` | — |
 | `auth login`, `auth logout`, `auth status` with a stored session, `version` | No effect; the value is not checked | — |

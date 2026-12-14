@@ -516,7 +516,8 @@ Portal's "Build with params" editor with three deliberate differences:
   so the apiserver assigns the suffix (same as the webhook path and
   `pipelinerun start`); the CodebaseBranch name is cut to 51 characters so
   the final name stays within Kubernetes' 63-character limit;
-- `metadata.namespace` is pinned to the configured namespace;
+- `metadata.namespace` is the namespace of the call: `--namespace`, else the
+  Portal default;
 - `spec.params` is sorted alphabetically.
 
 ### One build at a time — best effort

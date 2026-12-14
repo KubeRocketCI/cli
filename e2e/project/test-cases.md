@@ -1,11 +1,12 @@
 # `krci project` — e2e test cases
 
 Covers the `project` command group (alias `proj`). Source:
-`pkg/cmd/project/`. This file exercises the **`deployments`** and
-**`build`** verbs — `list` and `get` are out of scope here and may be added
-in a future iteration. Row IDs use a verb-segmented prefix
-(`PROJ-D-NN` = project / deployments / NN, `PROJ-B-NN` = project / build /
-NN) so siblings can co-exist.
+`pkg/cmd/project/`. Row IDs use a verb-segmented prefix (`PROJ-D-NN` =
+project / deployments / NN, `PROJ-B-NN` = project / build / NN, `PROJ-L-NN`
+and `PROJ-G-NN` = project / list and get / NN) so siblings can co-exist.
+
+`krci project list` and `krci project get <name>` are one call each of the
+Projects routes; `-o json` is the API answer with no envelope.
 
 `krci project deployments <project>` returns every (deployment, env) row
 in the configured namespace where the given project is registered, with
@@ -42,6 +43,8 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{PROJECT_NOT_READY}}` | A codebase whose CodebaseBranch status is not `created`.                                    | `test-dotnet-app` |
 | `{{PROJECT_WITH_VERSIONS}}` | A codebase with at least one CodebaseImageStream that carries tags (a built branch).    | `payments-api`  |
 | `{{PROJECT_VERSIONS_BRANCH}}` | A git branch of `{{PROJECT_WITH_VERSIONS}}` that has been built at least once.        | `main`          |
+| `{{NAMESPACE_OTHER}}`  | A namespace other than the Portal default, with at least one project.                       | `team-b`        |
+| `{{PROJECT_OTHER}}`    | A project in `{{NAMESPACE_OTHER}}` only.                                                    | `alt-app`       |
 
 The orchestrator fills these; the table never hard-codes them.
 
@@ -194,3 +197,31 @@ Read-only: every row lists existing image streams and creates nothing.
 | PROJ-V-14  | `krci project versions {{PROJECT_MISSING}}`                                                           | portal | name does not exist                            | `exit=1; stderr~/project '{{PROJECT_MISSING}}' not found/`                                                                                              |
 | PROJ-V-15  | `krci project versions {{PROJECT_MISSING}} -o json`                                                   | portal | name does not exist                            | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists`                                                                                 |
 | PROJ-V-16  | `krci project versions $(printf 'p%.0s' $(seq 64))`                                                   | portal | 64-character name                              | `exit=1; stderr~/project 'p{64}' not found/`                                                                                                            |
+
+## 12. `project list` and `project get` (env: `offline`)
+
+| ID         | Command                                       | Env     | Setup | Expect                                                                 |
+|------------|-----------------------------------------------|---------|-------|------------------------------------------------------------------------|
+| PROJ-L-01  | `krci project list --help`                    | offline | —     | `exit=0; stdout~/--type string/; stdout~/--search string/; stdout~/--limit int/; stdout~/--cursor string/` |
+| PROJ-L-02  | `krci project list --cursor=`                 | offline | —     | `exit=1; stderr~/--cursor requires a non-empty value/`                 |
+| PROJ-L-03  | `krci project list --cursor --limit 5`        | offline | —     | `exit=1; stderr~/flag needs an argument: --cursor/`                    |
+| PROJ-L-04  | `krci project list -o yaml`                   | offline | —     | `exit=1; stdout_empty; stderr~/unknown output format/`                 |
+| PROJ-G-01  | `krci project get My_App`                     | offline | —     | `exit=1; stderr~/<name> must be a valid DNS-1123 name/`                |
+| PROJ-G-02  | `krci project get my.app`                     | offline | —     | `exit=1; stderr~/<name> must be a valid DNS-1123 name/`                |
+
+## 13. `project list` and `project get` (env: `portal`)
+
+| ID         | Command                                                     | Env    | Setup                          | Expect                                                                                                                       |
+|------------|-------------------------------------------------------------|--------|--------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| PROJ-L-05  | `krci project list`                                         | portal | —                              | `exit=0; stdout~/^NAME\s+TYPE\s+LANGUAGE\s+BUILD TOOL\s+DEFAULT BRANCH\s+CI TOOL\s+VERSIONING\s+STATUS$/`                |
+| PROJ-L-06  | `krci project list -o json`                                 | portal | —                              | `exit=0; stdout_json.items.0.name:exists; stdout_json.items.0.defaultBranch:exists; stdout_json.items.0.portalUrl:exists; stdout_json.nextCursor:exists; stdout!~/schemaVersion/` |
+| PROJ-L-07  | `krci project list --limit 1 -o json`                       | portal | two or more projects           | `exit=0; stdout_json.items:len=1; stdout_json.nextCursor!=null`                                                              |
+| PROJ-L-08  | `krci project list --limit 1`                               | portal | two or more projects           | `exit=0; stderr~/Showing 1 project; more exist/`                                                                             |
+| PROJ-L-09  | `krci project list --limit 101`                             | portal | —                              | `exit=1; stdout_empty; stderr~/must be 100 or less/`                                                                         |
+| PROJ-L-10  | `krci project list --type library -o json`                  | portal | —                              | `exit=0; stdout_json.items:exists`                                                                                           |
+| PROJ-L-11  | `krci project list -n {{NAMESPACE_OTHER}} -o json`          | portal | project in NAMESPACE_OTHER     | `exit=0; stdout_json.items.0.namespace={{NAMESPACE_OTHER}}`                                                                  |
+| PROJ-G-03  | `krci project get {{PROJECT_DEPLOYED}} -o json`             | portal | —                              | `exit=0; stdout_json.name={{PROJECT_DEPLOYED}}; stdout_json.ciTool:exists; stdout_json.versioningType:exists; stdout!~/schemaVersion/` |
+| PROJ-G-04  | `krci project get {{PROJECT_DEPLOYED}}`                     | portal | —                              | `exit=0; stdout~/^Name:\s+{{PROJECT_DEPLOYED}}/; stdout~/^Status:/`                                                          |
+| PROJ-G-05  | `krci project get {{PROJECT_MISSING}} -o json`              | portal | name does not exist            | `exit=1; stdout_empty; stderr~/has no Project {{PROJECT_MISSING}}/`                                                          |
+| PROJ-G-06  | `krci project get {{PROJECT_OTHER}}`                        | portal | project in NAMESPACE_OTHER only | `exit=1; stderr~/has no Project {{PROJECT_OTHER}}/`                                                                         |
+| PROJ-G-07  | `krci project get {{PROJECT_OTHER}} -n {{NAMESPACE_OTHER}} -o json` | portal | project in NAMESPACE_OTHER only | `exit=0; stdout_json.namespace={{NAMESPACE_OTHER}}`                                                                  |
