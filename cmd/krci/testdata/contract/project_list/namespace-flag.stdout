@@ -1,26 +1,39 @@
-[
-  {
-    "name": "my-app",
-    "namespace": "ns",
-    "type": "application",
-    "language": "go",
-    "buildTool": "go",
-    "framework": "gin",
-    "gitServer": "gitlab",
-    "gitUrl": "https://git.example.com/my-org/my-app",
-    "status": "created",
-    "available": true
-  },
-  {
-    "name": "my-lib",
-    "namespace": "ns",
-    "type": "library",
-    "language": "python",
-    "buildTool": "python",
-    "framework": "python-3.13",
-    "gitServer": "gitlab",
-    "gitUrl": "https://git.example.com/my-org/my-lib",
-    "status": "failed",
-    "available": false
-  }
-]
+{
+  "items": [
+    {
+      "name": "my-app",
+      "namespace": "ns",
+      "type": "application",
+      "language": "go",
+      "buildTool": "go",
+      "framework": "gin",
+      "gitServer": "gitlab",
+      "gitUrl": "https://git.example.com/my-org/my-app",
+      "defaultBranch": "main",
+      "ciTool": "tekton",
+      "versioningType": "semver",
+      "status": "created",
+      "message": null,
+      "available": true,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app"
+    },
+    {
+      "name": "my-lib",
+      "namespace": "ns",
+      "type": "library",
+      "language": "python",
+      "buildTool": "python",
+      "framework": null,
+      "gitServer": "gitlab",
+      "gitUrl": null,
+      "defaultBranch": "master",
+      "ciTool": "tekton",
+      "versioningType": "default",
+      "status": "failed",
+      "message": "Failed to push the template to the Git repository: authentication failed",
+      "available": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-lib"
+    }
+  ],
+  "nextCursor": null
+}

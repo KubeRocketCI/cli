@@ -10,7 +10,7 @@ is currently deployed.
 
 | Command                              | Purpose                                                                              |
 |--------------------------------------|--------------------------------------------------------------------------------------|
-| `project list` (`ls`)                | List all projects                                                                    |
+| `project list` (`ls`)                | List the projects of a namespace: filters and pages                                  |
 | `project get <name>`                 | Show a single project                                                                |
 | `project deployments <project>`      | Every (deployment, env) row where the project is registered, with health/version    |
 | `project versions <project>`         | The image versions the build pipeline has pushed, per branch                        |
@@ -19,74 +19,137 @@ is currently deployed.
 All accept `-o, --output` with `table` (default) or `json`; `build` also takes
 `yaml` under `--dry-run`.
 
-All take the global flag `--namespace` (`-n`). `build` sends its value as
-`namespace`; with no `--namespace` it sends none, and the Portal default
-namespace applies. The other subcommands read in the namespace of
-`--namespace`, else in the configured namespace. See
+All take the global flag `--namespace` (`-n`). `list`, `get` and `build` send
+its value as `namespace`; with no `--namespace` they send none, and the Portal
+default namespace applies. `deployments` and `versions` read in the namespace
+of `--namespace`, else in the configured namespace. See
 [Namespace](../README.md#namespace).
 
 ## `project list`
+
+Lists the projects of a namespace, sorted by name, with one call of the
+KubeRocketCI API.
 
 ```bash
 krci project list
 ```
 
 ```
-NAME                             TYPE          LANGUAGE     BUILD TOOL        STATUS
-keycloak-operator                application   other        go                created
-payments-api                     application   java         maven             created
-orders-ui                        application   javascript   npm               created
-shared-libs                      library       other        kaniko            created
-smoke-tests                      autotest      other        gradle            created
+NAME           TYPE          LANGUAGE     BUILD TOOL   DEFAULT BRANCH   CI TOOL   VERSIONING   STATUS
+orders-ui      application   javascript   npm          main             tekton    semver       created
+payments-api   application   java         maven        main             tekton    default      created
+shared-libs    library       python       python       master           tekton    default      failed
+smoke-tests    autotest      java         gradle       main             tekton    default      created
 ```
 
-Scripting — pick all failed-status projects:
+A `-` is a value the project does not have. On a terminal the name links to
+the project in the Portal.
+
+### Flags
+
+| Flag           | Description                                                                                  |
+|----------------|----------------------------------------------------------------------------------------------|
+| `--type`       | Project type: `application`, `autotest`, `library`, `infrastructure` or `system`             |
+| `--search`     | A part of the project name: letters, digits, `-` and `.`; any case                           |
+| `--limit`      | Projects on a page, 1 to 100 (default 50)                                                     |
+| `--cursor`     | The `nextCursor` of the `-o json` output: the next page, with the same filters                |
+| `-o, --output` | `table` (default) or `json`                                                                   |
+
+The API checks the values of the flags: a value out of range, such as
+`--limit 101`, fails with the message of the API. A page holds at most 50
+projects with no `--limit`. When more projects exist, the table output says so
+on stderr, and the JSON output has a `nextCursor` that is not `null`. The CLI
+does not read the next pages by itself.
+
+JSON output, a bare object with `items` and `nextCursor`
+([schema](json-schemas.md#krci-project-list)):
 
 ```bash
-krci project list -o json | jq -r '.[] | select(.status=="failed") | .name'
+# Libraries whose name holds "lib"
+krci project list --type library --search lib -o json
+
+# Failed projects
+krci project list -o json | jq -r '.items[] | select(.status=="failed") | .name'
+
+# Every page (bash and zsh)
+args=()
+while :; do
+  page=$(krci project list --limit 100 "${args[@]}" -o json) || break
+  jq -r '.items[].name' <<<"$page"
+  cursor=$(jq -r '.nextCursor // empty' <<<"$page")
+  [ -n "$cursor" ] || break
+  args=(--cursor "$cursor")
+done
 ```
 
 ## `project get`
 
+Shows one project with one call of the KubeRocketCI API.
+
 ```bash
-krci project get keycloak-operator
+krci project get payments-api
 ```
 
 ```
-Name:         keycloak-operator
-Namespace:    team-a
-Type:         application
-Language:     other
-Build Tool:   go
-Framework:    keycloak-operator
-Git Server:   github
-Git URL:      https://github.com/example-org/keycloak-operator
-Status:       created
-Available:    true
+Name:           payments-api
+Namespace:      team-a
+Type:           application
+Language:       java
+Build Tool:     maven
+Framework:      java17
+Git Server:     github
+Git URL:        https://github.com/example-org/payments-api
+Default Branch: main
+CI Tool:        tekton
+Versioning:     default
+Status:         created
+Available:      true
+Portal URL:     https://portal.example.com/c/in-cluster/projects/team-a/payments-api
 ```
+
+`Name`, `Namespace`, `Status` and `Available` always have a line; a null
+`Status` shows `-`. Another field the project does not have has no line.
+`Message` shows the detailed message of the status when the platform reports
+one.
 
 JSON output, a bare object ([schema](json-schemas.md#krci-project-get-name)):
 
 ```json
 {
-  "name": "keycloak-operator",
+  "name": "payments-api",
   "namespace": "team-a",
   "type": "application",
-  "language": "other",
-  "buildTool": "go",
-  "framework": "keycloak-operator",
+  "language": "java",
+  "buildTool": "maven",
+  "framework": "java17",
   "gitServer": "github",
-  "gitUrl": "https://github.com/example-org/keycloak-operator",
+  "gitUrl": "https://github.com/example-org/payments-api",
+  "defaultBranch": "main",
+  "ciTool": "tekton",
+  "versioningType": "default",
   "status": "created",
-  "available": true
+  "message": null,
+  "available": true,
+  "portalUrl": "https://portal.example.com/c/in-cluster/projects/team-a/payments-api"
 }
 ```
 
 Pull a single field from an agent workflow:
 
 ```bash
-krci project get keycloak-operator -o json | jq -r '.gitUrl'
+krci project get payments-api -o json | jq -r '.defaultBranch'
 ```
+
+### Errors
+
+| Condition                    | Message                                                                                                   |
+|------------------------------|-----------------------------------------------------------------------------------------------------------|
+| No such project (`project_not_found`) | The message of the API: `The namespace team-a has no Project payments-api.`                        |
+| Name not valid (`invalid_input`) | The message of the API: ``The input is not valid. `project` has a format that is not valid.``          |
+| No RBAC (`permission_denied`) | The message of the API, which names the namespace, the verb and the resource                             |
+| Not signed in                | `authentication required: unauthorized: please run 'krci auth login'`                                    |
+| A 404 with no message of the API | `project "payments-api" not found`                                                                    |
+| Name empty, `.` or `..`      | `<name> must not be empty, "." or ".."`; no request is sent                                               |
 
 ## `project deployments`
 

@@ -723,54 +723,94 @@ Rules:
 
 ## `krci project list`
 
-Bare array, no envelope.
+Bare object, no envelope: the answer of the list call of the KubeRocketCI API
+(`GET /rest/v1/projects`) unchanged, unknown fields included.
 
 ```json
-[
-  {
-    "name": "my-app",
-    "namespace": "ns",
-    "type": "application",
-    "language": "go",
-    "buildTool": "go",
-    "framework": "gin",
-    "gitServer": "gitlab",
-    "gitUrl": "https://git.example.com/my-org/my-app",
-    "status": "created",
-    "available": true
-  },
-  {
-    "name": "my-lib",
-    "namespace": "ns",
-    "type": "library",
-    "language": "python",
-    "buildTool": "python",
-    "framework": "python-3.13",
-    "gitServer": "gitlab",
-    "gitUrl": "https://git.example.com/my-org/my-lib",
-    "status": "failed",
-    "available": false
-  }
-]
+{
+  "items": [
+    {
+      "name": "my-app",
+      "namespace": "ns",
+      "type": "application",
+      "language": "go",
+      "buildTool": "go",
+      "framework": "gin",
+      "gitServer": "gitlab",
+      "gitUrl": "https://git.example.com/my-org/my-app",
+      "defaultBranch": "main",
+      "ciTool": "tekton",
+      "versioningType": "semver",
+      "status": "created",
+      "message": null,
+      "available": true,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app"
+    },
+    {
+      "name": "my-lib",
+      "namespace": "ns",
+      "type": "library",
+      "language": "python",
+      "buildTool": "python",
+      "framework": null,
+      "gitServer": "gitlab",
+      "gitUrl": null,
+      "defaultBranch": "master",
+      "ciTool": "tekton",
+      "versioningType": "default",
+      "status": "failed",
+      "message": "Failed to push the template to the Git repository: authentication failed",
+      "available": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-lib"
+    }
+  ],
+  "nextCursor": null
+}
 ```
+
+### Project object
+
+Each item of `items`, and the output of
+[`project get`](#krci-project-get-name). Every field is always present; a
+field the Project does not have is `null`.
+
+| Field | Value |
+|---|---|
+| `name`, `namespace` | The Project reference |
+| `type` | `application`, `autotest`, `library`, `infrastructure` or `system`: the value `--type` takes |
+| `language`, `buildTool`, `framework` | Build settings of the Project |
+| `gitServer` | Name of the Git server that holds the repository |
+| `gitUrl` | Web address of the repository; `null` until the platform sets it |
+| `defaultBranch` | Git branch name of the default Branch |
+| `ciTool` | `tekton` or `gitlab`; `project build` starts a build only for `tekton` |
+| `versioningType` | Versioning type, for example `default` or `semver` |
+| `status` | Status that the platform reports, for example `created`, `in_progress`, `failed` |
+| `message` | Detailed message of the status |
+| `available` | `false` until the platform has set up the Project |
+| `portalUrl` | Link to the Project in the Portal |
 
 Rules:
 
-- One entry per `Codebase`, in the order the Portal returns them; no projects is
-  `[]`.
-- Always present: `name`, `namespace`, `type`, `language`, `buildTool`,
-  `gitServer`, `status` (`""` when unknown), and `available` (`false` when
-  unknown). `framework` and `gitUrl` are omitted when empty.
-- `type` is `application`, `library`, `autotest`, `infrastructure`, or
-  `system`. `status` is the operator's `created`, `in progress`, or `failed`.
-- `-o` is checked after the Portal call: an unknown format with a failing
-  Portal reports the Portal error.
-- Errors are reported on stderr only, e.g. `authentication required: listing
-  projects: unauthorized: please run 'krci auth login'`.
+- `items` is sorted by name. An empty `items` exits `0`.
+- `nextCursor` is `null` on the last page; pass it to `--cursor`, with the
+  same filters, for the next page. A page holds at most `--limit` items, 50 by
+  default.
+- `--type` selects one Project type; `--search` selects the Projects whose
+  name holds the value, any case.
+- `--type`, `--search`, `--limit` and `--cursor` are sent as given; the API
+  checks them. A value out of range is an error, exit `1`, with the message of
+  the API, e.g. ``The input is not valid. `limit` must be 100 or less.``
+- `-o` is checked before the call. An empty flag value is rejected before the
+  call too, exit `1`: `--<flag> requires a non-empty value`.
+- Errors are reported on stderr only, with the message of the API, e.g. `The
+  Caller has no permission to list Projects in the namespace ns. ...`, or
+  `authentication required: unauthorized: please run 'krci auth login'`.
 
 ## `krci project get <name>`
 
-Bare object, no envelope: one [`project list`](#krci-project-list) entry.
+Bare object, no envelope: the answer of the read call of the KubeRocketCI API
+(`GET /rest/v1/projects/{project}`) unchanged, the
+[Project object](#project-object) with unknown fields included.
 
 ```json
 {
@@ -782,17 +822,24 @@ Bare object, no envelope: one [`project list`](#krci-project-list) entry.
   "framework": "gin",
   "gitServer": "gitlab",
   "gitUrl": "https://git.example.com/my-org/my-app",
+  "defaultBranch": "main",
+  "ciTool": "tekton",
+  "versioningType": "semver",
   "status": "created",
-  "available": true
+  "message": null,
+  "available": true,
+  "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app"
 }
 ```
 
 Rules:
 
-- Errors are reported on stderr only: `project "<name>" not found`, or e.g.
-  `authentication required: getting project "<name>": unauthorized: please run
-  'krci auth login'`.
-- `-o` is checked after the Portal call.
+- `-o` is checked before the call. A name that is empty, `.` or `..` is
+  rejected before the call, exit `1`: `<name> must not be empty, "." or ".."`.
+  The API checks every other name.
+- Errors are reported on stderr only, with the message of the API, e.g. `The
+  namespace ns has no Project my-app.` A 404 with no message of the API gives
+  `project "<name>" not found`.
 
 ## `krci project build <name>`
 

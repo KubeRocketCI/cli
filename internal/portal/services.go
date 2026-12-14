@@ -69,9 +69,10 @@ func (s *Services) SCA() *SCAService {
 	return NewSCAService(s.client)
 }
 
-// Project returns the project service of the target.
+// Project returns the project service of Target.Namespace; empty sends no
+// namespace.
 func (s *Services) Project() *ProjectService {
-	return NewProjectService(s.client, s.target.Cluster, s.target.resourceNamespace())
+	return NewProjectService(s.client, s.target.Namespace)
 }
 
 // ProjectVersions returns the project versions service of the target.

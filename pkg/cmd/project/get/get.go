@@ -3,6 +3,7 @@ package get
 
 import (
 	"context"
+	"errors"
 	"io"
 	"strconv"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
+	"github.com/KubeRocketCI/cli/internal/ptr"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
@@ -34,7 +36,9 @@ func NewCmdGet(f *cmdutil.Factory, runF func(*GetOptions) error) *cobra.Command 
 	cmd := &cobra.Command{
 		Use:   "get <name>",
 		Short: "Get project details",
-		Args:  cmdutil.ExactArgs(1, "a project name", "to see available projects: krci project list"),
+		Long: `Show one project with one call of the KubeRocketCI API: its build settings,
+default branch, CI tool, versioning type, status and Portal link.`,
+		Args: cmdutil.ExactArgs(1, "a project name", "to see available projects: krci project list"),
 		Example: `  # Get details for a project
   krci project get my-app
 
@@ -42,6 +46,15 @@ func NewCmdGet(f *cmdutil.Factory, runF func(*GetOptions) error) *cobra.Command 
   krci project get my-app -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Name = args[0]
+
+			// The name is a path segment of the route; the API checks every other value.
+			if opts.Name == "" || opts.Name == "." || opts.Name == ".." {
+				return errors.New(`<name> must not be empty, "." or ".."`)
+			}
+
+			if err := render.ValidateJSONOrTable(opts.OutputFormat); err != nil {
+				return err
+			}
 
 			if runF != nil {
 				return runF(opts)
@@ -62,9 +75,7 @@ func getRun(ctx context.Context, opts *GetOptions) error {
 		return err
 	}
 
-	svc := services.Project()
-
-	project, err := svc.Get(ctx, opts.Name)
+	project, err := services.Project().Get(ctx, opts.Name)
 	if err != nil {
 		if portal.IsUntaggedNotFound(err) {
 			return cmdutil.Rewritef(err, "project %q not found", opts.Name)
@@ -78,33 +89,45 @@ func getRun(ctx context.Context, opts *GetOptions) error {
 	})
 }
 
-// projectDetailLines builds the ordered field list for a project. Status and
-// Available carry their terminal colour in Styled.
 func projectDetailLines(p *portal.Project) []output.DetailLine {
 	lines := []output.DetailLine{
-		{Label: "Name", Value: p.Name},
+		{Label: "Name", Value: p.Name, Styled: output.Hyperlink(p.Name, ptr.Deref(p.PortalURL, ""))},
 		{Label: "Namespace", Value: p.Namespace},
-		{Label: "Type", Value: p.Type},
-		{Label: "Language", Value: p.Language},
-		{Label: "Build Tool", Value: p.BuildTool},
 	}
 
-	if p.Framework != "" {
-		lines = append(lines, output.DetailLine{Label: "Framework", Value: p.Framework})
+	for _, f := range []struct {
+		label string
+		value *string
+	}{
+		{"Type", p.Type},
+		{"Language", p.Language},
+		{"Build Tool", p.BuildTool},
+		{"Framework", p.Framework},
+		{"Git Server", p.GitServer},
+		{"Git URL", p.GitURL},
+		{"Default Branch", p.DefaultBranch},
+		{"CI Tool", p.CITool},
+		{"Versioning", p.VersioningType},
+	} {
+		if v := ptr.Deref(f.value, ""); v != "" {
+			lines = append(lines, output.DetailLine{Label: f.label, Value: v})
+		}
 	}
 
-	lines = append(lines, output.DetailLine{Label: "Git Server", Value: p.GitServer})
+	status := output.OrDash(ptr.Deref(p.Status, ""))
+	lines = append(lines, output.DetailLine{Label: "Status", Value: status, Styled: output.StatusColor(status)})
 
-	if p.GitURL != "" {
-		lines = append(lines, output.DetailLine{Label: "Git URL", Value: p.GitURL})
+	if m := ptr.Deref(p.Message, ""); m != "" {
+		lines = append(lines, output.DetailLine{Label: "Message", Value: m})
 	}
 
-	lines = append(lines,
-		output.DetailLine{Label: "Status", Value: p.Status, Styled: output.StatusColor(p.Status)},
-		output.DetailLine{
-			Label: "Available", Value: strconv.FormatBool(p.Available), Styled: output.AvailableText(p.Available),
-		},
-	)
+	lines = append(lines, output.DetailLine{
+		Label: "Available", Value: strconv.FormatBool(p.Available), Styled: output.AvailableText(p.Available),
+	})
+
+	if u := ptr.Deref(p.PortalURL, ""); u != "" {
+		lines = append(lines, output.DetailLine{Label: "Portal URL", Value: u})
+	}
 
 	return lines
 }

@@ -131,6 +131,10 @@ const (
 	envCursor        = "eyJrIjpbMCwiZGV2Il19"
 	envQA            = "qa"
 	envFailed        = "perf"
+
+	pathProjects       = "/rest/v1/projects"
+	projectsCursor     = "eyJhZnRlciI6Im15LWFwcCJ9"
+	invalidProjectName = "My_App"
 )
 
 // longName is one character over the 63 a label value may hold: a label
@@ -320,23 +324,48 @@ var contractRows = []contractRow{
 	{cmd: cmdSCAFindings, args: []string{scanProject}, format: formatJSON, fixture: "sca-401", wantExit: 1,
 		name: nameUnauthorized},
 
-	{cmd: cmdProjectList, format: formatJSON, fixture: "project", name: "projects"},
-	{cmd: cmdProjectList, args: []string{"-n", selectedNamespace}, format: formatJSON, fixture: "project-namespace",
+	{cmd: cmdProjectList, format: formatJSON, fixture: "projects", name: "page"},
+	{cmd: cmdProjectList, format: formatJSON, fixture: "projects-empty", name: "empty"},
+	{cmd: cmdProjectList, args: []string{"--limit", "1"}, format: formatJSON, fixture: "projects-next",
+		name: "next-cursor"},
+	{cmd: cmdProjectList, args: []string{"--limit", "1", "--cursor", projectsCursor}, format: formatJSON,
+		fixture: "projects-cursor", name: "cursor"},
+	{cmd: cmdProjectList, args: []string{"--type", "library"}, format: formatJSON, fixture: "projects-type",
+		name: "type"},
+	{cmd: cmdProjectList, args: []string{"--search", "LIB"}, format: formatJSON, fixture: "projects-search",
+		name: "search"},
+	{cmd: cmdProjectList, args: []string{"-n", selectedNamespace}, format: formatJSON, fixture: "projects-namespace",
 		name: nameNamespaceFlag},
-	{cmd: cmdProjectList, format: formatJSON, fixture: "codebase-401", wantExit: 1, name: nameUnauthorized},
-	{cmd: cmdProjectList, format: formatUnknown, fixture: "project", wantExit: 1, name: nameUnknownFormat},
+	{cmd: cmdProjectList, args: []string{"--limit", "101"}, format: formatJSON, fixture: "projects-limit-over",
+		wantExit: 1, name: "limit-out-of-range"},
+	{cmd: cmdProjectList, args: []string{"--limit", "0"}, format: formatJSON, fixture: "projects-limit-zero",
+		wantExit: 1, name: "limit-zero"},
+	{cmd: cmdProjectList, args: []string{"--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "empty-cursor"},
+	{cmd: cmdProjectList, format: formatJSON, fixture: "projects-403", wantExit: 1, name: "permission-denied"},
+	{cmd: cmdProjectList, format: formatJSON, fixture: "projects-401", wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdProjectList, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
 	{cmd: cmdProjectList, format: formatJSON, fixture: "none",
 		env: map[string]string{"KRCI_PORTAL_URL": "http://portal.example.com"}, wantExit: 1, name: nameInsecurePortalURL},
-	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project", name: "detail"},
-	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "codebase-404", wantExit: 1,
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-read", name: "detail"},
+	{cmd: cmdProjectGet, args: []string{projectName, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "project-read-namespace", name: nameNamespaceFlag},
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-read-new-field",
+		name: "new-field"},
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-404", wantExit: 1,
 		name: nameNotFound},
-	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "codebase-404-unknown-reason",
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-404-unknown-reason",
 		wantExit: 1, name: nameUnknownReason},
-	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "codebase-404-status-phrase",
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-404-status-phrase",
 		wantExit: 1, name: "reason-with-status-phrase"},
-	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "codebase-401", wantExit: 1,
+	{cmd: cmdProjectGet, args: []string{invalidProjectName}, format: formatJSON, fixture: "project-400",
+		wantExit: 1, name: "invalid-name"},
+	{cmd: cmdProjectGet, args: []string{".."}, format: formatJSON, fixture: "none", wantExit: 1, name: "dot-name"},
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-403", wantExit: 1,
+		name: "permission-denied"},
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, fixture: "project-401", wantExit: 1,
 		name: nameUnauthorized},
-	{cmd: cmdProjectGet, args: []string{projectName}, format: formatUnknown, fixture: "project", wantExit: 1,
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatUnknown, fixture: "none", wantExit: 1,
 		name: nameUnknownFormat},
 	{cmd: cmdProjectVersions, args: []string{projectName}, format: formatJSON, fixture: "project", name: "versions"},
 	{cmd: cmdProjectVersions, args: []string{projectName}, format: formatJSON, fixture: "codebase-404",
@@ -611,7 +640,6 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 
 		return rt
 	}
-	codebases := list("Codebase", "project-codebases")
 	codebase := at(http.MethodPost, pathGet, "project-codebase")
 	codebase.kind, codebase.name = "Codebase", projectName
 	byProject := []string{`"labels":{"app.edp.epam.com/codebase":"` + projectName + `"}`}
@@ -627,7 +655,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	projectApps := list("Application", "project-applications")
 	projectApps.bodyContains = []string{`"labels":{"app.edp.epam.com/app-name":"` + projectName + `"}`}
 	project := []route{
-		codebases, codebase, streams, branches, cdpipelines, apiPipeline, apiPipelineStages, stages, projectApps,
+		codebase, streams, branches, cdpipelines, apiPipeline, apiPipelineStages, stages, projectApps,
 	}
 	longCodebase := codebase
 	longCodebase.name = longName
@@ -692,6 +720,9 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	environmentMissing := fail(getQuery(pathEnvironments+"/"+missingEnv, url.Values{}, "environment-qa"),
 		http.StatusNotFound, file("environments-environment-not-found"))
 
+	projects := getQuery(pathProjects, url.Values{}, "projects-page")
+	projectsWith := func(params url.Values, body string) route { return getQuery(pathProjects, params, body) }
+	projectRead := getQuery(pathProjects+"/"+projectName, url.Values{}, "project-read")
 	return map[string][]route{
 		"runs":                     {runs},
 		"runs-namespace":           {inSelectedNamespace(runs)},
@@ -699,7 +730,6 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"logs-namespace":           {inSelectedNamespace(logsNotReady)},
 		"start-namespace":          {inSelectedNamespace(startParam)},
 		"build-namespace":          {inSelectedNamespace(buildBranch)},
-		"project-namespace":        {inSelectedNamespace(codebases)},
 		"runs-review":              {reviewRuns},
 		"runs-source-branch":       {sourceBranchRuns},
 		"runs-live-only":           {liveOnly},
@@ -727,14 +757,9 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"cdpipeline-401":           append([]route{deny(pipeline)}, env...),
 		"project":                  project,
 		"codebase-404":             append([]route{missing(codebase)}, project...),
-		"codebase-404-unknown-reason": append([]route{
-			fail(codebase, http.StatusNotFound, unknownReason)}, project...),
-		"codebase-404-status-phrase": append([]route{
-			fail(codebase, http.StatusNotFound, file("status-phrase-reason"))}, project...),
-		"long-project":      longProject,
-		"codebase-401":      append(denyAll([]route{codebases, codebase}), project...),
-		"image-streams-401": append([]route{deny(streams)}, project...),
-		"cdpipelines-401":   append([]route{deny(cdpipelines)}, project...),
+		"long-project":             longProject,
+		"image-streams-401":        append([]route{deny(streams)}, project...),
+		"cdpipelines-401":          append([]route{deny(cdpipelines)}, project...),
 		"cdpipelines-401-plain": append([]route{
 			fail(cdpipelines, http.StatusUnauthorized, unauthorizedPlain)}, project...),
 		"cdpipelines-page": append([]route{page(cdpipelines)}, project...),
@@ -785,6 +810,32 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"environment-400": {fail(environment, http.StatusBadRequest, file("environment-invalid-input"))},
 		"environment-403": {fail(environment, http.StatusForbidden, environmentsDenied)},
 		"environment-401": {fail(environment, http.StatusUnauthorized, environmentsUnauthenticated)},
+
+		"projects":       {projects},
+		"projects-empty": {projectsWith(url.Values{}, "projects-empty")},
+		"projects-next":  {projectsWith(url.Values{"limit": {"1"}}, "projects-page-next")},
+		"projects-cursor": {projectsWith(url.Values{"limit": {"1"}, "cursor": {projectsCursor}},
+			"projects-my-lib")},
+		"projects-type":      {projectsWith(url.Values{"type": {"library"}}, "projects-my-lib")},
+		"projects-search":    {projectsWith(url.Values{"search": {"LIB"}}, "projects-my-lib")},
+		"projects-namespace": {inSelectedNamespace(projects)},
+		"projects-limit-over": {fail(projectsWith(url.Values{"limit": {"101"}}, "projects-page"),
+			http.StatusBadRequest, file("projects-limit-over"))},
+		"projects-limit-zero": {fail(projectsWith(url.Values{"limit": {"0"}}, "projects-page"),
+			http.StatusBadRequest, file("projects-limit-zero"))},
+		"projects-403":               {fail(projects, http.StatusForbidden, file("projects-permission-denied"))},
+		"projects-401":               {fail(projects, http.StatusUnauthorized, file("unauthenticated"))},
+		"project-read":               {projectRead},
+		"project-read-namespace":     {inSelectedNamespace(projectRead)},
+		"project-read-new-field":     {getQuery(pathProjects+"/"+projectName, url.Values{}, "project-read-new-field")},
+		"project-404":                {fail(projectRead, http.StatusNotFound, file("project-not-found"))},
+		"project-404-unknown-reason": {fail(projectRead, http.StatusNotFound, unknownReason)},
+		"project-404-status-phrase": {
+			fail(projectRead, http.StatusNotFound, file("status-phrase-reason"))},
+		"project-400": {fail(getQuery(pathProjects+"/"+invalidProjectName, url.Values{}, "project-read"),
+			http.StatusBadRequest, file("project-invalid-name"))},
+		"project-403": {fail(projectRead, http.StatusForbidden, file("project-permission-denied"))},
+		"project-401": {fail(projectRead, http.StatusUnauthorized, file("unauthenticated"))},
 	}, files
 }
 
@@ -916,8 +967,8 @@ func runContractRow(t *testing.T, row contractRow) {
 		}
 	}
 
-	if row.cmd == cmdPipelineRunLogs && row.wantExit == 0 && assert.Len(t, res.served, 1) {
-		assert.JSONEq(t, res.served[0], res.stdout, "the logs JSON output is the API answer")
+	if rawAnswerVerbs[row.cmd] && row.wantExit == 0 && assert.Len(t, res.served, 1) {
+		assert.JSONEq(t, res.served[0], res.stdout, "the %s JSON output is the API answer", row.cmd)
 	}
 
 	if row.cmd == cmdPipelineRunStop && res.stdout != "" && assert.Len(t, res.served, 1) {
@@ -939,6 +990,16 @@ var oneCallVerbs = map[string]bool{
 	cmdPipelineRunStop: true,
 	cmdEnvList:         true,
 	cmdEnvGet:          true,
+	cmdProjectList:     true,
+	cmdProjectGet:      true,
+}
+
+// rawAnswerVerbs print the API answer of a success unchanged, unknown fields
+// included.
+var rawAnswerVerbs = map[string]bool{
+	cmdPipelineRunLogs: true,
+	cmdProjectList:     true,
+	cmdProjectGet:      true,
 }
 
 // stubResult is one CLI run against the stub portal.

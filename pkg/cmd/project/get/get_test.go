@@ -3,6 +3,7 @@ package get
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/KubeRocketCI/cli/internal/portal"
@@ -25,5 +26,61 @@ func TestGet_NotFoundKeepsTheSentinel(t *testing.T) {
 
 	if !errors.Is(err, portal.ErrNotFound) {
 		t.Errorf("errors.Is(%q, portal.ErrNotFound) = false, want true", err)
+	}
+}
+
+func TestGet_DetailShowsTheProjectFields(t *testing.T) {
+	t.Parallel()
+
+	f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK, `{"name":"my-lib","namespace":"ns",
+		"type":"library","language":"python","buildTool":"python","framework":null,"gitServer":"gitlab",
+		"gitUrl":null,"defaultBranch":"master","ciTool":"tekton","versioningType":"semver","status":"failed",
+		"message":"push failed","available":false,
+		"portalUrl":"https://portal.example.com/c/in-cluster/projects/ns/my-lib"}`))
+
+	if err := cmdtest.Execute(NewCmdGet, f, []string{"my-lib"}); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	var got []string
+	for line := range strings.Lines(out.String()) {
+		got = append(got, strings.Join(strings.Fields(line), " "))
+	}
+
+	want := []string{
+		"Name: my-lib",
+		"Namespace: ns",
+		"Type: library",
+		"Language: python",
+		"Build Tool: python",
+		"Git Server: gitlab",
+		"Default Branch: master",
+		"CI Tool: tekton",
+		"Versioning: semver",
+		"Status: failed",
+		"Message: push failed",
+		"Available: false",
+		"Portal URL: https://portal.example.com/c/in-cluster/projects/ns/my-lib",
+	}
+
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("detail lines:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// The name is a path segment: an empty or dot segment would address another
+// route.
+func TestGet_NameThatIsNoPathSegmentIsRejectedBeforeTheCall(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"", ".", ".."} {
+		opts, err := cmdtest.RunInTree(t, NewCmdGet, []string{name})
+		if want := `<name> must not be empty, "." or ".."`; err == nil || err.Error() != want {
+			t.Errorf("%q: err = %v, want %q", name, err, want)
+		}
+
+		if opts != nil {
+			t.Errorf("%q: the run started", name)
+		}
 	}
 }
