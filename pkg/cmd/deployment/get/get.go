@@ -3,7 +3,6 @@ package get
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"strconv"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
+	"github.com/KubeRocketCI/cli/internal/ptr"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
@@ -35,15 +35,22 @@ func NewCmdGet(f *cmdutil.Factory, runF func(*GetOptions) error) *cobra.Command 
 
 	cmd := &cobra.Command{
 		Use:   "get <name>",
-		Short: "Get deployment details",
-		Args:  cmdutil.ExactArgs(1, "a deployment name", "to see available deployments: krci deployment list"),
-		Example: `  # Get details for a deployment
+		Short: "Get a deployment with its projects and environments",
+		Long: `Get a deployment with one call of the KubeRocketCI API: its projects, the
+names of its environments in promotion order, and its status. The details of
+an environment: krci env get.`,
+		Args: cmdutil.ExactArgs(1, "a deployment name", "to see available deployments: krci deployment list"),
+		Example: `  # Get a deployment
   krci deployment get my-pipeline
 
   # Output as JSON
   krci deployment get my-pipeline -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ValidateDNSLabel("<name>", "deployment name", args[0]); err != nil {
+				return err
+			}
+
+			if err := render.ValidateOutputFormat(opts.OutputFormat, render.FormatJSON, render.FormatTable); err != nil {
 				return err
 			}
 
@@ -68,9 +75,7 @@ func getRun(ctx context.Context, opts *GetOptions) error {
 		return err
 	}
 
-	svc := services.Deployment()
-
-	detail, err := svc.Get(ctx, opts.Name)
+	d, err := services.Deployment().Get(ctx, opts.Name)
 	if err != nil {
 		if portal.IsUntaggedNotFound(err) {
 			return cmdutil.Rewritef(err, "deployment %q not found", opts.Name)
@@ -79,168 +84,40 @@ func getRun(ctx context.Context, opts *GetOptions) error {
 		return render.HandleAuthError(err)
 	}
 
-	return render.RenderBare(opts.IO, opts.OutputFormat, detail, func(w io.Writer, isTTY bool) error {
-		return printDeploymentDetail(w, isTTY, detail)
+	return render.RenderBare(opts.IO, opts.OutputFormat, d, func(w io.Writer, isTTY bool) error {
+		return output.PrintDetailLines(w, isTTY, detailLines(d))
 	})
 }
 
-// deploymentDetailLines builds the ordered field list for a deployment detail.
-// Status and Available carry their terminal colour in Styled.
-func deploymentDetailLines(d *portal.DeploymentDetail) []output.DetailLine {
+func detailLines(d *portal.Deployment) []output.DetailLine {
+	portalURL := ptr.Deref(d.PortalURL, "")
+	status := output.OrDash(ptr.Deref(d.Status, ""))
+
 	lines := []output.DetailLine{
-		{Label: "Name", Value: d.Name},
+		{Label: "Name", Value: d.Name, Styled: output.Hyperlink(d.Name, portalURL)},
 		{Label: "Namespace", Value: d.Namespace},
-		{Label: "Applications", Value: strings.Join(d.Applications, ", ")},
+		{Label: "Projects", Value: output.OrDash(strings.Join(d.Projects, ", "))},
+		{Label: "Environments", Value: output.OrDash(strings.Join(d.Environments, " → "))},
 	}
 
-	if d.Description != "" {
-		lines = append(lines, output.DetailLine{Label: "Description", Value: d.Description})
+	if description := ptr.Deref(d.Description, ""); description != "" {
+		lines = append(lines, output.DetailLine{Label: "Description", Value: output.SingleLine(description)})
 	}
 
 	lines = append(lines,
-		output.DetailLine{Label: "Status", Value: d.Status, Styled: output.StatusColor(d.Status)},
+		output.DetailLine{Label: "Status", Value: status, Styled: output.StatusColor(status)},
 		output.DetailLine{
 			Label: "Available", Value: strconv.FormatBool(d.Available), Styled: output.AvailableText(d.Available),
 		},
 	)
 
-	if d.DetailedMessage != "" {
-		lines = append(lines, output.DetailLine{Label: "Message", Value: output.SingleLine(d.DetailedMessage)})
+	if message := ptr.Deref(d.Message, ""); message != "" {
+		lines = append(lines, output.DetailLine{Label: "Message", Value: output.SingleLine(message)})
+	}
+
+	if portalURL != "" {
+		lines = append(lines, output.DetailLine{Label: "Portal URL", Value: portalURL})
 	}
 
 	return lines
-}
-
-// printDeploymentDetail renders the detail lines and the stage table.
-func printDeploymentDetail(w io.Writer, isTTY bool, d *portal.DeploymentDetail) error {
-	if err := output.PrintDetailLines(w, isTTY, deploymentDetailLines(d)); err != nil {
-		return err
-	}
-
-	return printStageSection(w, d.Stages, isTTY)
-}
-
-// printStageSection renders the stages table below the detail lines.
-func printStageSection(w io.Writer, stages []portal.Stage, styled bool) error {
-	if len(stages) == 0 {
-		return nil
-	}
-
-	if _, err := fmt.Fprintln(w); err != nil {
-		return err
-	}
-
-	if err := printSectionHeading(w, styled, "Environments"); err != nil {
-		return err
-	}
-
-	headers := []string{"ORDER", "ENV", "DEPLOY MODE", "PROMOTE GATES", "NAMESPACE", "STATUS"}
-	rows := stageRows(stages)
-
-	if err := output.PrintTable(w, styled, headers, rows); err != nil {
-		return err
-	}
-
-	return printStageMessages(w, stages, styled)
-}
-
-// printStageMessages lists the status message of every stage that carries
-// one, so a failed environment explains itself below the table.
-func printStageMessages(w io.Writer, stages []portal.Stage, styled bool) error {
-	lines := make([]string, 0, len(stages))
-
-	for _, s := range stages {
-		if s.DetailedMessage != "" {
-			lines = append(lines, "  "+output.SingleLine(s.Name+": "+s.DetailedMessage))
-		}
-	}
-
-	if len(lines) == 0 {
-		return nil
-	}
-
-	if _, err := fmt.Fprintln(w); err != nil {
-		return err
-	}
-
-	if err := printSectionHeading(w, styled, "Messages"); err != nil {
-		return err
-	}
-
-	for _, line := range lines {
-		if _, err := fmt.Fprintln(w, line); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// printSectionHeading writes "<text>:", in LabelStyle when styled.
-func printSectionHeading(w io.Writer, styled bool, text string) error {
-	heading := text + ":"
-	if styled {
-		heading = output.LabelStyle.Render(heading)
-	}
-
-	_, err := fmt.Fprintln(w, heading)
-
-	return err
-}
-
-// stageRows builds table rows from stages, with a colorized status.
-func stageRows(stages []portal.Stage) [][]output.Cell {
-	rows := make([][]output.Cell, 0, len(stages))
-
-	for _, s := range stages {
-		rows = append(rows, append(output.Texts(
-			strconv.FormatInt(s.Order, 10),
-			s.Name,
-			s.TriggerType,
-			summarizeGates(s.QualityGates),
-			s.Namespace,
-		), output.StatusColor(s.Status)))
-	}
-
-	return rows
-}
-
-// summarizeGates returns a human-readable summary of quality gates by type.
-// e.g., "1 autotest, 1 manual" or "—" if none.
-func summarizeGates(gates []portal.QualityGate) string {
-	if len(gates) == 0 {
-		return "—"
-	}
-
-	var autotests, manual int
-
-	for _, g := range gates {
-		switch g.Type {
-		case portal.QualityGateTypeAutotests:
-			autotests++
-		case portal.QualityGateTypeManual:
-			manual++
-		}
-	}
-
-	var parts []string
-
-	if autotests > 0 {
-		label := "autotest"
-		if autotests > 1 {
-			label = "autotests"
-		}
-
-		parts = append(parts, fmt.Sprintf("%d %s", autotests, label))
-	}
-
-	if manual > 0 {
-		parts = append(parts, fmt.Sprintf("%d manual", manual))
-	}
-
-	if len(parts) == 0 {
-		return fmt.Sprintf("%d", len(gates))
-	}
-
-	return strings.Join(parts, ", ")
 }

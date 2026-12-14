@@ -1001,89 +1001,89 @@ Rules:
 
 ## `krci deployment list`
 
-Bare array, no envelope.
+Bare object, no envelope: the answer of the list call of the KubeRocketCI API
+(`GET /rest/v1/deployments`) with no change.
 
 ```json
-[
-  {
-    "name": "my-pipeline",
-    "namespace": "ns",
-    "applications": ["my-app", "my-api"],
-    "stages": ["dev", "qa"],
-    "status": "created",
-    "available": true
-  },
-  {
-    "name": "api-pipeline",
-    "namespace": "ns",
-    "applications": ["my-api"],
-    "stages": [],
-    "description": "API pipeline",
-    "status": "created",
-    "available": true
-  }
-]
+{
+  "items": [
+    {
+      "name": "my-pipeline",
+      "namespace": "ns",
+      "description": null,
+      "projects": ["my-app", "my-api"],
+      "environments": ["dev", "qa", "prod"],
+      "status": "created",
+      "message": null,
+      "available": true,
+      "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline"
+    }
+  ],
+  "nextCursor": "eyJvIjoxfQ"
+}
 ```
+
+### Deployment object
+
+Each item of `items`, and the answer of
+[`deployment get`](#krci-deployment-get-name). Every field is always
+present; a field the deployment does not have is `null`.
+
+| Field | Value |
+|---|---|
+| `name`, `namespace` | The deployment reference |
+| `description` | Description of the deployment, or `null` |
+| `projects` | Names of the projects that the deployment deploys; `[]` when none |
+| `environments` | Environment names in promotion order: by the order of the environment, then by name; `[]` when none. Two environments with one name give that name twice |
+| `status` | Status that the platform reports, for example `created`, `in_progress`, `failed`; or `null` |
+| `message` | Detailed message of the status, or `null` |
+| `available` | `false` until the platform has set up the deployment |
+| `portalUrl` | Link to the deployment page of the Portal; `null` when the Portal has no cluster name |
 
 Rules:
 
-- One entry per `CDPipeline`, in the order the Portal returns them; no
-  deployments is `[]`.
-- `stages[]` holds the environment names in promotion order (`spec.order`,
-  equal orders in the portal's list order), `[]` for a deployment without
-  environments. `applications[]` is always an array (`[]` when none).
-- Always present: `name`, `namespace`, `applications`, `stages`, `status`,
-  `available`. `description` and `detailedMessage` are omitted when empty;
-  `detailedMessage` is set by the operator on a failure.
-- `-o` is checked after the Portal call.
+- The JSON value is the API answer: field order, `null` fields and fields
+  that krci does not know are kept. Like all krci JSON, `<`, `>` and `&` in a
+  string are written as `\u003c`, `\u003e` and `\u0026`.
+- `nextCursor` is `null` on the last page; pass it to `--cursor` for the next
+  page. A page holds at most `--limit` items, 50 by default. An empty `items`
+  exits `0`.
+- `--limit` is sent as given; out of 1 to 100 the API answers 400 and krci
+  shows its message, e.g. ``The input is not valid. `limit` must be 100 or less.``
+- `-o` is checked before the call. An empty `--cursor` is rejected before the
+  call too, exit `1`: `--cursor requires a non-empty value`.
 - Errors are reported on stderr only, e.g. `authentication required:
-  unauthorized: please run 'krci auth login'`.
+  unauthorized: please run 'krci auth login'`, or the message of the API for
+  a 403: `The Caller has no permission to list Deployments in the namespace
+  <namespace>. ...`.
 
 ## `krci deployment get <name>`
 
-Bare object, no envelope.
+Bare object, no envelope: the answer of the read call of the KubeRocketCI API
+(`GET /rest/v1/deployments/{deployment}`) with no change, the
+[Deployment object](#deployment-object).
 
 ```json
 {
   "name": "my-pipeline",
   "namespace": "ns",
-  "applications": ["my-app", "my-api"],
+  "description": null,
+  "projects": ["my-app", "my-api"],
+  "environments": ["dev", "qa", "prod"],
   "status": "created",
+  "message": null,
   "available": true,
-  "stages": [
-    {
-      "name": "dev",
-      "order": 0,
-      "triggerType": "Manual",
-      "qualityGates": [
-        { "name": "approve", "type": "manual" },
-        { "name": "smoke", "type": "autotests" }
-      ],
-      "namespace": "my-pipeline-dev",
-      "clusterName": "in-cluster",
-      "description": "Development environment",
-      "status": "created",
-      "detailedMessage": "environment is ready",
-      "available": true
-    }
-  ]
+  "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline"
 }
 ```
 
 Rules:
 
-- `stages[]` is sorted by `order`, equal orders in the portal's list order; `[]`
-  for a deployment without environments.
-- `applications[]` is always an array (`[]` when none).
-- Stage `qualityGates[]` is always an array (`[]` when none).
-- Always present on a stage: `name`, `order`, `triggerType`, `qualityGates`,
-  `namespace`, `status`, `available`. `clusterName`, `description`, and
-  `detailedMessage` are omitted when empty.
-- `description` and `detailedMessage` of the deployment are omitted when empty.
-- `-o` is checked after the Portal call.
-- Errors are reported on stderr only: `deployment "<name>" not found`, or e.g.
+- `-o` is checked before the call.
+- Errors are reported on stderr only: the message of the API, e.g.
+  `The namespace <namespace> has no Deployment <name>.` for an unknown name;
+  `deployment "<name>" not found` for a 404 with no reason; or
   `authentication required: unauthorized: please run 'krci auth login'`.
-- The CDPipeline lookup is reported before a failed Stage list.
 - A name over 63 characters fails before any Portal call:
   `<name> is not a valid deployment name: use at most 63 characters`.
 

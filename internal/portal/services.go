@@ -85,9 +85,10 @@ func (s *Services) DeploymentByProject() *DeploymentByProjectService {
 	return NewDeploymentByProjectService(s.client, s.target.Cluster, s.target.resourceNamespace())
 }
 
-// Deployment returns the deployment service of the target.
+// Deployment returns the deployment service of Target.Namespace; empty sends
+// no namespace.
 func (s *Services) Deployment() *DeploymentService {
-	return NewDeploymentService(s.client, s.target.Cluster, s.target.resourceNamespace())
+	return NewDeploymentService(s.client, s.target.Namespace)
 }
 
 // Env returns the service of `env projects`, `env pods` and `env events`: the

@@ -163,18 +163,3 @@ func nonEmpty(s string) *string {
 
 	return &s
 }
-
-func availableVal(m map[string]any) bool {
-	if m == nil {
-		return false
-	}
-
-	v, ok := m["available"]
-	if !ok {
-		return false
-	}
-
-	b, _ := v.(bool)
-
-	return b
-}

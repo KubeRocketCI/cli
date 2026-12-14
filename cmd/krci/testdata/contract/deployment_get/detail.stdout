@@ -1,49 +1,18 @@
 {
   "name": "my-pipeline",
   "namespace": "ns",
-  "applications": [
+  "description": null,
+  "projects": [
     "my-app",
     "my-api"
   ],
+  "environments": [
+    "dev",
+    "qa",
+    "prod"
+  ],
   "status": "created",
+  "message": null,
   "available": true,
-  "stages": [
-    {
-      "name": "dev",
-      "order": 0,
-      "triggerType": "Manual",
-      "qualityGates": [
-        {
-          "name": "approve",
-          "type": "manual"
-        },
-        {
-          "name": "smoke",
-          "type": "autotests"
-        }
-      ],
-      "namespace": "my-pipeline-dev",
-      "clusterName": "in-cluster",
-      "description": "Development environment",
-      "status": "created",
-      "detailedMessage": "environment is ready",
-      "available": true
-    },
-    {
-      "name": "qa",
-      "order": 1,
-      "triggerType": "Auto",
-      "qualityGates": [
-        {
-          "name": "approve",
-          "type": "manual"
-        }
-      ],
-      "namespace": "my-pipeline-qa",
-      "clusterName": "in-cluster",
-      "description": "QA environment",
-      "status": "created",
-      "available": true
-    }
-  ]
+  "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline"
 }

@@ -146,7 +146,7 @@ func envWithStageIn(t *testing.T, cluster, namespace string) *envTestRecorder {
 			}),
 		},
 		getByName: map[string]string{
-			"my-pipeline": cdPipelineGetJSON("my-pipeline", []string{"foo", "bar"}),
+			"my-pipeline": cdPipelineGetJSON([]string{"foo", "bar"}),
 		},
 	}
 }
@@ -215,7 +215,7 @@ func TestEnvService_Projects_EnvNotFound(t *testing.T) {
 			}),
 		},
 		getByName: map[string]string{
-			"my-pipeline": cdPipelineGetJSON("my-pipeline", []string{"foo"}),
+			"my-pipeline": cdPipelineGetJSON([]string{"foo"}),
 		},
 	}
 
@@ -239,7 +239,7 @@ func TestEnvService_Projects_ErrorOrder(t *testing.T) {
 	const late = 100 * time.Millisecond
 
 	stages := stageListJSON([]stageStub{{name: "my-pipeline-dev", deployment: "my-pipeline", env: "dev", order: 0}})
-	pipelines := map[string]string{"my-pipeline": cdPipelineGetJSON("my-pipeline", []string{"foo"})}
+	pipelines := map[string]string{"my-pipeline": cdPipelineGetJSON([]string{"foo"})}
 
 	cases := map[string]struct {
 		rec  *envTestRecorder
@@ -339,7 +339,7 @@ func TestEnvService_Projects_ProjectsRegisteredButNotDeployed(t *testing.T) {
 			}),
 		},
 		getByName: map[string]string{
-			"my-pipeline": cdPipelineGetJSON("my-pipeline", []string{"foo", "bar", "baz"}),
+			"my-pipeline": cdPipelineGetJSON([]string{"foo", "bar", "baz"}),
 		},
 	}
 
@@ -859,11 +859,11 @@ func cdPipelineListJSON(items []cdPipelineStub) string {
 	return mustJSON(envelope)
 }
 
-func cdPipelineGetJSON(name string, applications []string) string {
+func cdPipelineGetJSON(applications []string) string {
 	envelope := map[string]any{
 		"apiVersion": "v1",
 		"kind":       "CDPipeline",
-		"metadata":   map[string]any{"name": name, "namespace": "ns"},
+		"metadata":   map[string]any{"name": "my-pipeline", "namespace": "ns"},
 		"spec":       map[string]any{"applications": stringsToAny(applications)},
 		"status":     map[string]any{"status": "created"},
 	}

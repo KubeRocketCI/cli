@@ -95,3 +95,33 @@ list the commits on GitHub.
   - The table output shows the default branch, the CI tool and the
     versioning type; `project get` also shows the message and the Portal
     URL.
+
+### `deployment list` and `deployment get`
+
+- Each is one call of a Deployments route of the API; `-o json` prints the
+  JSON value of the API answer with no change: field order, `null` fields and
+  unknown fields are kept. They need a Portal with the Deployments routes.
+- JSON fields, `deployment list` items and `deployment get`:
+  - `applications` is renamed `projects`.
+  - `stages` is renamed `environments`: the environment names in promotion
+    order. `deployment get` no longer lists the environment objects (`order`,
+    `triggerType`, `qualityGates`, `namespace`, `clusterName`, `description`,
+    `status`, `detailedMessage`, `available`); `krci env get` reads them.
+  - `detailedMessage` is renamed `message`.
+  - New field `portalUrl`: the link to the deployment page of the Portal.
+  - `description` and `message` are always present, `null` when empty;
+    `status` can be `null`.
+- `deployment list -o json` is an object with `items` and `nextCursor`, not an
+  array. New flags `--limit` (1 to 100, default 50) and `--cursor`: the list
+  is one page.
+- With no `--namespace`, they send no `namespace`, and the Portal default
+  namespace applies. Before, they read in the configured namespace
+  (`KRCI_NAMESPACE` or `namespace` in `config.yaml`).
+- An unknown deployment shows the message of the API,
+  `The namespace <namespace> has no Deployment <name>.`; before,
+  `deployment "<name>" not found`.
+- `-o` is checked before the Portal call.
+- Table: `deployment list` has the columns `NAME`, `PROJECTS`,
+  `ENVIRONMENTS`, `STATUS`, `AVAILABLE`. `deployment get` shows `Projects`,
+  `Environments` and `Portal URL`, and no environments table or `Messages`
+  block.

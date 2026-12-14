@@ -1,50 +1,5 @@
 package portal
 
-// Deployment represents a KubeRocketCI CDPipeline resource.
-type Deployment struct {
-	Name            string   `json:"name"`
-	Namespace       string   `json:"namespace"`
-	Applications    []string `json:"applications"`
-	StageNames      []string `json:"stages"`
-	Description     string   `json:"description,omitempty"`
-	Status          string   `json:"status"`
-	DetailedMessage string   `json:"detailedMessage,omitempty"`
-	Available       bool     `json:"available"`
-}
-
-// DeploymentDetail represents a CDPipeline with its associated Stages.
-type DeploymentDetail struct {
-	Name            string   `json:"name"`
-	Namespace       string   `json:"namespace"`
-	Applications    []string `json:"applications"`
-	Description     string   `json:"description,omitempty"`
-	Status          string   `json:"status"`
-	DetailedMessage string   `json:"detailedMessage,omitempty"`
-	Available       bool     `json:"available"`
-	Stages          []Stage  `json:"stages"`
-}
-
-// Stage represents a KubeRocketCI Stage resource belonging to a CDPipeline.
-// DetailedMessage carries the operator's status.detailed_message, the reason
-// behind a failed status, and is omitted when the resource has none.
-type Stage struct {
-	Name            string        `json:"name"`
-	Order           int64         `json:"order"`
-	TriggerType     string        `json:"triggerType"`
-	QualityGates    []QualityGate `json:"qualityGates"`
-	Namespace       string        `json:"namespace"`
-	ClusterName     string        `json:"clusterName,omitempty"`
-	Description     string        `json:"description,omitempty"`
-	Status          string        `json:"status"`
-	DetailedMessage string        `json:"detailedMessage,omitempty"`
-	Available       bool          `json:"available"`
-}
-
-const (
-	QualityGateTypeAutotests = "autotests"
-	QualityGateTypeManual    = "manual"
-)
-
 // ArgoHealthStatus is one of ArgoCD's documented health-status values for an
 // Application's `status.health.status` field. The CLI surfaces these in
 // lowercase across `env projects` and `project deployments`; renderers use the
@@ -77,12 +32,6 @@ type AppOperation struct {
 	Message    *string `json:"message"`
 	StartedAt  *string `json:"startedAt"`
 	FinishedAt *string `json:"finishedAt"`
-}
-
-// QualityGate represents a quality gate step within a Stage.
-type QualityGate struct {
-	Name string `json:"name"`
-	Type string `json:"type"`
 }
 
 // EnvProjectsPayload is the envelope `data` block for

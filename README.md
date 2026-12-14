@@ -88,7 +88,7 @@ stable enough to treat `krci` as a first-class agent tool.
 | Authentication | OIDC + PKCE browser flow, AES-256-GCM token storage, OS keyring integration      | [`docs/auth.md`](docs/auth.md)            |
 | Projects       | List and inspect projects, list their built image versions, build a branch      | [`docs/project.md`](docs/project.md)      |
 | Branches       | List the branches of a project, read one by its Git branch name                 | [`docs/branch.md`](docs/branch.md)        |
-| Deployments    | Inspect deployments, their apps, environments, and promotion gates               | [`docs/deployment.md`](docs/deployment.md)|
+| Deployments    | List and inspect deployments, their projects, and their environments in order    | [`docs/deployment.md`](docs/deployment.md)|
 | Environments   | List the envs of a deployment; targets, gates, deployed projects, pods, events   | [`docs/env.md`](docs/env.md)              |
 | Pipeline runs  | Find, follow, and diagnose Tekton runs; read task and step logs                  | [`docs/pipelinerun.md`](docs/pipelinerun.md) |
 | SonarQube      | Projects, quality gates, measures, and issues via the Portal's Sonar binding     | [`docs/sonar.md`](docs/sonar.md)          |
@@ -136,8 +136,8 @@ if (($path -split ";") -notcontains $dir) { [Environment]::SetEnvironmentVariabl
 
 Check the installation with `krci version` (on Windows, in a new terminal).
 
-`krci pipelinerun list`, `get`, `logs`, `stop`, `krci project list`, `get`
-and `build` need KubeRocketCI 3.17 or later
+`krci pipelinerun list`, `get`, `logs`, `stop`, `krci project list`, `get`,
+`build`, `krci deployment list` and `get` need KubeRocketCI 3.17 or later
 (krci-portal 0.11.0 or later, API contract 2.6.0).
 Against an older Portal they fail with
 `portal has no endpoint for this command (...); upgrade the portal`.
@@ -207,7 +207,8 @@ it before the first Portal call.
 | `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
 | `pipelinerun stop` | The CLI sends the value as `namespace` of each run | The CLI sends no `namespace`; the Portal default namespace applies |
 | `env list`, `env get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
-| `project deployments`, `versions`, `deployment list`, `get`, `env projects`, `pods`, `events` | The CLI reads in that namespace | The CLI reads in the configured namespace: `KRCI_NAMESPACE`, else `namespace` in `config.yaml` (the Portal default at login) |
+| `deployment list`, `get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
+| `project deployments`, `versions`, `env projects`, `pods`, `events` | The CLI reads in that namespace | The CLI reads in the configured namespace: `KRCI_NAMESPACE`, else `namespace` in `config.yaml` (the Portal default at login) |
 | `sonar`, `sca`, `auth status` with `KRCI_TOKEN` | The CLI checks the value and sends no `namespace` | — |
 | `auth login`, `auth logout`, `auth status` with a stored session, `version` | No effect; the value is not checked | — |
 

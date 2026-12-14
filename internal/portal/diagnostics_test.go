@@ -5,35 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 )
-
-func cdPipelineGetJSONWithMessage(name string, applications []string, message string) string {
-	envelope := map[string]any{
-		"apiVersion": "v1",
-		"kind":       "CDPipeline",
-		"metadata":   map[string]any{"name": name, "namespace": "ns"},
-		"spec":       map[string]any{"applications": stringsToAny(applications)},
-		"status":     statusWithMessage("created", message),
-	}
-
-	return mustJSON(envelope)
-}
-
-// newDeploymentServiceForTest wires up a DeploymentService against an httptest server.
-func newDeploymentServiceForTest(t *testing.T, rec *envTestRecorder) (*DeploymentService, func()) {
-	t.Helper()
-
-	url, closer := newEnvTestServer(t, rec)
-
-	client, err := NewRestClient(url+"/rest", 5*time.Second)
-	if err != nil {
-		closer()
-		t.Fatalf("new client: %v", err)
-	}
-
-	return NewDeploymentService(client, "in-cluster", "ns"), closer
-}
 
 func TestEnvService_Projects_ArgoDiagnostics(t *testing.T) {
 	t.Parallel()
@@ -56,7 +28,7 @@ func TestEnvService_Projects_ArgoDiagnostics(t *testing.T) {
 			}),
 		},
 		getByName: map[string]string{
-			"my-pipeline": cdPipelineGetJSON("my-pipeline", []string{"foo", "bar", "baz"}),
+			"my-pipeline": cdPipelineGetJSON([]string{"foo", "bar", "baz"}),
 		},
 	}
 
@@ -173,82 +145,5 @@ func TestDeploymentByProjectService_List_ArgoDiagnostics(t *testing.T) {
 
 	if qa.Operation != nil {
 		t.Errorf("qa.operation = %+v, want null on a not-deployed row", qa.Operation)
-	}
-}
-
-func TestDeploymentService_Get_DetailedMessage(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t: t,
-		listByKind: map[string]string{
-			"Stage": stageListJSON([]stageStub{
-				{name: "my-pipeline-dev", deployment: "my-pipeline", env: "dev", cluster: "in-cluster", namespace: "my-pipeline-dev", trigger: "Auto", order: 0, status: "failed", message: "quota exceeded"},
-				{name: "my-pipeline-qa", deployment: "my-pipeline", env: "qa", cluster: "in-cluster", namespace: "my-pipeline-qa", trigger: "Manual", order: 1, status: "created"},
-			}),
-		},
-		getByName: map[string]string{
-			"my-pipeline": cdPipelineGetJSONWithMessage("my-pipeline", []string{"foo"}, "gitops repository unreachable"),
-		},
-	}
-
-	svc, closer := newDeploymentServiceForTest(t, rec)
-	defer closer()
-
-	d, err := svc.Get(context.Background(), "my-pipeline")
-	if err != nil {
-		t.Fatalf("Get error: %v", err)
-	}
-
-	if d.DetailedMessage != "gitops repository unreachable" {
-		t.Errorf("detailedMessage = %q, want the CDPipeline status.detailed_message", d.DetailedMessage)
-	}
-
-	if len(d.Stages) != 2 {
-		t.Fatalf("got %d stages, want 2", len(d.Stages))
-	}
-
-	if d.Stages[0].DetailedMessage != "quota exceeded" || d.Stages[1].DetailedMessage != "" {
-		t.Errorf("stage messages = %q / %q", d.Stages[0].DetailedMessage, d.Stages[1].DetailedMessage)
-	}
-
-	raw, err := json.Marshal(d)
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
-	}
-
-	if got := strings.Count(string(raw), `"detailedMessage"`); got != 2 {
-		t.Errorf("detailedMessage should appear twice (pipeline + dev stage), got %d in %s", got, raw)
-	}
-}
-
-func TestDeploymentService_List_DetailedMessage(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t: t,
-		listByKind: map[string]string{
-			"CDPipeline": cdPipelineListJSON([]cdPipelineStub{
-				{name: "broken", applications: []string{"foo"}, message: "gitops repository unreachable"},
-				{name: "fine", applications: []string{"bar"}},
-			}),
-			"Stage": stageListJSON(nil),
-		},
-	}
-
-	svc, closer := newDeploymentServiceForTest(t, rec)
-	defer closer()
-
-	rows, err := svc.List(context.Background())
-	if err != nil {
-		t.Fatalf("List error: %v", err)
-	}
-
-	if len(rows) != 2 {
-		t.Fatalf("got %d rows, want 2", len(rows))
-	}
-
-	if rows[0].DetailedMessage != "gitops repository unreachable" || rows[1].DetailedMessage != "" {
-		t.Errorf("row messages = %q / %q", rows[0].DetailedMessage, rows[1].DetailedMessage)
 	}
 }

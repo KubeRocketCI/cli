@@ -1,14 +1,9 @@
 package portal
 
 import (
-	"cmp"
 	"context"
-	"slices"
-
-	"golang.org/x/sync/errgroup"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
-	"github.com/KubeRocketCI/cli/internal/ptr"
 )
 
 // newK8sResourceConfig assembles a K8sListJSONBody whose ResourceConfig
@@ -77,239 +72,46 @@ func buildK8sListBody(
 	return body
 }
 
-// DeploymentService provides access to CDPipeline and Stage resources via the portal REST API.
+// DeploymentService reads Deployments over the Deployments routes, one API
+// call for each method. An empty namespace is not sent, and the Portal
+// default applies.
 type DeploymentService struct {
-	client      *restapi.ClientWithResponses
-	clusterName string
-	namespace   string
+	client    *restapi.ClientWithResponses
+	namespace string
 }
 
-// NewDeploymentService creates a DeploymentService for the given cluster and namespace.
-func NewDeploymentService(client *restapi.ClientWithResponses, clusterName, namespace string) *DeploymentService {
-	return &DeploymentService{client: client, clusterName: clusterName, namespace: namespace}
+func NewDeploymentService(client *restapi.ClientWithResponses, namespace string) *DeploymentService {
+	return &DeploymentService{client: client, namespace: namespace}
 }
 
-func (s *DeploymentService) k8sList(
-	ctx context.Context, rc restapi.K8sListJSONBody, labels map[string]string,
-) (*restapi.K8sListResponse, error) {
-	return s.client.K8sListWithResponse(ctx, buildK8sListBody(s.clusterName, s.namespace, rc, labels))
+// DeploymentQuery: a nil Limit and an empty Cursor are not sent. Limit is sent
+// as given; the API checks its range.
+type DeploymentQuery struct {
+	Limit  *int
+	Cursor string
 }
 
-func (s *DeploymentService) getPipeline(ctx context.Context, name string) (*restapi.K8sGetResponse, error) {
-	ns := s.namespace
-	body := restapi.K8sGetJSONRequestBody{
-		ClusterName:    s.clusterName,
-		Namespace:      &ns,
-		Name:           name,
-		ResourceConfig: cdPipelineResourceConfig.ResourceConfig,
-	}
-
-	resp, err := s.client.K8sGetWithResponse(ctx, body)
-	if err != nil {
-		return nil, withContext(err, "getting cdpipeline %q", name)
-	}
-
-	return resp, checkResponse(resp.StatusCode(), resp.Body)
-}
-
-func (s *DeploymentService) listStagesOf(ctx context.Context, name string) (*restapi.K8sListResponse, error) {
-	resp, err := s.k8sList(ctx, stageResourceConfig, map[string]string{labelCDPipelineName: name})
-	if err != nil {
-		return nil, withContext(err, "listing stages for cdpipeline %q", name)
-	}
-
-	return resp, checkResponse(resp.StatusCode(), resp.Body)
-}
-
-// List returns all CDPipelines with their stage names ordered by spec.order.
-func (s *DeploymentService) List(ctx context.Context) ([]Deployment, error) {
-	var pipelineResp, stageResp *restapi.K8sListResponse
-
-	g, ctx := errgroup.WithContext(ctx)
-
-	g.Go(func() error {
-		var err error
-		pipelineResp, err = s.k8sList(ctx, cdPipelineResourceConfig, nil)
-		if err != nil {
-			return withContext(err, "listing cdpipelines")
-		}
-
-		return checkResponse(pipelineResp.StatusCode(), pipelineResp.Body)
+func (s *DeploymentService) List(ctx context.Context, q DeploymentQuery) (*DeploymentPage, error) {
+	resp, err := s.client.DeploymentListWithResponse(ctx, &restapi.DeploymentListParams{
+		Namespace: optional(s.namespace),
+		Limit:     q.Limit,
+		Cursor:    optional(q.Cursor),
 	})
-
-	g.Go(func() error {
-		var err error
-		stageResp, err = s.k8sList(ctx, stageResourceConfig, nil)
-		if err != nil {
-			return withContext(err, "listing stages")
-		}
-
-		return checkResponse(stageResp.StatusCode(), stageResp.Body)
-	})
-
-	if err := g.Wait(); err != nil {
-		return nil, err
-	}
-
-	stagesByPipeline := groupStagesByPipeline(stageResp.JSON200.Items)
-
-	deployments := make([]Deployment, 0, len(pipelineResp.JSON200.Items))
-	for _, item := range pipelineResp.JSON200.Items {
-		d := mapDeployment(item)
-		d.StageNames = orderedStageNames(stagesByPipeline[d.Name])
-		deployments = append(deployments, d)
-	}
-
-	return deployments, nil
-}
-
-// Get returns a single CDPipeline with its Stages sorted by order. A
-// CDPipeline error is reported before a Stage list error.
-func (s *DeploymentService) Get(ctx context.Context, name string) (*DeploymentDetail, error) {
-	var (
-		getResp   *restapi.K8sGetResponse
-		stageResp *restapi.K8sListResponse
-	)
-
-	err := fanOut(ctx,
-		func(ctx context.Context) (err error) {
-			getResp, err = s.getPipeline(ctx, name)
-
-			return err
-		},
-		func(ctx context.Context) (err error) {
-			stageResp, err = s.listStagesOf(ctx, name)
-
-			return err
-		},
-	)
 	if err != nil {
-		return nil, err
+		return nil, withContext(err, "listing deployments")
 	}
 
-	detail := mapDeploymentDetail(getResp.JSON200.Metadata, getResp.JSON200.Spec, getResp.JSON200.Status)
-	detail.Stages = filterAndSortStages(stageResp.JSON200.Items, name)
-
-	return &detail, nil
+	return decodeTagged[DeploymentPage](resp.StatusCode(), resp.Body, "deployment list")
 }
 
-func mapDeployment(item k8sItem) Deployment {
-	spec := ptr.Deref(item.Spec, nil)
-	status := ptr.Deref(item.Status, nil)
-
-	return Deployment{
-		Name:            item.Metadata.Name,
-		Namespace:       ptr.Deref(item.Metadata.Namespace, ""),
-		Applications:    stringSliceVal(spec, "applications"),
-		Description:     stringVal(spec, "description"),
-		Status:          stringVal(status, "status"),
-		DetailedMessage: stringVal(status, "detailed_message"),
-		Available:       availableVal(status),
-	}
-}
-
-func mapDeploymentDetail(meta restapi.K8sGet_200_Metadata, spec, status *map[string]any) DeploymentDetail {
-	s := ptr.Deref(spec, nil)
-	st := ptr.Deref(status, nil)
-
-	return DeploymentDetail{
-		Name:            meta.Name,
-		Namespace:       ptr.Deref(meta.Namespace, ""),
-		Applications:    stringSliceVal(s, "applications"),
-		Description:     stringVal(s, "description"),
-		Status:          stringVal(st, "status"),
-		DetailedMessage: stringVal(st, "detailed_message"),
-		Available:       availableVal(st),
-	}
-}
-
-func mapStage(item k8sItem) Stage {
-	spec := ptr.Deref(item.Spec, nil)
-	status := ptr.Deref(item.Status, nil)
-
-	return Stage{
-		Name:            stringVal(spec, "name"),
-		Order:           int64Val(spec, "order"),
-		TriggerType:     stringVal(spec, "triggerType"),
-		QualityGates:    extractQualityGates(spec),
-		Namespace:       stringVal(spec, "namespace"),
-		ClusterName:     stringVal(spec, "clusterName"),
-		Description:     stringVal(spec, "description"),
-		Status:          stringVal(status, "status"),
-		DetailedMessage: stringVal(status, "detailed_message"),
-		Available:       availableVal(status),
-	}
-}
-
-func extractQualityGates(spec map[string]any) []QualityGate {
-	items := sliceVal(spec, "qualityGates")
-	gates := make([]QualityGate, 0, len(items))
-
-	for _, item := range items {
-		m, ok := item.(map[string]any)
-		if !ok {
-			continue
-		}
-
-		gates = append(gates, QualityGate{
-			Name: stringVal(m, "stepName"),
-			Type: stringVal(m, "qualityGateType"),
-		})
+func (s *DeploymentService) Get(ctx context.Context, name string) (*Deployment, error) {
+	resp, err := s.client.DeploymentGetWithResponse(ctx, name,
+		&restapi.DeploymentGetParams{Namespace: optional(s.namespace)})
+	if err != nil {
+		return nil, withContext(err, "getting deployment")
 	}
 
-	return gates
-}
-
-func groupStagesByPipeline(items []k8sItem) map[string][]Stage {
-	grouped := make(map[string][]Stage)
-
-	for _, item := range items {
-		spec := ptr.Deref(item.Spec, nil)
-		pipelineName := stringVal(spec, "cdPipeline")
-
-		if pipelineName == "" {
-			continue
-		}
-
-		grouped[pipelineName] = append(grouped[pipelineName], mapStage(item))
-	}
-
-	return grouped
-}
-
-func orderedStageNames(stages []Stage) []string {
-	sortStagesByOrder(stages)
-
-	names := make([]string, 0, len(stages))
-	for _, s := range stages {
-		names = append(names, s.Name)
-	}
-
-	return names
-}
-
-// sortStagesByOrder sorts stages by spec.order; equal orders keep the list order.
-func sortStagesByOrder(stages []Stage) {
-	slices.SortStableFunc(stages, func(a, b Stage) int { return cmp.Compare(a.Order, b.Order) })
-}
-
-// filterAndSortStages keeps the stages whose spec.cdPipeline is pipelineName.
-// Membership is spec.cdPipeline, not the label: the operator never corrects a set label.
-func filterAndSortStages(items []k8sItem, pipelineName string) []Stage {
-	stages := []Stage{}
-
-	for _, item := range items {
-		spec := ptr.Deref(item.Spec, nil)
-		if stringVal(spec, "cdPipeline") != pipelineName {
-			continue
-		}
-
-		stages = append(stages, mapStage(item))
-	}
-
-	sortStagesByOrder(stages)
-
-	return stages
+	return decodeTagged[Deployment](resp.StatusCode(), resp.Body, "deployment")
 }
 
 // stringSliceVal returns the strings of the slice at m[key], skipping other
