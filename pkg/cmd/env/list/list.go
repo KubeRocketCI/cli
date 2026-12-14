@@ -99,7 +99,7 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return err
 	}
 
-	page, err := services.Environment().List(ctx, opts.Deployment, portal.EnvironmentQuery{
+	page, err := services.Environment().List(ctx, opts.Deployment, portal.PageQuery{
 		Limit:  opts.Limit,
 		Cursor: opts.Cursor,
 	})

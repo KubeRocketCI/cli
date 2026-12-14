@@ -103,7 +103,7 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return err
 	}
 
-	page, err := services.Branch().List(ctx, opts.Project, opts.Limit, opts.Cursor)
+	page, err := services.Branch().List(ctx, opts.Project, portal.PageQuery{Limit: opts.Limit, Cursor: opts.Cursor})
 	if err != nil {
 		return render.HandleAuthError(err)
 	}

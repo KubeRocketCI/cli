@@ -98,7 +98,7 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return err
 	}
 
-	page, err := services.Deployment().List(ctx, portal.DeploymentQuery{Limit: opts.Limit, Cursor: opts.Cursor})
+	page, err := services.Deployment().List(ctx, portal.PageQuery{Limit: opts.Limit, Cursor: opts.Cursor})
 	if err != nil {
 		return render.HandleAuthError(err)
 	}

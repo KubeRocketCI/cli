@@ -206,7 +206,7 @@ func TestServices_Accessors(t *testing.T) {
 		{
 			name: "deployment",
 			call: func(ctx context.Context, s *Services) error {
-				_, err := s.Deployment().List(ctx, DeploymentQuery{})
+				_, err := s.Deployment().List(ctx, PageQuery{})
 				return err
 			},
 			path: "/rest/v1/deployments",

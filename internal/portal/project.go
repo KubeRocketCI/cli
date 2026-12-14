@@ -11,29 +11,16 @@ import (
 
 var codebaseConfig = newK8sResourceConfig("v2.edp.epam.com", "v1", "Codebase", "codebase", "codebases")
 
-// ProjectService reads Projects through the Projects routes: one API call for
-// each method. An empty namespace is not sent, and the Portal default applies.
-type ProjectService struct {
-	client    *restapi.ClientWithResponses
-	namespace string
-}
-
-func NewProjectService(client *restapi.ClientWithResponses, namespace string) *ProjectService {
-	return &ProjectService{client: client, namespace: namespace}
-}
-
-// ProjectQuery: an empty field and a nil Limit are not sent. Type and Limit are
-// sent as given; the API checks them.
+// ProjectQuery: the API checks Type.
 type ProjectQuery struct {
 	Type   string
 	Search string
-	Limit  *int
-	Cursor string
+	PageQuery
 }
 
 func (s *ProjectService) List(ctx context.Context, q ProjectQuery) (*ProjectPage, error) {
 	params := &restapi.ProjectListParams{
-		Namespace: optional(s.namespace),
+		Namespace: s.namespaceParam(),
 		Search:    optional(q.Search),
 		Limit:     q.Limit,
 		Cursor:    optional(q.Cursor),
@@ -53,7 +40,7 @@ func (s *ProjectService) List(ctx context.Context, q ProjectQuery) (*ProjectPage
 
 func (s *ProjectService) Get(ctx context.Context, name string) (*Project, error) {
 	resp, err := s.client.ProjectGetWithResponse(ctx, name,
-		&restapi.ProjectGetParams{Namespace: optional(s.namespace)})
+		&restapi.ProjectGetParams{Namespace: s.namespaceParam()})
 	if err != nil {
 		return nil, withContext(err, "getting project %q", name)
 	}
