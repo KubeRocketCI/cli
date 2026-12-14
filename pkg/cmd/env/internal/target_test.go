@@ -38,6 +38,8 @@ func TestTargetArgs(t *testing.T) {
 func TestValidateTarget(t *testing.T) {
 	t.Parallel()
 
+	name63, name64 := strings.Repeat("a", 63), strings.Repeat("a", 64)
+
 	cases := map[string]struct {
 		format, deployment, env string
 		want                    string
@@ -45,8 +47,11 @@ func TestValidateTarget(t *testing.T) {
 		"valid":              {format: "json", deployment: "my-pipeline", env: "dev"},
 		"default format":     {deployment: "my-pipeline", env: "dev"},
 		"unknown format":     {format: "yaml", deployment: "my-pipeline", env: "dev", want: "unknown output format"},
-		"invalid deployment": {deployment: "BAD_NAME", env: "dev", want: "<deployment> must be a valid DNS-1123 name"},
-		"invalid env":        {deployment: "my-pipeline", env: "Bad_Env", want: "<env> must be a valid DNS-1123 name"},
+		"invalid deployment": {deployment: "BAD_NAME", env: "dev", want: "<deployment> is not a valid deployment name: use lowercase"},
+		"invalid env":        {deployment: "my-pipeline", env: "Bad_Env", want: "<env> is not a valid environment name: use lowercase"},
+		"63-char names":      {deployment: name63, env: name63},
+		"64-char deployment": {deployment: name64, env: "dev", want: "<deployment> is not a valid deployment name: use at most 63 characters"},
+		"64-char env":        {deployment: "my-pipeline", env: name64, want: "<env> is not a valid environment name: use at most 63 characters"},
 	}
 
 	for name, tc := range cases {

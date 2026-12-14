@@ -38,10 +38,10 @@ Columns:
 krci deployment get my-pipeline
 ```
 
-`<name>` must be a DNS-1123 name (lowercase alphanumerics + hyphens, no dots,
-≤ 253 chars). Invalid input fails with exit `1` before contacting the Portal.
-An unknown name, including one of 64 to 253 characters, is
-`deployment "<name>" not found`.
+`<name>` uses lowercase letters, digits and `-`, starts and ends with a letter
+or digit, and has at most 63 characters. Invalid input fails with exit `1`
+before contacting the Portal: `<name> is not a valid deployment name: …`.
+An unknown name is `deployment "<name>" not found`.
 
 ```
 Name:         my-pipeline

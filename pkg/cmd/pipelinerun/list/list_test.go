@@ -39,12 +39,28 @@ func TestList_FlagValidation(t *testing.T) {
 		"empty branch": {
 			[]string{"--project", "my-app", "--branch", ""}, "--branch requires a non-empty value",
 		},
-		"empty type":             {[]string{"--type", ""}, "--type requires a non-empty value"},
-		"empty cursor":           {[]string{"--cursor", ""}, "--cursor requires a non-empty value"},
-		"empty deployment":       {[]string{"--deployment", ""}, "--deployment must not be empty"},
-		"empty env":              {[]string{"--deployment", "demo", "--env", ""}, "--env must not be empty"},
-		"invalid deployment":     {[]string{"--deployment", "Demo_1"}, "--deployment must be a valid DNS-1123 name"},
-		"invalid env":            {[]string{"--deployment", "demo", "--env", "dev.eu"}, "--env must be a valid DNS-1123 name"},
+		"empty type":         {[]string{"--type", ""}, "--type requires a non-empty value"},
+		"empty cursor":       {[]string{"--cursor", ""}, "--cursor requires a non-empty value"},
+		"empty deployment":   {[]string{"--deployment", ""}, "--deployment must not be empty"},
+		"empty env":          {[]string{"--deployment", "demo", "--env", ""}, "--env must not be empty"},
+		"invalid deployment": {[]string{"--deployment", "Demo_1"}, "--deployment is not a valid deployment name: use lowercase"},
+		"invalid env":        {[]string{"--deployment", "demo", "--env", "dev.eu"}, "--env is not a valid environment name: use lowercase"},
+		"invalid project":    {[]string{"--project", "My_App"}, "--project is not a valid project name: use lowercase"},
+		"64-char project": {
+			[]string{"--project", strings.Repeat("a", 64)}, "--project is not a valid project name: use at most 63 characters",
+		},
+		"invalid type": {[]string{"--type", "Build"}, "--type is not a valid pipeline type: use lowercase"},
+		"64-char type": {
+			[]string{"--type", strings.Repeat("a", 64)}, "--type is not a valid pipeline type: use at most 63 characters",
+		},
+		"64-char deployment": {
+			[]string{"--deployment", strings.Repeat("a", 64)},
+			"--deployment is not a valid deployment name: use at most 63 characters",
+		},
+		"64-char env": {
+			[]string{"--deployment", "demo", "--env", strings.Repeat("a", 64)},
+			"--env is not a valid environment name: use at most 63 characters",
+		},
 		"positional arguments":   {[]string{"demo", "dev"}, `unknown command "demo"`},
 		"zero limit":             {[]string{"--limit", "0"}, "--limit must be 1 to 50"},
 		"limit over the maximum": {[]string{"--limit", "51"}, "--limit must be 1 to 50"},
@@ -63,6 +79,21 @@ func TestList_FlagValidation(t *testing.T) {
 				t.Error("runF must not be reached on invalid input")
 			}
 		})
+	}
+}
+
+func TestList_Accepts63CharDeploymentAndEnv(t *testing.T) {
+	t.Parallel()
+
+	name := strings.Repeat("a", 63)
+
+	opts, err := cmdtest.RunCmd(t, NewCmdList, []string{"--deployment", name, "--env", name})
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if opts.Deployment != name || opts.Env != name {
+		t.Fatalf("Deployment, Env = %q, %q, want the 63-char name", opts.Deployment, opts.Env)
 	}
 }
 

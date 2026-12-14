@@ -183,6 +183,59 @@ func TestValidateK8sName(t *testing.T) {
 	}
 }
 
+func TestValidateDNSLabel(t *testing.T) {
+	t.Parallel()
+
+	const (
+		shape  = "<env> is not a valid environment name: use lowercase letters, digits and '-', starting and ending with a letter or digit"
+		length = "<env> is not a valid environment name: use at most 63 characters"
+	)
+
+	tests := []struct {
+		name    string
+		in      string
+		wantErr string // empty = expect no error
+	}{
+		{"simple name", "my-pipeline", ""},
+		{"single char", "a", ""},
+		{"63 chars ok", strings.Repeat("a", 63), ""},
+
+		{"empty rejected", "", "<env> must not be empty"},
+		{"dot rejected", "qa.1", shape},
+		{"uppercase rejected", "Dev", shape},
+		{"underscore rejected", "my_env", shape},
+		{"trailing hyphen rejected", "dev-", shape},
+		{"64 chars rejected", strings.Repeat("a", 64), length},
+		{"64 chars with a bad shape rejected on shape", strings.Repeat("A", 64), shape},
+		{"32 two-byte letters rejected on shape", strings.Repeat("д", 32), shape},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := ValidateDNSLabel("<env>", "environment name", tc.in)
+			if tc.wantErr == "" {
+				if err != nil {
+					t.Fatalf("expected no error, got: %v", err)
+				}
+
+				return
+			}
+
+			if err == nil || err.Error() != tc.wantErr {
+				t.Fatalf("error = %v, want %q", err, tc.wantErr)
+			}
+
+			for _, jargon := range []string{"DNS", "label"} {
+				if strings.Contains(err.Error(), jargon) {
+					t.Errorf("error %q names %q", err, jargon)
+				}
+			}
+		})
+	}
+}
+
 func TestValidateK8sSubdomain(t *testing.T) {
 	t.Parallel()
 

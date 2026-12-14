@@ -56,10 +56,11 @@ krci env list --deployment my-pipeline --cluster in-cluster
 
 | Flag            | Purpose                                                       |
 |-----------------|---------------------------------------------------------------|
-| `--deployment`  | Filter by parent CDPipeline name (DNS-1123 name)              |
+| `--deployment`  | Filter by deployment name                                     |
 | `--cluster`     | Filter by `Stage.spec.clusterName` (DNS-1123 name)            |
 | `-o, --output`  | `table` (default) or `json`                                   |
 
+An empty `--deployment` or `--cluster` value is an error, not "no filter".
 Empty result is success: `data.stages: []`, exit `0`, with
 `No environments found.` to stderr in table mode.
 
@@ -126,9 +127,11 @@ bar      healthy   synced      2.0.1     sha256:def34567    bar.prod.example.com
 baz      -         -           -         -                  -
 ```
 
-`<deployment>` and `<env>` are **both positional and both required**. Both
-must be DNS-1123 names (lowercase alphanumerics + hyphens, no dots, ≤ 253 chars).
-Invalid input fails with exit `1` before contacting the Portal.
+`<deployment>` and `<env>` are **both positional and both required**. Each uses
+lowercase letters, digits and `-`, starts and ends with a letter or digit, and
+has at most 63 characters. Invalid input fails with exit `1` before contacting
+the Portal: `<deployment> is not a valid deployment name: …` or
+`<env> is not a valid environment name: …`.
 
 ### Output blocks
 
@@ -186,8 +189,7 @@ Error: environment "wat" not found in deployment "my-pipeline"
 Both exit `1`. Under `-o json` the message is also written to stdout as
 `{"schemaVersion":"1","error":{"message":"…"}}`.
 When several reads fail, the first of these is reported: a missing deployment, a
-failed Stage list, a missing environment, a failed Applications read. A name of
-64 to 253 characters gets the same messages.
+failed Stage list, a missing environment, a failed Applications read.
 
 ### JSON envelope
 

@@ -95,8 +95,26 @@ func TestGet_RejectsInvalidNameBeforeTheRequest(t *testing.T) {
 		}))
 
 		err := cmdtest.Execute(NewCmdGet, f, []string{name})
-		if err == nil || !strings.Contains(err.Error(), "DNS-1123") {
-			t.Errorf("%q: error = %v, want a DNS-1123 message", name, err)
+		if want := "<name> is not a valid deployment name: use lowercase"; err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%q: error = %v, want it to start with %q", name, err, want)
 		}
+	}
+}
+
+func TestGet_NameLength(t *testing.T) {
+	t.Parallel()
+
+	opts, err := cmdtest.RunCmd(t, NewCmdGet, []string{strings.Repeat("a", 63)})
+	if err != nil || opts == nil {
+		t.Fatalf("63-char name: want the run function reached, got error %v", err)
+	}
+
+	opts, err = cmdtest.RunCmd(t, NewCmdGet, []string{strings.Repeat("a", 64)})
+	if want := "<name> is not a valid deployment name: use at most 63 characters"; err == nil || err.Error() != want {
+		t.Errorf("64-char name: error = %v, want %q", err, want)
+	}
+
+	if opts != nil {
+		t.Error("64-char name: the run function must not be reached")
 	}
 }

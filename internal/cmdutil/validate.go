@@ -67,22 +67,16 @@ func ValidateNonEmptyFlag(name string, changed bool, value string) error {
 	return nil
 }
 
-// DNS-1123 label: lowercase alphanumerics and '-', 1..63 chars, start/end with
-// alphanumeric. Boolean check for discovered config values; user-typed
-// resource names go through ValidateK8sName or ValidateK8sSubdomain.
-var dns1123LabelRegexp = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
-
-const DNS1123SubdomainMaxLength = 253
-
-func IsValidDNS1123Label(s string) bool {
-	return dns1123LabelRegexp.MatchString(s)
-}
+const (
+	dns1123LabelMaxLength     = 63
+	DNS1123SubdomainMaxLength = 253
+)
 
 const k8sLabelPattern = `[a-z0-9]([a-z0-9-]*[a-z0-9])?`
 
 // K8sNamePattern is the portal's tektonInputSchemas.k8sName shape: lowercase
 // alphanumerics and '-', no dots, start/end alphanumeric. Length is bounded
-// separately by DNS1123SubdomainMaxLength.
+// separately.
 const K8sNamePattern = `^` + k8sLabelPattern + `$`
 
 var k8sNameRegexp = regexp.MustCompile(K8sNamePattern)
@@ -92,35 +86,87 @@ var k8sNameRegexp = regexp.MustCompile(K8sNamePattern)
 // joined by dots.
 var k8sSubdomainRegexp = regexp.MustCompile(`^` + k8sLabelPattern + `(\.` + k8sLabelPattern + `)*$`)
 
+type nameRule struct {
+	shape  *regexp.Regexp
+	maxLen int
+}
+
+type nameProblem int
+
+const (
+	nameOK nameProblem = iota
+	nameEmpty
+	nameShape
+	nameLength
+)
+
+var (
+	dnsLabelRule     = nameRule{k8sNameRegexp, dns1123LabelMaxLength}
+	k8sNameRule      = nameRule{k8sNameRegexp, DNS1123SubdomainMaxLength}
+	k8sSubdomainRule = nameRule{k8sSubdomainRegexp, DNS1123SubdomainMaxLength}
+)
+
+// The shape check precedes the length check: the shapes are ASCII-only, so len
+// then counts characters.
+func (r nameRule) problem(value string) nameProblem {
+	switch {
+	case value == "":
+		return nameEmpty
+	case !r.shape.MatchString(value):
+		return nameShape
+	case len(value) > r.maxLen:
+		return nameLength
+	default:
+		return nameOK
+	}
+}
+
+func IsValidDNS1123Label(s string) bool {
+	return dnsLabelRule.problem(s) == nameOK
+}
+
+// ValidateDNSLabel validates a name that becomes a label value or a Portal
+// parameter bounded to 63 characters. noun names the value in the error, e.g.
+// "deployment name"; the error does not name the Kubernetes rule.
+func ValidateDNSLabel(placeholder, noun, value string) error {
+	switch dnsLabelRule.problem(value) {
+	case nameEmpty:
+		return fmt.Errorf("%s must not be empty", placeholder)
+	case nameShape:
+		return fmt.Errorf("%s is not a valid %s: use lowercase letters, digits and '-', "+
+			"starting and ending with a letter or digit", placeholder, noun)
+	case nameLength:
+		return fmt.Errorf("%s is not a valid %s: use at most %d characters", placeholder, noun, dns1123LabelMaxLength)
+	default:
+		return nil
+	}
+}
+
 // ValidateK8sName validates a name the user types for an object the platform
-// names: project, pipeline, deployment, env, cluster. A pod name goes through
-// ValidateK8sSubdomain. placeholder names the argument in the error, e.g.
-// "<project>" or "--cluster".
+// names. placeholder names the argument in the error, e.g. "<project>" or
+// "--cluster".
 func ValidateK8sName(placeholder, value string) error {
-	return validateDNS1123(placeholder, value, k8sNameRegexp, "lowercase alphanumeric and '-', no dots")
+	return k8sNameRule.validateDNS1123(placeholder, value, "lowercase alphanumeric and '-', no dots")
 }
 
 // ValidateK8sSubdomain validates the name of an object the platform does not
 // name, such as a pod: Kubernetes accepts dots in it, ValidateK8sName does
 // not.
 func ValidateK8sSubdomain(placeholder, value string) error {
-	return validateDNS1123(placeholder, value, k8sSubdomainRegexp, "lowercase alphanumeric, '-' and '.'")
+	return k8sSubdomainRule.validateDNS1123(placeholder, value, "lowercase alphanumeric, '-' and '.'")
 }
 
-// validateDNS1123 checks value against shape and the DNS-1123 length bound.
-// allowed names the characters of the shape in the error.
-func validateDNS1123(placeholder, value string, shape *regexp.Regexp, allowed string) error {
-	if value == "" {
+// validateDNS1123 reports a problem in Kubernetes terms. allowed names the
+// characters of the shape.
+func (r nameRule) validateDNS1123(placeholder, value, allowed string) error {
+	switch r.problem(value) {
+	case nameEmpty:
 		return fmt.Errorf("%s must not be empty", placeholder)
-	}
-
-	if len(value) > DNS1123SubdomainMaxLength {
-		return fmt.Errorf("%s must be at most %d characters (DNS-1123)", placeholder, DNS1123SubdomainMaxLength)
-	}
-
-	if !shape.MatchString(value) {
+	case nameShape:
 		return fmt.Errorf("%s must be a valid DNS-1123 name: %s", placeholder, allowed)
+	case nameLength:
+		return fmt.Errorf("%s must be at most %d characters (DNS-1123)", placeholder, r.maxLen)
+	default:
+		return nil
 	}
-
-	return nil
 }
