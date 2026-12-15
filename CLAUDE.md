@@ -16,7 +16,17 @@ make test         # race detector + coverage
 make lint         # golangci-lint v2
 make lint-fix     # auto-fix formatting
 make ci           # lint → test → build
+make changelog    # CHANGELOG.md from git history (git-chglog, config in .chglog/)
 ```
+
+Tools install into `bin/` as `<tool>-<version>`. CI caches `bin/` with `.github/actions/tools`; the key is `make tools-key TOOLS=...`. A new tool needs a `TOOL_VERSION_<tool>` in the `Makefile`.
+
+## Release
+
+- `make changelog NEXT_RELEASE_TAG=X.Y.Z`, commit `CHANGELOG.md`, tag `vX.Y.Z` on that commit. `release.yml` fails when `CHANGELOG.md` has no section for the tag.
+- `CHANGELOG.md` is generated from commit titles; never hand-edit it. A commit appears under its type: `feat`, `fix`, `refactor`, `style`, `test`, `chore`, `docs`. Write the title as the changelog line.
+- GitHub release notes: `changelog` groups of `.goreleaser.yaml`, the same as `krci-mcp-server`.
+- A change of JSON output or flags that a script sees goes in the command doc under `docs/` and in `docs/upgrading.md` under the release that ships it, not in `CHANGELOG.md`.
 
 ## Architecture
 

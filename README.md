@@ -180,7 +180,8 @@ krci sonar gate keycloak-operator
 ```
 
 Each command has a `--help` page. Deeper walk-throughs live in `docs/` —
-start with the area you care about.
+start with the area you care about. Changes that break a script, by release:
+[`docs/upgrading.md`](docs/upgrading.md).
 
 ## Commands
 
