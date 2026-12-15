@@ -2,6 +2,17 @@
 ## [Unreleased]
 
 
+<a name="v0.23.0"></a>
+## [v0.23.0] - 2026-12-15
+### Features
+
+- Show the Portal message for build and start error tags
+
+### Routine
+
+- Generate CHANGELOG.md with git-chglog
+
+
 <a name="v0.22.0"></a>
 ## [v0.22.0] - 2026-12-15
 ### Features
@@ -443,7 +454,8 @@ env get, env pods, env events and deployment get with
 - secure token storage and validate refresh issuer URL
 
 
-[Unreleased]: https://github.com/KubeRocketCI/cli/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/KubeRocketCI/cli/compare/v0.23.0...HEAD
+[v0.23.0]: https://github.com/KubeRocketCI/cli/compare/v0.22.0...v0.23.0
 [v0.22.0]: https://github.com/KubeRocketCI/cli/compare/v0.21.0...v0.22.0
 [v0.21.0]: https://github.com/KubeRocketCI/cli/compare/v0.20.0...v0.21.0
 [v0.20.0]: https://github.com/KubeRocketCI/cli/compare/v0.19.0...v0.20.0
