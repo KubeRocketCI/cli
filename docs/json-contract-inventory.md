@@ -76,6 +76,12 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-start)
 | unknown-format | `krci pipelinerun start my-app-release -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json', 'yaml', or 'table')` |
 | env-namespace | `KRCI_NAMESPACE=team-b krci pipelinerun start my-app-release --param git-revision=main -o json` | 0 | envelope | empty |
 | config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci pipelinerun start my-app-release --param git-revision=main -o json)` | 0 | envelope | empty |
+| pipeline-not-found | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: The namespace ns has no Pipeline my-app-release.` |
+| pipeline-not-found-status-phrase | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: pipeline 'my-app-release' not found` |
+| trigger-template-not-found | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: The namespace ns has no TriggerTemplate github-release-template. A platform administrator adds the TriggerTemplate.` |
+| trigger-template-not-found-status-phrase | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: pipeline 'my-app-release' references a TriggerTemplate that does not exist` |
+| malformed-trigger-template-label | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: The Pipeline my-app-release has a TriggerTemplate label that is not a valid name. A platform administrator corrects the label.` |
+| malformed-trigger-template-label-status-phrase | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: pipeline 'my-app-release' has malformed TriggerTemplate label` |
 
 ## `krci project build`
 
@@ -88,6 +94,32 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-build-name)
 | unauthorized | `krci project build my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-reason | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
 | env-namespace | `KRCI_NAMESPACE=team-b krci project build my-app --branch main -o json` | 0 | envelope | empty |
+| project-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
+| project-not-found-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' not found` |
+| branch-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The Project my-app has no Branch main.` |
+| branch-not-found-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: the default branch of project 'my-app' not found` |
+| branch-ambiguous | `krci project build my-app -o json` | 1 | error envelope | `Error: More than one Branch resource of the Project my-app has the Git branch main. A platform administrator removes the duplicate.` |
+| branch-ambiguous-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: the default branch of project 'my-app' matches more than one CodebaseBranch` |
+| branch-not-specified | `krci project build my-app -o json` | 1 | error envelope | `Error: The Project my-app has no default Branch. Give the Branch in the request. Pass --branch.` |
+| branch-not-specified-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' has no default branch; pass --branch` |
+| branch-not-ready | `krci project build my-app -o json` | 1 | error envelope | `Error: The Branch main of the Project my-app is not ready. A build can start when the status of the Branch is created. Check: krci project get my-app` |
+| branch-not-ready-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: the default branch of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app` |
+| build-pipeline-not-configured | `krci project build my-app -o json` | 1 | error envelope | `Error: The Branch main of the Project my-app has no build pipeline. Set the build pipeline of the Branch, then call again.` |
+| build-pipeline-not-configured-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: the default branch of project 'my-app' has no build pipeline configured` |
+| git-server-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The Git server github of the Project my-app does not exist. A platform administrator adds the Git server.` |
+| git-server-not-found-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' references a git server that does not exist` |
+| gitlab-ci-not-supported | `krci project build my-app -o json` | 1 | error envelope | `Error: The Project my-app uses GitLab CI. This call starts Tekton builds only. Start the build from the Portal.` |
+| gitlab-ci-not-supported-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' builds via GitLab CI; 'krci project build' does not support it yet, trigger it from the portal` |
+| managed-param-override | `krci project build my-app -o json` | 1 | error envelope | `Error: The parameter commitAuthor comes from the Project and the Branch. Remove it from the request. krci pipelinerun start sets any parameter.` |
+| managed-param-override-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: a parameter is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides` |
+| trigger-template-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns has no TriggerTemplate github-build-template. A platform administrator adds the TriggerTemplate.` |
+| trigger-template-not-found-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)` |
+| build-template-misconfigured | `krci project build my-app -o json` | 1 | error envelope | `Error: The build TriggerTemplate github-build-template has no resource template. A platform administrator corrects the TriggerTemplate.` |
+| build-template-misconfigured-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)` |
+| build-in-progress | `krci project build my-app -o json` | 1 | error envelope | `Error: A build of this Branch is in progress: the PipelineRun build-my-app-main-q1w2e in the namespace ns. Start a new build after this PipelineRun ends. Check: krci pipelinerun list --project my-app --status running` |
+| build-in-progress-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: a build is already running for the default branch of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
+| list-truncated | `krci project build my-app -o json` | 1 | error envelope | `Error: The Kubernetes API returned a part of the CodebaseBranch list in the namespace ns. Call again.` |
+| list-truncated-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
 
 ## `krci env projects`
 

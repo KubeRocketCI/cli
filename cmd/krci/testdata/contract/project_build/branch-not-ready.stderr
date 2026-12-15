@@ -1,0 +1,1 @@
+Error: The Branch main of the Project my-app is not ready. A build can start when the status of the Branch is created. Check: krci project get my-app

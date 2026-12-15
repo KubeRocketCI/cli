@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "reason": "branch_not_specified",
+    "message": "The Project my-app has no default Branch. Give the Branch in the request."
+  }
+}

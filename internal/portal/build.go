@@ -54,13 +54,13 @@ const (
 
 const triggerTemplateFormat = "no usable build TriggerTemplate for project '%[1]s' (platform misconfiguration)"
 
-// buildReasons renders with the args of buildReasonArgs: %[1]s = project,
-// %[2]s = branch phrase, %[3]s = managed-param phrase. The portal never
-// echoes resource names; every message is built from the request.
+// buildReasons renders format and hint with the args of buildReasonArgs:
+// %[1]s = project, %[2]s = branch phrase, %[3]s = managed-param phrase.
 var buildReasons = reasonTable{
 	reasonManagedParamOverride: {
 		sentinel: ErrManagedParam,
 		format:   "%[3]s",
+		hint:     "krci pipelinerun start sets any parameter.",
 	},
 	reasonProjectNotFound: {
 		sentinel: ErrProjectNotFound,
@@ -70,10 +70,12 @@ var buildReasons = reasonTable{
 		sentinel: ErrGitLabCIUnsupported,
 		format: "project '%[1]s' builds via GitLab CI; " +
 			"'krci project build' does not support it yet, trigger it from the portal",
+		hint: "Start the build from the Portal.",
 	},
 	reasonBranchNotSpecified: {
 		sentinel: ErrPlatformReject,
 		format:   "project '%[1]s' has no default branch; pass --branch",
+		hint:     "Pass --branch.",
 	},
 	reasonBranchNotFound: {
 		sentinel: ErrBranchNotFound,
@@ -103,12 +105,13 @@ var buildReasons = reasonTable{
 		sentinel: ErrBranchNotReady,
 		format: "%[2]s of project '%[1]s' is not ready " +
 			"(status must be 'created'); check: krci project get %[1]s",
+		hint: "Check: krci project get %[1]s",
 	},
 	reasonBuildInProgress: {
-		sentinel:   ErrBuildInProgress,
-		apiMessage: true, // the Portal message names the PipelineRun in progress
+		sentinel: ErrBuildInProgress,
 		format: "a build is already running for %[2]s of project '%[1]s'; " +
 			"check: krci pipelinerun list --project %[1]s --status running",
+		hint: "Check: krci pipelinerun list --project %[1]s --status running",
 	},
 	reasonListTruncated: {
 		sentinel: ErrUpstreamUnavailable,

@@ -64,17 +64,28 @@ func truncateBody(b []byte) string {
 
 // reasonError is one entry of a reasonTable: the sentinel callers match with
 // errors.Is, and the message format. Format verbs are positional (%[1]s, …)
-// over the args passed to checkReasonedResponse. With apiMessage, the public
-// message of the Portal replaces the format; format stays for a Portal that
-// sends only the status phrase.
+// over the args passed to checkReasonedResponse. format is the whole message
+// when the Portal sends none; hint is appended to a Portal message. A hint
+// without % skips fmt, which reports unused args.
 type reasonError struct {
-	sentinel   error
-	format     string
-	apiMessage bool
+	sentinel error
+	format   string
+	hint     string
 }
 
 func (r reasonError) err(args ...any) error {
 	return newRichErr(fmt.Sprintf(r.format, args...), r.sentinel)
+}
+
+func (r reasonError) apiErr(message string, args ...any) error {
+	switch {
+	case strings.Contains(r.hint, "%"):
+		message += " " + fmt.Sprintf(r.hint, args...)
+	case r.hint != "":
+		message += " " + r.hint
+	}
+
+	return newRichErr(message, r.sentinel)
 }
 
 // reasonTable maps the stable `error.reason` tags one portal endpoint emits
@@ -83,7 +94,7 @@ func (r reasonError) err(args ...any) error {
 type reasonTable map[string]reasonError
 
 // checkReasonedResponse maps a response from an endpoint whose error bodies
-// carry `error.reason`. args feed every reasonError format.
+// carry `error.reason`. args feed every reasonError format and hint.
 func checkReasonedResponse(statusCode int, body []byte, reasons reasonTable, notFound reasonError, args ...any) error {
 	if statusCode == http.StatusOK {
 		return nil
@@ -91,8 +102,8 @@ func checkReasonedResponse(statusCode int, body []byte, reasons reasonTable, not
 
 	reason, message := parseErrorEnvelope(body)
 	if r, ok := reasons[reason]; ok {
-		if r.apiMessage && message != "" && message != http.StatusText(statusCode) {
-			return newRichErr(message, r.sentinel)
+		if message != "" && message != http.StatusText(statusCode) {
+			return r.apiErr(message, args...)
 		}
 
 		return r.err(args...)

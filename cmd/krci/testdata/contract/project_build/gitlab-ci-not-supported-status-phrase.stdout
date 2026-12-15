@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "project 'my-app' builds via GitLab CI; 'krci project build' does not support it yet, trigger it from the portal"
+  }
+}

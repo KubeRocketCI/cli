@@ -1,0 +1,1 @@
+Error: The parameter commitAuthor comes from the Project and the Branch. Remove it from the request. krci pipelinerun start sets any parameter.

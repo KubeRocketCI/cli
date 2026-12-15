@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)"
+  }
+}

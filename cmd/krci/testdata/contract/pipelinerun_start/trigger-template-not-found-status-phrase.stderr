@@ -1,0 +1,1 @@
+Error: pipeline 'my-app-release' references a TriggerTemplate that does not exist

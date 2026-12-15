@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "reason": "trigger_template_not_found",
+    "message": "The namespace ns has no TriggerTemplate github-release-template. A platform administrator adds the TriggerTemplate."
+  }
+}

@@ -213,9 +213,6 @@ func TestStartService_Start_DryRun(t *testing.T) {
 func TestStartService_Start_PipelineNotFound(t *testing.T) {
 	t.Parallel()
 
-	// Portal sends the static HTTP status phrase as `error.message` and
-	// communicates the failure mode via the stable `error.reason` tag.
-	// Asserts: never expect the pipeline name in `error.message`.
 	handler := func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
@@ -234,11 +231,66 @@ func TestStartService_Start_PipelineNotFound(t *testing.T) {
 		t.Fatalf("want ErrNotFound match too, got %v", err)
 	}
 
-	// CLI synthesises the user-facing message from the pipeline name
-	// (which the caller already has) plus the reason tag.
 	want := `pipeline 'ghost' not found`
 	if err.Error() != want {
 		t.Fatalf("want exact synthesised message %q, got: %v", want, err)
+	}
+}
+
+func TestCheckStartResponse_PortalMessage(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		reason   string
+		status   int
+		code     string
+		message  string
+		sentinel error
+	}{
+		{
+			reason:   "pipeline_not_found",
+			status:   http.StatusNotFound,
+			code:     "NOT_FOUND",
+			message:  "The namespace edp has no Pipeline foo-build.",
+			sentinel: ErrPipelineNotFound,
+		},
+		{
+			reason: "trigger_template_not_found",
+			status: http.StatusNotFound,
+			code:   "NOT_FOUND",
+			message: "The namespace edp has no TriggerTemplate github-build-template. " +
+				"A platform administrator adds the TriggerTemplate.",
+			sentinel: ErrTriggerTemplateNotFound,
+		},
+		{
+			reason: "malformed_trigger_template_label",
+			status: http.StatusBadRequest,
+			code:   "BAD_REQUEST",
+			message: "The Pipeline foo-build has a TriggerTemplate label that is not a valid name. " +
+				"A platform administrator corrects the label.",
+			sentinel: ErrPlatformReject,
+		},
+	}
+
+	if len(cases) != len(startReasons) {
+		t.Fatalf("%d cases for %d start reasons", len(cases), len(startReasons))
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.reason, func(t *testing.T) {
+			t.Parallel()
+
+			body := fmt.Sprintf(`{"error":{"code":%q,"reason":%q,"message":%q}}`, tc.code, tc.reason, tc.message)
+
+			err := checkStartResponse(tc.status, []byte(body), "foo-build")
+			if !errors.Is(err, tc.sentinel) {
+				t.Fatalf("want sentinel %v, got %v", tc.sentinel, err)
+			}
+
+			if err.Error() != tc.message {
+				t.Fatalf("message:\n got  %q\n want %q", err.Error(), tc.message)
+			}
+		})
 	}
 }
 
@@ -293,10 +345,6 @@ func TestStartService_Start_RouteMissingIsPortalUnsupported(t *testing.T) {
 func TestStartService_Start_TriggerTemplateNotFound(t *testing.T) {
 	t.Parallel()
 
-	// Trigger-template-not-found path. Portal communicates the failure via
-	// `reason`, not the message. The TriggerTemplate name is intentionally
-	// NOT echoed (Portal hardening policy) — the CLI's synthesised message
-	// therefore omits it.
 	handler := func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "INTERNAL_SERVER_ERROR",
+    "reason": "list_truncated",
+    "message": "The Kubernetes API returned a part of the CodebaseBranch list in the namespace ns. Call again."
+  }
+}

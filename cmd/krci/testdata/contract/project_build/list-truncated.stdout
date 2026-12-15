@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Kubernetes API returned a part of the CodebaseBranch list in the namespace ns. Call again."
+  }
+}

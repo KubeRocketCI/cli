@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator"
+  }
+}

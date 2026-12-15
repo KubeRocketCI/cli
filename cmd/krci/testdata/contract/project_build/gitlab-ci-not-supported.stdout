@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Project my-app uses GitLab CI. This call starts Tekton builds only. Start the build from the Portal."
+  }
+}

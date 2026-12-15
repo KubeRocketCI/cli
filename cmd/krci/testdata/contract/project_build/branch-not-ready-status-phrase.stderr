@@ -1,0 +1,1 @@
+Error: the default branch of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app

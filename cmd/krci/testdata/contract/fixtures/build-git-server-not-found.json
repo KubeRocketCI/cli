@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "reason": "git_server_not_found",
+    "message": "The Git server github of the Project my-app does not exist. A platform administrator adds the Git server."
+  }
+}
