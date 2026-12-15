@@ -26,10 +26,9 @@ later (krci-portal 0.11.0 or later, API contract 2.6.0); an older Portal answers
 
 ## Namespace
 
-Every subcommand takes the global flag `--namespace` (`-n`) and sends its value
-as `namespace`. With no `--namespace`, the CLI sends no `namespace`, and the
-Portal default namespace applies; `KRCI_NAMESPACE` and `namespace` in
-`config.yaml` do not apply. See [Namespace](../README.md#namespace).
+Every subcommand sends the namespace of the command as `namespace`:
+`--namespace` (`-n`), else `KRCI_NAMESPACE`, else `namespace` in
+`config.yaml`. See [Namespace](../README.md#namespace).
 
 ```bash
 krci pipelinerun list --project my-app -n team-b
@@ -353,8 +352,8 @@ of the run. An error prints the
 
 ## `pipelinerun stop`
 
-Stop 1 to 100 runs with one call of the KubeRocketCI API. All names are in one
-namespace: `--namespace`, else the Portal default.
+Stop 1 to 100 runs with one call of the KubeRocketCI API. All names are in the
+namespace of the command.
 
 ```bash
 krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-s1a2b

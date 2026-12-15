@@ -187,7 +187,7 @@ krci [--portal-url <url>] [--namespace <namespace>]
 | Flag                | Env               | Description                                                                  |
 |---------------------|-------------------|------------------------------------------------------------------------------|
 | `--portal-url`      | `KRCI_PORTAL_URL` | KubeRocketCI Portal URL: `https`, or `http` for `localhost` and loopback IPs |
-| `--namespace`, `-n` | —                 | Namespace of the command; not saved. See [Namespace](#namespace)             |
+| `--namespace`, `-n` | `KRCI_NAMESPACE`  | Namespace of the command; the flag is not saved. See [Namespace](#namespace) |
 
 Issuer URL, cluster name, and namespace are auto-discovered from the
 Portal on `auth login`.
@@ -199,19 +199,20 @@ Portal on `auth login`.
 
 ### Namespace
 
-`--namespace` (`-n`) is a global flag. Its value is a Kubernetes namespace
-name: lowercase letters, digits and `-`, at most 63 characters; the CLI checks
-it before the first Portal call.
-
-| Commands | With `--namespace` | With no `--namespace` |
-|---|---|---|
-| `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get`, `deployment list`, `get`, `env list`, `get` | The CLI sends the value as `namespace` | The CLI sends no `namespace`; the Portal default namespace applies |
-| `pipelinerun stop` | The CLI sends the value as `namespace` of each run | The CLI sends no `namespace`; the Portal default namespace applies |
-| `project deployments`, `versions`, `env projects`, `pods`, `events` | The CLI reads in that namespace | The CLI reads in the configured namespace: `KRCI_NAMESPACE`, else `namespace` in `config.yaml` (the Portal default at login) |
-| `sonar`, `sca`, `auth status` with `KRCI_TOKEN` | The CLI checks the value and sends no `namespace` | — |
-| `auth login`, `auth logout`, `auth status` with a stored session, `version` | No effect; the value is not checked | — |
-
+The namespace of a command is `--namespace` (`-n`), else `KRCI_NAMESPACE`,
+else `namespace` in `config.yaml`. `auth login` writes the Portal default
+namespace there when none is set. `--namespace` is a global flag and is not
+saved. The namespace is a Kubernetes namespace name: lowercase letters, digits
+and `-`, at most 63 characters; the CLI checks it before the first Portal call.
 With `--namespace`, no configured namespace is needed.
+
+| Commands | Use of the namespace |
+|---|---|
+| `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get`, `deployment list`, `get`, `env list`, `get` | The CLI sends it as `namespace` |
+| `pipelinerun stop` | The CLI sends it as `namespace` of each run |
+| `project deployments`, `versions`, `env projects`, `pods`, `events` | The CLI reads in it |
+| `sonar`, `sca`, `auth status` with `KRCI_TOKEN` | None: their routes take no namespace. The CLI checks the namespace |
+| `auth login`, `auth logout`, `auth status` with a stored session, `version` | None; `--namespace` is not checked |
 
 ## Build from source
 

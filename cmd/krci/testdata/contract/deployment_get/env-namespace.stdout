@@ -1,0 +1,18 @@
+{
+  "name": "my-pipeline",
+  "namespace": "ns",
+  "description": null,
+  "projects": [
+    "my-app",
+    "my-api"
+  ],
+  "environments": [
+    "dev",
+    "qa",
+    "prod"
+  ],
+  "status": "created",
+  "message": null,
+  "available": true,
+  "portalUrl": "https://portal.example.com/c/in-cluster/cdpipelines/ns/my-pipeline"
+}

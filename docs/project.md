@@ -19,10 +19,9 @@ is currently deployed.
 All accept `-o, --output` with `table` (default) or `json`; `build` also takes
 `yaml` under `--dry-run`.
 
-All take the global flag `--namespace` (`-n`). `list`, `get` and `build` send
-its value as `namespace`; with no `--namespace` they send none, and the Portal
-default namespace applies. `deployments` and `versions` read in the namespace
-of `--namespace`, else in the configured namespace. See
+All work in the namespace of the command: `--namespace` (`-n`), else
+`KRCI_NAMESPACE`, else `namespace` in `config.yaml`. `list`, `get` and `build`
+send it as `namespace`; `deployments` and `versions` read in it. See
 [Namespace](../README.md#namespace).
 
 ## `project list`
@@ -425,7 +424,7 @@ follows the run: `krci pipelinerun get <name> --wait`.
 | `--param`         | Pipeline parameter as `key=value` (repeatable; split on first `=`)                                        |
 | `--dry-run`       | Render the would-be PipelineRun without creating it (YAML by default; `-o json` wraps it in the envelope) |
 | `-o, --output`    | `table` (default), `json`, or `yaml` (only with `--dry-run`, where it is the default)                     |
-| `-n, --namespace` | Global flag: namespace of the project (default: the Portal default namespace)                             |
+| `-n, --namespace` | Global flag: namespace of the project (default: `KRCI_NAMESPACE`, else `namespace` in `config.yaml`)      |
 
 There is no `--label`: labels are what this command resolves for you. Use
 [`krci pipelinerun start`](pipelinerun.md#pipelinerun-start) when you need
@@ -516,8 +515,7 @@ Portal's "Build with params" editor with three deliberate differences:
   so the apiserver assigns the suffix (same as the webhook path and
   `pipelinerun start`); the CodebaseBranch name is cut to 51 characters so
   the final name stays within Kubernetes' 63-character limit;
-- `metadata.namespace` is the namespace of the call: `--namespace`, else the
-  Portal default;
+- `metadata.namespace` is the namespace of the command;
 - `spec.params` is sorted alphabetically.
 
 ### One build at a time — best effort

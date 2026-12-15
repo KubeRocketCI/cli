@@ -171,8 +171,7 @@ func ValidateBuildParams(params map[string]string) error {
 }
 
 // ProjectBuildService starts the build pipeline of a project branch, the way
-// the portal's Build button does. An empty namespace is not sent, and the
-// Portal default applies.
+// the portal's Build button does.
 type ProjectBuildService struct {
 	client    *restapi.ClientWithResponses
 	namespace string

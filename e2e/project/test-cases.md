@@ -43,7 +43,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{PROJECT_NOT_READY}}` | A codebase whose CodebaseBranch status is not `created`.                                    | `test-dotnet-app` |
 | `{{PROJECT_WITH_VERSIONS}}` | A codebase with at least one CodebaseImageStream that carries tags (a built branch).    | `payments-api`  |
 | `{{PROJECT_VERSIONS_BRANCH}}` | A git branch of `{{PROJECT_WITH_VERSIONS}}` that has been built at least once.        | `main`          |
-| `{{NAMESPACE_OTHER}}`  | A namespace other than the Portal default, with at least one project.                       | `team-b`        |
+| `{{NAMESPACE_OTHER}}`  | A namespace other than the configured one, with at least one project.                       | `team-b`        |
 | `{{PROJECT_OTHER}}`    | A project in `{{NAMESPACE_OTHER}}` only.                                                    | `alt-app`       |
 
 The orchestrator fills these; the table never hard-codes them.
@@ -220,8 +220,10 @@ Read-only: every row lists existing image streams and creates nothing.
 | PROJ-L-09  | `krci project list --limit 101`                             | portal | —                              | `exit=1; stdout_empty; stderr~/must be 100 or less/`                                                                         |
 | PROJ-L-10  | `krci project list --type library -o json`                  | portal | —                              | `exit=0; stdout_json.items:exists`                                                                                           |
 | PROJ-L-11  | `krci project list -n {{NAMESPACE_OTHER}} -o json`          | portal | project in NAMESPACE_OTHER     | `exit=0; stdout_json.items.0.namespace={{NAMESPACE_OTHER}}`                                                                  |
+| PROJ-L-12  | `KRCI_NAMESPACE={{NAMESPACE_OTHER}} krci project list -o json` | portal | project in NAMESPACE_OTHER; no `-n` | `exit=0; stdout_json.items.0.namespace={{NAMESPACE_OTHER}}` |
 | PROJ-G-03  | `krci project get {{PROJECT_DEPLOYED}} -o json`             | portal | —                              | `exit=0; stdout_json.name={{PROJECT_DEPLOYED}}; stdout_json.ciTool:exists; stdout_json.versioningType:exists; stdout!~/schemaVersion/` |
 | PROJ-G-04  | `krci project get {{PROJECT_DEPLOYED}}`                     | portal | —                              | `exit=0; stdout~/^Name:\s+{{PROJECT_DEPLOYED}}/; stdout~/^Status:/`                                                          |
 | PROJ-G-05  | `krci project get {{PROJECT_MISSING}} -o json`              | portal | name does not exist            | `exit=1; stdout_empty; stderr~/has no Project {{PROJECT_MISSING}}/`                                                          |
 | PROJ-G-06  | `krci project get {{PROJECT_OTHER}}`                        | portal | project in NAMESPACE_OTHER only | `exit=1; stderr~/has no Project {{PROJECT_OTHER}}/`                                                                         |
 | PROJ-G-07  | `krci project get {{PROJECT_OTHER}} -n {{NAMESPACE_OTHER}} -o json` | portal | project in NAMESPACE_OTHER only | `exit=0; stdout_json.namespace={{NAMESPACE_OTHER}}`                                                                  |
+| PROJ-G-08  | `KRCI_NAMESPACE={{NAMESPACE_OTHER}} krci project get {{PROJECT_OTHER}} -o json` | portal | project in NAMESPACE_OTHER only; no `-n` | `exit=0; stdout_json.namespace={{NAMESPACE_OTHER}}` |

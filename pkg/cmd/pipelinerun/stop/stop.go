@@ -36,7 +36,8 @@ func NewCmdStop(f *cmdutil.Factory, runF func(*StopOptions) error) *cobra.Comman
 		Use:   "stop <name>...",
 		Short: "Stop pipeline runs that are in progress",
 		Long: `Stop 1 to 100 pipeline runs with one call of the KubeRocketCI API. All runs
-are in one namespace: --namespace, else the Portal default.
+are in one namespace: --namespace, else KRCI_NAMESPACE, else namespace in
+config.yaml.
 
 The answer has one result for each run, a repeated name once: stopping (the
 stop is sent), skipped (the run already ended, is already stopping, is

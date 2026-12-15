@@ -15,10 +15,9 @@ command is one call of a Deployments route of the KubeRocketCI API.
 Both accept `-o, --output` with `table` (default) or `json`; the value is
 checked before the Portal call.
 
-Both take the global flag `--namespace` (`-n`) and send its value as
-`namespace`. With no `--namespace`, the CLI sends no `namespace`, and the
-Portal default namespace applies; `KRCI_NAMESPACE` and `namespace` in
-`config.yaml` do not apply. See [Namespace](../README.md#namespace).
+Both send the namespace of the command as `namespace`: `--namespace` (`-n`),
+else `KRCI_NAMESPACE`, else `namespace` in `config.yaml`. See
+[Namespace](../README.md#namespace).
 
 Both need a Portal with the Deployments routes (API contract 2.6.0). Against
 an older Portal they fail with

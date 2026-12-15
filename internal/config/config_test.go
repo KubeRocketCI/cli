@@ -167,14 +167,15 @@ func TestPortalURLPrecedence(t *testing.T) {
 
 func TestNamespaceFlag(t *testing.T) {
 	tests := []struct {
-		name     string
-		args     []string
-		wantFlag *string
+		name        string
+		args        []string
+		wantFlag    *string
+		wantCommand string
 	}{
-		{name: "not given", wantFlag: nil},
-		{name: "long", args: []string{"--namespace", "team-b"}, wantFlag: ptr.To("team-b")},
-		{name: "short", args: []string{"-n", "team-b"}, wantFlag: ptr.To("team-b")},
-		{name: "empty", args: []string{"--namespace="}, wantFlag: ptr.To("")},
+		{name: "not given", wantFlag: nil, wantCommand: "env-ns"},
+		{name: "long", args: []string{"--namespace", "team-b"}, wantFlag: ptr.To("team-b"), wantCommand: "team-b"},
+		{name: "short", args: []string{"-n", "team-b"}, wantFlag: ptr.To("team-b"), wantCommand: "team-b"},
+		{name: "empty", args: []string{"--namespace="}, wantFlag: ptr.To(""), wantCommand: ""},
 	}
 
 	for _, tt := range tests {
@@ -187,6 +188,7 @@ func TestNamespaceFlag(t *testing.T) {
 
 			assert.Equal(t, tt.wantFlag, cfg.NamespaceFlag)
 			assert.Equal(t, "env-ns", cfg.Namespace, "--namespace does not fill the configured namespace")
+			assert.Equal(t, tt.wantCommand, cfg.CommandNamespace())
 
 			require.NoError(t, Save(cfg))
 

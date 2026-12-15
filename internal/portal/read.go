@@ -8,8 +8,6 @@ type PageQuery struct {
 	Cursor string
 }
 
-// readService reads one noun over its typed read routes, one API call for
-// each method. An empty namespace is not sent, and the Portal default applies.
 type readService struct {
 	client    *restapi.ClientWithResponses
 	namespace string

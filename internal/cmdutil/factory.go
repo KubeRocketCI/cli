@@ -14,7 +14,6 @@ import (
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
-	"github.com/KubeRocketCI/cli/internal/ptr"
 	"github.com/KubeRocketCI/cli/internal/token"
 )
 
@@ -131,13 +130,8 @@ func New(ios *iostreams.IOStreams) *Factory {
 				return
 			}
 
-			if ns := cfg.NamespaceFlag; ns != nil {
-				if err := ValidateDNSLabel("--namespace", "namespace", *ns); err != nil {
-					cachedRestErr = err
-					return
-				}
-			} else if cfg.Namespace == "" {
-				cachedRestErr = ConfigNotSetError("namespace", "", NamespaceOption, LoginHint)
+			if err := checkNamespace(cfg); err != nil {
+				cachedRestErr = err
 				return
 			}
 
@@ -187,10 +181,9 @@ func New(ios *iostreams.IOStreams) *Factory {
 			}
 
 			cachedServices = portal.NewServices(client, portal.Target{
-				PortalURL:           cfg.PortalURL,
-				Cluster:             cfg.ClusterName,
-				Namespace:           ptr.Deref(cfg.NamespaceFlag, ""),
-				ConfiguredNamespace: cfg.Namespace,
+				PortalURL: cfg.PortalURL,
+				Cluster:   cfg.ClusterName,
+				Namespace: cfg.CommandNamespace(),
 			})
 		})
 
@@ -198,6 +191,23 @@ func New(ios *iostreams.IOStreams) *Factory {
 	}
 
 	return f
+}
+
+func checkNamespace(cfg *config.Config) error {
+	ns := cfg.CommandNamespace()
+
+	switch {
+	case cfg.NamespaceFlag != nil:
+		return ValidateDNSLabel("--namespace", "namespace", ns)
+	case ns == "":
+		return ConfigNotSetError("namespace", "", NamespaceOption, LoginHint)
+	}
+
+	if err := ValidateDNSLabel(fmt.Sprintf("configured namespace %q", ns), "namespace", ns); err != nil {
+		return ConfigNotSetError("namespace", err.Error(), NamespaceOption, LoginHint)
+	}
+
+	return nil
 }
 
 // SetConfigResolver sets the source Config reads from. Call before the first

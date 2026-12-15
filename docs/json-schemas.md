@@ -1239,6 +1239,7 @@ Common messages:
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Portal error answer (not 401) with `error.reason` and an `error.message` that is not only the HTTP status phrase, also a reason that krci does not know | `error.message` as is, with no context of the Portal call (`auth status` and `sca` keep their own prefix); a verb that names a reason itself (`project build`, `pipelinerun start`) keeps its text for that reason. With only the status phrase, the answer counts as one with no reason |
 | `--namespace` is empty or not a namespace name | `--namespace must not be empty` or `--namespace is not a valid namespace: <rule>`; no request is sent |
+| No `--namespace`; `KRCI_NAMESPACE`, else `namespace` in `config.yaml`, is not a namespace name | `configured namespace "<namespace>" is not a valid namespace: <rule>`, then how to set it; no request is sent |
 | Portal URL cannot be parsed or has no host   | `invalid portal URL: cannot be parsed` or `invalid portal URL: a host is required`; the URL is not echoed, no request is sent |
 | Portal URL carries a query or fragment       | `invalid portal URL: query and fragment are not allowed`; the URL is not echoed, no request is sent |
 | Portal URL carries user info                 | `invalid portal URL: user info is not allowed: <url>`, password shown as `xxxxx`, no request is sent |
@@ -1568,8 +1569,7 @@ Rejected flags (`--param` / `--label` errors, `-o` errors) are reported on stder
 
 Bare object, no envelope: the answer of the stop call of the KubeRocketCI API
 (`POST /rest/v1/pipelineruns/stop`) unchanged, unknown fields included. One
-call for all names; each name is sent with the `--namespace` value, or with no
-namespace and the Portal default applies.
+call for all names; each name is sent with the namespace of the command.
 
 ```json
 {
