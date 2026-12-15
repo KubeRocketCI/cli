@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "reason": "malformed_trigger_template_label",
+    "message": "The Pipeline my-app-release has a TriggerTemplate label that is not a valid name. A platform administrator corrects the label."
+  }
+}

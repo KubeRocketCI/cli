@@ -351,6 +351,23 @@ For `--dry-run`, `data` is the rendered PipelineRun manifest itself instead
 of the run. An error prints the
 [error envelope](json-schemas.md#error-envelope) instead.
 
+### Errors
+
+All failures exit `1`. The message is the Portal message, also on stderr
+after `Error: `:
+
+| Situation (portal reason)                                   | Message                                                                                                          |
+|-------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| Pipeline missing (`pipeline_not_found`)                     | `The namespace edp has no Pipeline foo-build.`                                                                   |
+| TriggerTemplate missing (`trigger_template_not_found`)      | `The namespace edp has no TriggerTemplate github-build-template. A platform administrator adds the TriggerTemplate.` |
+| Label not a name (`malformed_trigger_template_label`)       | `The Pipeline foo-build has a TriggerTemplate label that is not a valid name. A platform administrator corrects the label.` |
+
+A Portal that sends only the HTTP status phrase as the message gives the krci
+text: `pipeline 'foo-build' not found`,
+`pipeline 'foo-build' references a TriggerTemplate that does not exist`,
+`pipeline 'foo-build' has malformed TriggerTemplate label`. Other messages:
+[Common messages](json-schemas.md#common-messages).
+
 ## `pipelinerun stop`
 
 Stop 1 to 100 runs with one call of the KubeRocketCI API. All names are in the

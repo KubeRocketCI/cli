@@ -886,7 +886,7 @@ Rules:
 - With `--dry-run`, `data` is the rendered `PipelineRun`, as for
   `pipelinerun start`.
 - Errors print the error envelope; the messages are listed in
-  [project.md](project.md#errors). Rejected flags (`-o`, `--param`, `--branch`)
+  [project.md](project.md#build-errors). Rejected flags (`-o`, `--param`, `--branch`)
   are reported on stderr only.
 
 ## `krci project deployments <project>`
@@ -1237,7 +1237,7 @@ Common messages:
 
 | Condition                                    | Message                                                                                  |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Portal error answer (not 401) with `error.reason` and an `error.message` that is not only the HTTP status phrase, also a reason that krci does not know | `error.message` as is, with no context of the Portal call (`auth status` and `sca` keep their own prefix); a verb that names a reason itself (`project build`, `pipelinerun start`) keeps its text for that reason. With only the status phrase, the answer counts as one with no reason |
+| Portal error answer (not 401) with `error.reason` and an `error.message` that is not only the HTTP status phrase, also a reason that krci does not know | `error.message` as is, with no context of the Portal call (`auth status` and `sca` keep their own prefix); `project build` appends a krci hint for some reasons ([Errors](project.md#build-errors)). With only the status phrase, the answer counts as one with no reason; `project build` and `pipelinerun start` then give their own text for a reason they know |
 | `--namespace` is empty or not a namespace name | `--namespace must not be empty` or `--namespace is not a valid namespace: <rule>`; no request is sent |
 | No `--namespace`; `KRCI_NAMESPACE`, else `namespace` in `config.yaml`, is not a namespace name | `configured namespace "<namespace>" is not a valid namespace: <rule>`, then how to set it; no request is sent |
 | Portal URL cannot be parsed or has no host   | `invalid portal URL: cannot be parsed` or `invalid portal URL: a host is required`; the URL is not echoed, no request is sent |
@@ -1543,18 +1543,19 @@ not a string. Default and `-o yaml` modes emit the same resource as YAML
 
 ### Common messages
 
-The start verb builds the messages of the reasons `pipeline_not_found`,
-`trigger_template_not_found` and `malformed_trigger_template_label` from the
-pipeline name of the request. Any other reason, also one that krci does not
-know, gives the Portal message as is.
+Every reason, also one that krci does not know, gives the Portal message as
+is. For the reasons `pipeline_not_found`, `trigger_template_not_found` and
+`malformed_trigger_template_label`, a Portal that sends only the HTTP status
+phrase as the message gives a krci text built from the pipeline name of the
+request.
 
 All errors exit `1` (per the global rule at the top of this document).
 
 | Condition                                   | Message                                                                                       |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Pipeline not found                          | `pipeline '<name>' not found`                                                                 |
-| TriggerTemplate referenced but missing      | `pipeline '<name>' references a TriggerTemplate that does not exist`                          |
-| Malformed TriggerTemplate label             | `pipeline '<name>' has malformed TriggerTemplate label`                                       |
+| Pipeline not found (`pipeline_not_found`)   | `The namespace <namespace> has no Pipeline <name>.`; status phrase only: `pipeline '<name>' not found` |
+| TriggerTemplate missing (`trigger_template_not_found`) | `The namespace <namespace> has no TriggerTemplate <template>. A platform administrator adds the TriggerTemplate.`; status phrase only: `pipeline '<name>' references a TriggerTemplate that does not exist` |
+| Malformed TriggerTemplate label (`malformed_trigger_template_label`) | `The Pipeline <name> has a TriggerTemplate label that is not a valid name. A platform administrator corrects the label.`; status phrase only: `pipeline '<name>' has malformed TriggerTemplate label` |
 | Another reason (`permission_denied`, `invalid_input`, a reason krci does not know) | The Portal message as is                               |
 | Platform rejection (400/408/409/422/429), no reason | `platform rejected request: <Portal message or HTTP status phrase>`                   |
 | RBAC denied, no reason                      | `permission denied`                                                                           |

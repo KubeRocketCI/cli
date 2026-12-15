@@ -197,7 +197,61 @@ func (r contractRow) goldenPath(stream string) string {
 	return filepath.Join(contractDir, filepath.FromSlash(r.id())+"."+stream)
 }
 
-var contractRows = []contractRow{
+type reasonRow struct {
+	cmd    string
+	reason string
+	status int
+}
+
+func (r reasonRow) fixture() string {
+	verb := strings.Fields(r.cmd)[1]
+
+	return verb + "-" + strings.ReplaceAll(r.reason, "_", "-")
+}
+
+const statusPhraseSuffix = "-status-phrase"
+
+var reasonRows = []reasonRow{
+	{cmdProjectBuild, "project_not_found", http.StatusNotFound},
+	{cmdProjectBuild, "branch_not_found", http.StatusNotFound},
+	{cmdProjectBuild, "branch_ambiguous", http.StatusConflict},
+	{cmdProjectBuild, "branch_not_specified", http.StatusBadRequest},
+	{cmdProjectBuild, "branch_not_ready", http.StatusConflict},
+	{cmdProjectBuild, "build_pipeline_not_configured", http.StatusBadRequest},
+	{cmdProjectBuild, "git_server_not_found", http.StatusNotFound},
+	{cmdProjectBuild, "gitlab_ci_not_supported", http.StatusBadRequest},
+	{cmdProjectBuild, "managed_param_override", http.StatusBadRequest},
+	{cmdProjectBuild, "trigger_template_not_found", http.StatusNotFound},
+	{cmdProjectBuild, "build_template_misconfigured", http.StatusBadRequest},
+	{cmdProjectBuild, "build_in_progress", http.StatusConflict},
+	{cmdProjectBuild, "list_truncated", http.StatusInternalServerError},
+	{cmdPipelineRunStart, "pipeline_not_found", http.StatusNotFound},
+	{cmdPipelineRunStart, "trigger_template_not_found", http.StatusNotFound},
+	{cmdPipelineRunStart, "malformed_trigger_template_label", http.StatusBadRequest},
+}
+
+func reasonContractRows(rows []reasonRow) []contractRow {
+	out := make([]contractRow, 0, 2*len(rows))
+
+	for _, r := range rows {
+		args := []string{buildProject}
+		if r.cmd == cmdPipelineRunStart {
+			args = []string{startPipeline}
+		}
+
+		name := strings.ReplaceAll(r.reason, "_", "-")
+		out = append(out,
+			contractRow{cmd: r.cmd, args: args, format: formatJSON, fixture: r.fixture(), wantExit: 1, name: name},
+			contractRow{cmd: r.cmd, args: args, format: formatJSON, fixture: r.fixture() + statusPhraseSuffix,
+				wantExit: 1, name: name + statusPhraseSuffix})
+	}
+
+	return out
+}
+
+var contractRows = slices.Concat(verbRows, reasonContractRows(reasonRows))
+
+var verbRows = []contractRow{
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs", name: "page"},
 	{cmd: cmdPipelineRunList, args: []string{"--project", projectName, "--pr", "42", "--type", "review", "--status", "failed"},
 		format: formatJSON, fixture: "runs-review", name: "review-of-change"},
@@ -948,7 +1002,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return typed(pathDeployments+"/"+name, url.Values{}, "deployment-read")
 	}
 
-	return map[string][]route{
+	tables := map[string][]route{
 		"runs":                     {runs},
 		"runs-namespace":           {inSelectedNamespace(runs)},
 		"run-namespace":            {inSelectedNamespace(runRead(runSucceeded, "run-succeeded"))},
@@ -1117,7 +1171,36 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 			fail(deployment(envDeployment), http.StatusForbidden, file("deployment-permission-denied"))},
 		"deployment-401":  {deny(deployment(envDeployment))},
 		"deployment-html": {page(deployment(envDeployment))},
-	}, files
+	}
+
+	for _, r := range reasonRows {
+		rt := start
+		if r.cmd == cmdProjectBuild {
+			rt = build
+		}
+
+		body := file(r.fixture())
+		tables[r.fixture()] = []route{fail(rt, r.status, body)}
+		tables[r.fixture()+statusPhraseSuffix] = []route{fail(rt, r.status, withStatusPhrase(t, body, r.status))}
+	}
+
+	return tables, files
+}
+
+func withStatusPhrase(t *testing.T, body string, status int) string {
+	t.Helper()
+
+	var envelope struct {
+		Error map[string]any `json:"error"`
+	}
+
+	require.NoError(t, json.Unmarshal([]byte(body), &envelope))
+	envelope.Error["message"] = http.StatusText(status)
+
+	b, err := json.Marshal(envelope)
+	require.NoError(t, err)
+
+	return string(b)
 }
 
 type served struct {

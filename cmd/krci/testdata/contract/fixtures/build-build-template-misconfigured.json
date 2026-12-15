@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "reason": "build_template_misconfigured",
+    "message": "The build TriggerTemplate github-build-template has no resource template. A platform administrator corrects the TriggerTemplate."
+  }
+}

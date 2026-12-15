@@ -3,6 +3,35 @@
 Changes of `krci` that a user or a script sees, by release. `CHANGELOG.md` lists
 every commit of a tag; this guide lists what a script or a user must change.
 
+## v0.23.0
+
+### `project build`
+
+- Changed: an error with a reason tag that `project build` knows shows the
+  Portal message, which names the objects and the namespace, then the krci
+  hint of the reason, on stderr and in the `-o json` error output. Before,
+  krci built its own text from the request, e.g.
+  `project 'my-app' not found`; now
+  `The namespace krci has no Project my-app.` Hints:
+  - `branch_not_specified`: `Pass --branch.`
+  - `branch_not_ready`: `Check: krci project get <project>`
+  - `build_in_progress`: `Check: krci pipelinerun list --project <project> --status running`;
+    before, the Portal message with no hint.
+  - `managed_param_override`: `krci pipelinerun start sets any parameter.`
+  - `gitlab_ci_not_supported`: `Start the build from the Portal.`
+
+  A Portal that sends only the HTTP status phrase as the message gives the
+  krci text as before. See [project.md](project.md#build-errors).
+
+### `pipelinerun start`
+
+- Changed: `pipeline_not_found`, `trigger_template_not_found` and
+  `malformed_trigger_template_label` show the Portal message, on stderr and
+  in the `-o json` error output. Before, krci built its own text from the
+  pipeline name, e.g. `pipeline 'foo-build' not found`; now
+  `The namespace edp has no Pipeline foo-build.` A Portal that sends only the
+  HTTP status phrase as the message gives the krci text as before.
+
 ## v0.22.0
 
 All JSON changes below are in one release, with no alias.

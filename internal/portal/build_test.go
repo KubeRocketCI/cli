@@ -222,6 +222,151 @@ func TestCheckBuildResponse_Reasons(t *testing.T) {
 	}
 }
 
+func portalErrorBody(code, reason, message string) string {
+	return fmt.Sprintf(`{"error":{"code":%q,"reason":%q,"message":%q}}`, code, reason, message)
+}
+
+func TestCheckBuildResponse_PortalMessage(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		reason   string
+		code     string
+		message  string
+		sentinel error
+		want     string
+	}{
+		{
+			reason:   "project_not_found",
+			code:     "NOT_FOUND",
+			message:  "The namespace edp has no Project my-app.",
+			sentinel: ErrProjectNotFound,
+			want:     "The namespace edp has no Project my-app.",
+		},
+		{
+			reason:   "branch_not_specified",
+			code:     "BAD_REQUEST",
+			message:  "The Project my-app has no default Branch. Give the Branch in the request.",
+			sentinel: ErrPlatformReject,
+			want:     "The Project my-app has no default Branch. Give the Branch in the request. Pass --branch.",
+		},
+		{
+			reason:   "branch_not_found",
+			code:     "NOT_FOUND",
+			message:  "The Project my-app has no Branch feat/x.",
+			sentinel: ErrBranchNotFound,
+			want:     "The Project my-app has no Branch feat/x.",
+		},
+		{
+			reason: "branch_ambiguous",
+			code:   "CONFLICT",
+			message: "More than one Branch resource of the Project my-app has the Git branch feat/x. " +
+				"A platform administrator removes the duplicate.",
+			sentinel: ErrPlatformReject,
+			want: "More than one Branch resource of the Project my-app has the Git branch feat/x. " +
+				"A platform administrator removes the duplicate.",
+		},
+		{
+			reason: "branch_not_ready",
+			code:   "CONFLICT",
+			message: "The Branch feat/x of the Project my-app is not ready. " +
+				"A build can start when the status of the Branch is created.",
+			sentinel: ErrBranchNotReady,
+			want: "The Branch feat/x of the Project my-app is not ready. " +
+				"A build can start when the status of the Branch is created. Check: krci project get my-app",
+		},
+		{
+			reason: "build_pipeline_not_configured",
+			code:   "BAD_REQUEST",
+			message: "The Branch feat/x of the Project my-app has no build pipeline. " +
+				"Set the build pipeline of the Branch, then call again.",
+			sentinel: ErrPlatformReject,
+			want: "The Branch feat/x of the Project my-app has no build pipeline. " +
+				"Set the build pipeline of the Branch, then call again.",
+		},
+		{
+			reason: "git_server_not_found",
+			code:   "NOT_FOUND",
+			message: "The Git server github of the Project my-app does not exist. " +
+				"A platform administrator adds the Git server.",
+			sentinel: ErrPlatformReject,
+			want: "The Git server github of the Project my-app does not exist. " +
+				"A platform administrator adds the Git server.",
+		},
+		{
+			reason:   "gitlab_ci_not_supported",
+			code:     "BAD_REQUEST",
+			message:  "The Project my-app uses GitLab CI. This call starts Tekton builds only.",
+			sentinel: ErrGitLabCIUnsupported,
+			want: "The Project my-app uses GitLab CI. This call starts Tekton builds only. " +
+				"Start the build from the Portal.",
+		},
+		{
+			reason:   "managed_param_override",
+			code:     "BAD_REQUEST",
+			message:  "The parameter git-source-url comes from the Project and the Branch. Remove it from the request.",
+			sentinel: ErrManagedParam,
+			want: "The parameter git-source-url comes from the Project and the Branch. Remove it from the request. " +
+				"krci pipelinerun start sets any parameter.",
+		},
+		{
+			reason: "trigger_template_not_found",
+			code:   "NOT_FOUND",
+			message: "The namespace edp has no TriggerTemplate github-build-template. " +
+				"A platform administrator adds the TriggerTemplate.",
+			sentinel: ErrTriggerTemplateNotFound,
+			want: "The namespace edp has no TriggerTemplate github-build-template. " +
+				"A platform administrator adds the TriggerTemplate.",
+		},
+		{
+			reason: "build_template_misconfigured",
+			code:   "BAD_REQUEST",
+			message: "The build TriggerTemplate github-build-template has no resource template. " +
+				"A platform administrator corrects the TriggerTemplate.",
+			sentinel: ErrPlatformReject,
+			want: "The build TriggerTemplate github-build-template has no resource template. " +
+				"A platform administrator corrects the TriggerTemplate.",
+		},
+		{
+			reason: "build_in_progress",
+			code:   "CONFLICT",
+			message: "A build of this Branch is in progress: the PipelineRun build-my-app-main-q1w2e " +
+				"in the namespace edp. Start a new build after this PipelineRun ends.",
+			sentinel: ErrBuildInProgress,
+			want: "A build of this Branch is in progress: the PipelineRun build-my-app-main-q1w2e " +
+				"in the namespace edp. Start a new build after this PipelineRun ends. " +
+				"Check: krci pipelinerun list --project my-app --status running",
+		},
+		{
+			reason:   "list_truncated",
+			code:     "INTERNAL_SERVER_ERROR",
+			message:  "The Kubernetes API returned a part of the CodebaseBranch list in the namespace edp. Call again.",
+			sentinel: ErrUpstreamUnavailable,
+			want:     "The Kubernetes API returned a part of the CodebaseBranch list in the namespace edp. Call again.",
+		},
+	}
+
+	if len(cases) != len(buildReasons) {
+		t.Fatalf("%d cases for %d build reasons", len(cases), len(buildReasons))
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.reason, func(t *testing.T) {
+			t.Parallel()
+
+			err := checkBuildResponse(statusForCode(tc.code), []byte(portalErrorBody(tc.code, tc.reason, tc.message)),
+				BuildInput{Project: buildProject, Branch: buildBranch})
+			if !errors.Is(err, tc.sentinel) {
+				t.Fatalf("want sentinel %v, got %v", tc.sentinel, err)
+			}
+
+			if err.Error() != tc.want {
+				t.Fatalf("message:\n got  %q\n want %q", err.Error(), tc.want)
+			}
+		})
+	}
+}
+
 // TestCheckBuildResponse_NotFoundSentinelsWrapErrNotFound checks that every
 // not-found reason stays matchable by generic not-found callers.
 func TestCheckBuildResponse_NotFoundSentinelsWrapErrNotFound(t *testing.T) {
@@ -567,26 +712,6 @@ func TestBuildService_Build_MapsReason(t *testing.T) {
 	_, err := svc.Build(context.Background(), BuildInput{Project: buildProject, Branch: "main"})
 	if !errors.Is(err, ErrBuildInProgress) {
 		t.Fatalf("want ErrBuildInProgress, got %v", err)
-	}
-}
-
-func TestCheckBuildResponse_BuildInProgressNamesTheRun(t *testing.T) {
-	t.Parallel()
-
-	const message = "A build of this Branch is in progress: the PipelineRun build-my-app-main-q1w2e " +
-		"in the namespace edp. Start a new build after this PipelineRun ends."
-
-	in := BuildInput{Project: buildProject, Branch: "main"}
-
-	err := checkBuildResponse(http.StatusConflict,
-		[]byte(`{"error":{"code":"CONFLICT","reason":"build_in_progress","message":"`+message+`"}}`), in)
-	if !errors.Is(err, ErrBuildInProgress) || err.Error() != message {
-		t.Fatalf("want the API message that names the run, got %v", err)
-	}
-
-	err = checkBuildResponse(http.StatusConflict, []byte(errorBody("CONFLICT", "build_in_progress")), in)
-	if want := buildReasons[reasonBuildInProgress].err(buildReasonArgs(in)...).Error(); err.Error() != want {
-		t.Fatalf("a status phrase message keeps the CLI text %q, got %q", want, err)
 	}
 }
 

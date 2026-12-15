@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "project 'my-app' references a git server that does not exist"
+  }
+}

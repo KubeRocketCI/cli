@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "pipeline 'my-app-release' has malformed TriggerTemplate label"
+  }
+}

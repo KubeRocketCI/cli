@@ -65,7 +65,7 @@ selector.
 # Demonstrates that "missing required param" is not a reachable failure mode.
 ./dist/krci pipelinerun start krci-cli-e2e-required -o json
 
-# TriggerTemplate-not-found path: synthesised "TT does not exist" message, exit 1.
+# TriggerTemplate-not-found path: "The namespace <ns> has no TriggerTemplate <tt>. ...", exit 1.
 ./dist/krci pipelinerun start krci-cli-e2e-broken-tt
 
 # Bare Tekton Pipeline (no KRCI labels) — must still start.

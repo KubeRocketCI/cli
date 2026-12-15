@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "a parameter is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides"
+  }
+}

@@ -531,27 +531,56 @@ latest run. The check is list-then-create, not a platform guarantee: two
 callers firing at the same moment can both get a run. Nothing serializes
 builds per branch today, and this command does not claim to.
 
-### Errors
+### Build errors
 
 All failures exit `1` and write the message to stderr after `Error: `. With
 `-o json`, a failure reported by the portal also prints the
 [error envelope](json-schemas.md#error-envelope) with the same message; a
 rejected flag or param is reported on stderr only.
 
+For a reason of the first table, the message is the Portal message, then the
+krci hint of the reason after one space. The Portal message names the objects
+and the namespace.
+
+| Situation (portal reason)                        | Message (Portal message, then hint)                                                                                           |
+|--------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| Reserved param not in [Managed params](#managed-params): a Portal with a longer list (`managed_param_override`) | `The parameter <param> comes from the Project and the Branch. Remove it from the request. krci pipelinerun start sets any parameter.` |
+| Project missing (`project_not_found`)            | `The namespace krci has no Project my-app.`                                                                                   |
+| GitLab CI project (`gitlab_ci_not_supported`)    | `The Project my-app uses GitLab CI. This call starts Tekton builds only. Start the build from the Portal.`                     |
+| No default branch (`branch_not_specified`)       | `The Project my-app has no default Branch. Give the Branch in the request. Pass --branch.`                                    |
+| Branch missing (`branch_not_found`)              | `The Project my-app has no Branch feat/x.`                                                                                    |
+| Duplicate branches (`branch_ambiguous`)          | `More than one Branch resource of the Project my-app has the Git branch feat/x. A platform administrator removes the duplicate.` |
+| No build pipeline (`build_pipeline_not_configured`) | `The Branch feat/x of the Project my-app has no build pipeline. Set the build pipeline of the Branch, then call again.`     |
+| Git server missing (`git_server_not_found`)      | `The Git server github of the Project my-app does not exist. A platform administrator adds the Git server.`                    |
+| Template missing (`trigger_template_not_found`)  | `The namespace krci has no TriggerTemplate github-build-template. A platform administrator adds the TriggerTemplate.`          |
+| Template broken (`build_template_misconfigured`) | `The build TriggerTemplate github-build-template has no resource template. A platform administrator corrects the TriggerTemplate.` |
+| Branch not ready (`branch_not_ready`)            | `The Branch feat/x of the Project my-app is not ready. A build can start when the status of the Branch is created. Check: krci project get my-app` |
+| Build running (`build_in_progress`)              | `A build of this Branch is in progress: the PipelineRun build-my-app-feat-x-q1w2e in the namespace krci. Start a new build after this PipelineRun ends. Check: krci pipelinerun list --project my-app --status running` |
+| Portal could not evaluate state (`list_truncated`) | `The Kubernetes API returned a part of the CodebaseBranch list in the namespace krci. Call again.`                          |
+
+A Portal that sends only the HTTP status phrase as the message gives the krci
+text of the reason instead:
+
+| Portal reason                                    | Message                                                                                                                       |
+|--------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `managed_param_override`                         | `a parameter is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides`           |
+| `project_not_found`                              | `project 'my-app' not found`                                                                                                  |
+| `gitlab_ci_not_supported`                        | `project 'my-app' builds via GitLab CI; 'krci project build' does not support it yet, trigger it from the portal`              |
+| `branch_not_specified`                           | `project 'my-app' has no default branch; pass --branch`                                                                       |
+| `branch_not_found`                               | `branch 'feat/x' of project 'my-app' not found`                                                                               |
+| `branch_ambiguous`                               | `branch 'feat/x' of project 'my-app' matches more than one CodebaseBranch`                                                     |
+| `build_pipeline_not_configured`                  | `branch 'feat/x' of project 'my-app' has no build pipeline configured`                                                        |
+| `git_server_not_found`                           | `project 'my-app' references a git server that does not exist`                                                                |
+| `trigger_template_not_found`, `build_template_misconfigured` | `no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)`                                |
+| `branch_not_ready`                               | `branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app`                  |
+| `build_in_progress`                              | `a build is already running for branch 'feat/x' of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
+| `list_truncated`                                 | `portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
+
+Other answers:
+
 | Situation (portal reason)                        | Message                                                                                                                       |
 |--------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| Reserved param (`managed_param_override`)        | `parameter 'git-source-url' is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides` |
-| Project missing (`project_not_found`)            | `project 'my-app' not found`                                                                                                  |
-| GitLab CI project (`gitlab_ci_not_supported`)    | `project 'my-app' builds via GitLab CI; 'krci project build' does not support it yet, trigger it from the portal`              |
-| No default branch (`branch_not_specified`)       | `project 'my-app' has no default branch; pass --branch`                                                                       |
-| Branch missing (`branch_not_found`)              | `branch 'feat/x' of project 'my-app' not found`                                                                               |
-| Duplicate branches (`branch_ambiguous`)          | `branch 'feat/x' of project 'my-app' matches more than one CodebaseBranch`                                                     |
-| No build pipeline (`build_pipeline_not_configured`) | `branch 'feat/x' of project 'my-app' has no build pipeline configured`                                                      |
-| Git server missing (`git_server_not_found`)      | `project 'my-app' references a git server that does not exist`                                                                |
-| Template missing or broken (`trigger_template_not_found`, `build_template_misconfigured`) | `no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)`   |
-| Branch not ready (`branch_not_ready`)            | `branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app`                  |
-| Build running (`build_in_progress`)              | The Portal message, which names the run in progress: `A build of this Branch is in progress: the PipelineRun build-my-app-feat-x-q1w2e in the namespace krci. Start a new build after this PipelineRun ends.` A Portal that sends only the status phrase gives `a build is already running for branch 'feat/x' of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
-| Portal could not evaluate state (`list_truncated`) | `portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
+| A [managed param](#managed-params) in `--param`, refused before the call | `parameter 'git-source-url' is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides` |
 | KubeRocketCI 3.15.0 (route missing)              | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build not found); upgrade the portal`              |
 | KubeRocketCI 3.16.0, 3.16.1 (Portal refuses the request body) | `platform rejected request: Bad Request`; see [Portal version](../README.md#portal-version)                      |
 | Not signed in                                    | `authentication required: unauthorized: please run 'krci auth login'`                                                         |
@@ -559,6 +588,6 @@ rejected flag or param is reported on stderr only.
 | No RBAC (`permission_denied`)                    | The Portal message, which names the namespace, the verb and the resource; `permission denied` when the answer has no reason   |
 | Any other reason, also one that krci does not know | The Portal message as is; never `project 'my-app' not found`. A 404 whose message is only the status phrase gives `portal answered 404 Not Found with reason <reason>` |
 
-With `--branch` omitted the CLI cannot learn which branch the portal resolved,
-so every branch-specific message reads `the default branch of project 'my-app'`
-instead of naming it.
+With `--branch` omitted, the krci text of a branch reason reads
+`the default branch of project 'my-app'`; the Portal message names the branch
+it resolved.

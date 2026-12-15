@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "pipeline 'my-app-release' references a TriggerTemplate that does not exist"
+  }
+}
