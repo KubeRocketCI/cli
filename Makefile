@@ -21,10 +21,15 @@ BIN_DIR := bin
 GO_VERSION := $(shell sed -n 's/^go //p' go.mod)
 export GOTOOLCHAIN ?= go$(GO_VERSION)
 
-# Tools - pinned versions
+# The version is in the file name: a new version installs a new binary.
 GOLANGCI_LINT_VERSION ?= v2.15.0
 GORELEASER_VERSION ?= v2.10.2
 OAPICODEGEN_VERSION ?= v2.4.1
+GITCHGLOG_VERSION ?= v0.15.4
+GOLANGCI_LINT := $(BIN_DIR)/golangci-lint-$(GOLANGCI_LINT_VERSION)
+GORELEASER := $(BIN_DIR)/goreleaser-$(GORELEASER_VERSION)
+OAPICODEGEN := $(BIN_DIR)/oapi-codegen-$(OAPICODEGEN_VERSION)
+GITCHGLOG := $(BIN_DIR)/git-chglog-$(GITCHGLOG_VERSION)
 
 # Cross-platform builds
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
@@ -36,23 +41,23 @@ PORTAL_SPEC_URL := https://raw.githubusercontent.com/KubeRocketCI/krci-portal/$(
 SPEC := internal/portal/openapi/spec.json
 GENERATED_CLIENT_DIR := internal/portal/restapi
 
-.PHONY: build test lint lint-fix clean generate verify-spec
+.PHONY: build test lint lint-fix clean generate verify-spec changelog tools tools-key golangci-lint oapi-codegen goreleaser git-chglog
 
-generate: $(BIN_DIR)/oapi-codegen ## Copy the Portal contract document at PORTAL_API_VERSION and generate the client
+generate: $(OAPICODEGEN) ## Copy the Portal contract document at PORTAL_API_VERSION and generate the client
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && \
 		curl -fsSL --retry 3 --retry-all-errors -o "$$tmp" $(PORTAL_SPEC_URL) && \
 		jq -e .openapi "$$tmp" > /dev/null && \
 		cp "$$tmp" $(SPEC)
-	$(BIN_DIR)/oapi-codegen --config=internal/portal/openapi/config.yaml $(SPEC)
+	$(OAPICODEGEN) --config=internal/portal/openapi/config.yaml $(SPEC)
 
-verify-spec: $(BIN_DIR)/oapi-codegen ## Fail if the spec copy or the generated client differs from PORTAL_API_VERSION
+verify-spec: $(OAPICODEGEN) ## Fail if the spec copy or the generated client differs from PORTAL_API_VERSION
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && \
 		curl -fsSL --retry 3 --retry-all-errors -o "$$tmp" $(PORTAL_SPEC_URL) && \
 		if ! cmp -s "$$tmp" $(SPEC); then \
 			echo "$(SPEC) is not a byte copy of the Portal document at $(PORTAL_API_VERSION). Run 'make generate'."; \
 			exit 1; \
 		fi
-	$(BIN_DIR)/oapi-codegen --config=internal/portal/openapi/config.yaml $(SPEC)
+	$(OAPICODEGEN) --config=internal/portal/openapi/config.yaml $(SPEC)
 	@changes="$$(git diff --name-only -- $(GENERATED_CLIENT_DIR); \
 		git ls-files --others --exclude-standard -- $(GENERATED_CLIENT_DIR))"; \
 		if [ -n "$$changes" ]; then \
@@ -81,20 +86,28 @@ test: ## Run tests with race detector and coverage
 test-coverage: test ## Run tests and show coverage report
 	go tool cover -html=coverage.out -o coverage.html
 
-lint: $(BIN_DIR)/golangci-lint ## Run golangci-lint
-	$(BIN_DIR)/golangci-lint run
+lint: $(GOLANGCI_LINT) ## Run golangci-lint
+	$(GOLANGCI_LINT) run
 
-lint-fix: $(BIN_DIR)/golangci-lint ## Run golangci-lint with auto-fix
-	$(BIN_DIR)/golangci-lint run --fix
+lint-fix: $(GOLANGCI_LINT) ## Run golangci-lint with auto-fix
+	$(GOLANGCI_LINT) run --fix
 
 clean: ## Remove build artifacts
 	rm -rf $(DIST_DIR) $(BIN_DIR) coverage.out coverage.html
 
-release-snapshot: ## Build snapshot release locally
-	goreleaser release --snapshot --clean
+# NEXT_RELEASE_TAG: version of the coming tag, no v prefix. Commits after the last tag go under it.
+changelog: $(GITCHGLOG) ## Write CHANGELOG.md from the git history (NEXT_RELEASE_TAG=X.Y.Z before a release)
+ifneq ($(NEXT_RELEASE_TAG),)
+	$(GITCHGLOG) --next-tag v$(NEXT_RELEASE_TAG) -o CHANGELOG.md
+else
+	$(GITCHGLOG) -o CHANGELOG.md
+endif
 
-release-test: ## Validate GoReleaser configuration
-	goreleaser check
+release-snapshot: $(GORELEASER) ## Build snapshot release locally
+	$(GORELEASER) release --snapshot --clean
+
+release-test: $(GORELEASER) ## Validate GoReleaser configuration
+	$(GORELEASER) check
 
 ci: lint test build ## Run full CI pipeline locally
 
@@ -102,13 +115,37 @@ ci: lint test build ## Run full CI pipeline locally
 $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
-$(BIN_DIR)/golangci-lint: | $(BIN_DIR)
+$(GOLANGCI_LINT): | $(BIN_DIR)
 	GOBIN=$(abspath $(BIN_DIR)) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+	mv $(BIN_DIR)/golangci-lint $@
 
-$(BIN_DIR)/goreleaser: | $(BIN_DIR)
+$(GORELEASER): | $(BIN_DIR)
 	GOBIN=$(abspath $(BIN_DIR)) go install github.com/goreleaser/goreleaser/v2@$(GORELEASER_VERSION)
+	mv $(BIN_DIR)/goreleaser $@
 
-$(BIN_DIR)/oapi-codegen: | $(BIN_DIR)
+$(OAPICODEGEN): | $(BIN_DIR)
 	GOBIN=$(abspath $(BIN_DIR)) go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@$(OAPICODEGEN_VERSION)
+	mv $(BIN_DIR)/oapi-codegen $@
 
-tools: $(BIN_DIR)/golangci-lint $(BIN_DIR)/goreleaser $(BIN_DIR)/oapi-codegen ## Install all development tools
+$(GITCHGLOG): | $(BIN_DIR)
+	GOBIN=$(abspath $(BIN_DIR)) go install github.com/git-chglog/git-chglog/cmd/git-chglog@$(GITCHGLOG_VERSION)
+	mv $(BIN_DIR)/git-chglog $@
+
+golangci-lint: $(GOLANGCI_LINT) ## Install golangci-lint
+
+oapi-codegen: $(OAPICODEGEN) ## Install oapi-codegen
+
+goreleaser: $(GORELEASER) ## Install goreleaser
+
+git-chglog: $(GITCHGLOG) ## Install git-chglog
+
+tools: golangci-lint oapi-codegen goreleaser git-chglog ## Install all development tools
+
+# golangci-lint refuses to run when built with a Go version below the go directive of go.mod.
+TOOL_VERSION_golangci-lint = $(GOLANGCI_LINT_VERSION)-go$(GO_VERSION)
+TOOL_VERSION_oapi-codegen = $(OAPICODEGEN_VERSION)
+TOOL_VERSION_goreleaser = $(GORELEASER_VERSION)
+TOOL_VERSION_git-chglog = $(GITCHGLOG_VERSION)
+
+tools-key: ## Print <tool>-<version> of each target in TOOLS, joined by '-' (CI cache key)
+	@echo $(foreach tool,$(or $(TOOLS),$(error TOOLS is required)),$(tool)-$(or $(TOOL_VERSION_$(tool)),$(error no version for tool $(tool)))) | tr ' ' '-'

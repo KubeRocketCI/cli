@@ -23,6 +23,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check CHANGELOG.md has the tag
+        run: |
+          if ! grep -qxF "<a name=\"${GITHUB_REF_NAME}\"></a>" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for ${GITHUB_REF_NAME}. Run 'make changelog NEXT_RELEASE_TAG=${GITHUB_REF_NAME#v}', commit, tag again."
+            exit 1
+          fi
+
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
