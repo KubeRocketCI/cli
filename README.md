@@ -136,12 +136,29 @@ if (($path -split ";") -notcontains $dir) { [Environment]::SetEnvironmentVariabl
 
 Check the installation with `krci version` (on Windows, in a new terminal).
 
-`krci pipelinerun list`, `get`, `logs`, `stop`, `krci project list`, `get`,
-`build`, `krci branch list`, `get`, `krci deployment list`, `get`,
-`krci env list` and `get` need KubeRocketCI 3.17 or later (krci-portal 0.11.0
-or later, API contract 2.6.0).
-Against an older Portal they fail with
-`portal has no endpoint for this command (...); upgrade the portal`.
+## Portal version
+
+krci uses API contract 2.6.0: KubeRocketCI 3.17 or later (krci-portal 0.11.0
+or later). KubeRocketCI 3.15.0, 3.16.0 and 3.16.1 run krci-portal 0.8.0, 0.9.0
+and 0.10.0: API contract 1.0.0, no `contractVersion` in the Portal config.
+This section does not cover releases before 3.15.0.
+
+On 3.15 and 3.16 these work: `auth login`, `auth logout`, `auth status` with a
+stored session, `project deployments`, `project versions`, `env projects`,
+`env pods`, `env events`, `sonar`, `sca`, `pipelinerun start --dry-run`, and
+`pipelinerun stop` on 3.16.0 and 3.16.1.
+
+The others fail, exit `1`:
+
+| Commands | KubeRocketCI | Error |
+|---|---|---|
+| `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get` | 3.15.0, 3.16.0 | The verb's context, then `unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON`: the Portal answers with its web page |
+| `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get` | 3.16.1 | A not-found message, also for an object that exists: the Portal has no route for the command. `project get`, `branch list`, `branch get`, `deployment get`, `env list` and `env get` name the object, e.g. `project "my-app" not found`; the others print `resource not found` |
+| `project build` | 3.15.0 | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build not found); upgrade the portal` |
+| `pipelinerun stop` | 3.15.0 | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/stop not found); upgrade the portal` |
+| `project build`, also with `--dry-run` | 3.16.0, 3.16.1 | `platform rejected request: Bad Request`: the Portal refuses the request body of krci |
+| `pipelinerun start` without `--dry-run` | 3.15.0 to 3.16.1 | The run is created, then `unexpected pipelinerun start response: kind "created"`. A retry creates another run |
+| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 2.6.0 needs a portal with API contract 2.x; upgrade the portal` |
 
 ## 30-second tour
 

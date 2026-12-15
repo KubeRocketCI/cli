@@ -19,6 +19,10 @@ is currently deployed.
 All accept `-o, --output` with `table` (default) or `json`; `build` also takes
 `yaml` under `--dry-run`.
 
+`list`, `get` and `build` need KubeRocketCI 3.17 or later; `deployments` and
+`versions` also work on 3.15 and 3.16. What KubeRocketCI 3.15 and 3.16 answer:
+[Portal version](../README.md#portal-version).
+
 All work in the namespace of the command: `--namespace` (`-n`), else
 `KRCI_NAMESPACE`, else `namespace` in `config.yaml`. `list`, `get` and `build`
 send it as `namespace`; `deployments` and `versions` read in it. See
@@ -548,7 +552,8 @@ rejected flag or param is reported on stderr only.
 | Branch not ready (`branch_not_ready`)            | `branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app`                  |
 | Build running (`build_in_progress`)              | The Portal message, which names the run in progress: `A build of this Branch is in progress: the PipelineRun build-my-app-feat-x-q1w2e in the namespace krci. Start a new build after this PipelineRun ends.` A Portal that sends only the status phrase gives `a build is already running for branch 'feat/x' of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
 | Portal could not evaluate state (`list_truncated`) | `portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
-| Portal too old (route missing)                   | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build not found); upgrade the portal`              |
+| KubeRocketCI 3.15.0 (route missing)              | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build not found); upgrade the portal`              |
+| KubeRocketCI 3.16.0, 3.16.1 (Portal refuses the request body) | `platform rejected request: Bad Request`; see [Portal version](../README.md#portal-version)                      |
 | Not signed in                                    | `authentication required: unauthorized: please run 'krci auth login'`                                                         |
 | Branch not found in Git at the last check (`branch_stale`) | The Portal message, which names the project and the Git branch                        |
 | No RBAC (`permission_denied`)                    | The Portal message, which names the namespace, the verb and the resource; `permission denied` when the answer has no reason   |

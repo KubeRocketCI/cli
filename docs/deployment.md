@@ -19,9 +19,8 @@ Both send the namespace of the command as `namespace`: `--namespace` (`-n`),
 else `KRCI_NAMESPACE`, else `namespace` in `config.yaml`. See
 [Namespace](../README.md#namespace).
 
-Both need a Portal with the Deployments routes (API contract 2.6.0). Against
-an older Portal they fail with
-`portal has no endpoint for this command (...); upgrade the portal`.
+Both need KubeRocketCI 3.17 or later. What KubeRocketCI 3.15 and 3.16 answer:
+[Portal version](../README.md#portal-version).
 
 ## `deployment list`
 

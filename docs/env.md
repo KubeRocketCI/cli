@@ -23,6 +23,10 @@ of that namespace.
 
 Every subcommand accepts `-o, --output` with `table` (default) or `json`.
 
+`list` and `get` need KubeRocketCI 3.17 or later; `projects`, `pods` and
+`events` also work on 3.15 and 3.16. What KubeRocketCI 3.15 and 3.16 answer:
+[Portal version](../README.md#portal-version).
+
 Every subcommand works in the namespace of the command: the namespace of the
 deployments and environments. It is `--namespace` (`-n`), else
 `KRCI_NAMESPACE`, else `namespace` in `config.yaml`. `list` and `get` send it

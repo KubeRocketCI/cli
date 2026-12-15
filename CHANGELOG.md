@@ -9,7 +9,9 @@ All JSON changes below are in one release, with no alias.
 
 ### All commands
 
-- Changed: krci pins KubeRocketCI API contract 2.6.0.
+- Changed: krci pins KubeRocketCI API contract 2.6.0: KubeRocketCI 3.17 or
+  later. What KubeRocketCI 3.15 and 3.16 answer:
+  [Portal version](README.md#portal-version).
 - Added: global flag `--namespace`, short `-n`: the namespace of the command,
   over `KRCI_NAMESPACE` and `namespace` in `config.yaml`. Every command that
   sends or reads in a namespace uses it; `sonar` and `sca` send none. It is not
@@ -30,6 +32,25 @@ All JSON changes below are in one release, with no alias.
   `-o json` output; an empty value or a value that starts with `-` is refused).
   The table prints `No <objects> found` for an empty list, and a note on
   stderr when more exist.
+- Changed: a deployment or environment name is checked before the Portal
+  call: lowercase letters, digits and `-`, starting and ending with a letter
+  or digit, at most 63 characters. Applies to `deployment get`, `env list`,
+  `get`, `projects`, `pods`, `events`, and to `pipelinerun list` with
+  `--deployment`, `--env`, `--project` and `--type`. A longer name exits `1`
+  with `<deployment> is not a valid deployment name: use at most 63
+  characters` (the placeholder and noun of the argument or flag) and nothing
+  on stdout. Before, a name of up to 253 characters went to the Portal;
+  `--project` and `--type` took any value.
+
+### `auth status`
+
+- Added: with `KRCI_TOKEN`, or a stored token whose claims cannot be read,
+  `auth status` checks the API contract version of the Portal: the same major
+  version as krci passes. Another major version, no `contractVersion`, or a
+  value that is not `major.minor.patch` exits `1` with a message that names
+  the side to upgrade; see [docs/auth.md](docs/auth.md#exit-codes). A stored
+  session with readable claims, `auth login` and every other command get no
+  version check.
 
 ### `project list`
 
@@ -149,6 +170,17 @@ All JSON changes below are in one release, with no alias.
   showed, with the same fields, in the envelope:
   `{"schemaVersion":"1","data":{"projects":[...]}}`. It reads through the
   resource routes, in `--namespace`, else the configured namespace.
+
+### `pipelinerun start`
+
+- JSON:
+  - Changed: `data` is the run the Portal created, the
+    [PipelineRun object](docs/json-schemas.md#pipelinerun-object) of
+    `pipelinerun list`. Removed: `pr`, `started`, `duration`; the object has
+    `changeNumber`, `startTime` and `completionTime`. A field with no value is
+    `null`; before, `""`.
+- Changed: the table has the `pipelinerun list` columns: `PR` becomes
+  `CHANGE`.
 
 ### `pipelinerun stop`
 

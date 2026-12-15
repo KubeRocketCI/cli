@@ -1248,16 +1248,18 @@ Common messages:
 | Portal rejects the token (401)               | `authentication required: [<context>: ]unauthorized: please run 'krci auth login'` |
 | RBAC denied (403) with no reason             | `permission denied`                                                                      |
 | Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
-| Portal too old for the command               | `portal has no endpoint for this command (<route>); upgrade the portal`                  |
+| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `project build` and `pipelinerun stop` on KubeRocketCI 3.15.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <body>`; a long body is cut and ends with `...`            |
-| Portal answers 200 with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path) | the verb's context, then `unexpected portal response: HTTP 200 with Content-Type "<type>", not JSON` |
+| Portal answers 200 with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP 200 with Content-Type "<type>", not JSON` |
 | Portal response body over 64 MiB (1 MiB for the config calls of `auth login`) | the verb's context, then `portal response too large: more than <n> bytes`                |
 | Network failure                              | the verb's context, then the transport error                                             |
 | Portal redirects to another host or port (an omitted port is the scheme's default), or from `https` to `http` | the verb's context, then `Get "<location>": redirect refused from <url> to <target>`; the target is not requested |
 
 Not-found messages of a 404 with no reason name the resource and differ per
-verb; see each verb's section.
+verb; see each verb's section. KubeRocketCI 3.16.1 answers such a 404 for a
+route that it lacks. What each command answers on KubeRocketCI 3.15 and 3.16:
+[Portal version](../README.md#portal-version).
 
 ## `krci pipelinerun list`
 
