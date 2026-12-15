@@ -23,11 +23,11 @@ of that namespace.
 
 Every subcommand accepts `-o, --output` with `table` (default) or `json`.
 
-Every subcommand takes the global flag `--namespace` (`-n`): the namespace of
-the deployments and environments. With no `--namespace`, `list` and `get`
-send no namespace and the Portal default applies; `projects`, `pods` and
-`events` read in the configured namespace. `pods` and `events` read the target
-namespace of the environment, not this one. See
+Every subcommand works in the namespace of the command: the namespace of the
+deployments and environments. It is `--namespace` (`-n`), else
+`KRCI_NAMESPACE`, else `namespace` in `config.yaml`. `list` and `get` send it
+as `namespace`; `projects`, `pods` and `events` read in it. `pods` and `events`
+read the target namespace of the environment, not this one. See
 [Namespace](../README.md#namespace).
 
 `<env>` everywhere refers to `Stage.spec.name` (the short user-facing

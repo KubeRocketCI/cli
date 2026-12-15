@@ -1,0 +1,5 @@
+{
+  "state": "notReady",
+  "reason": "notArchivedYet",
+  "retryAfterSeconds": 2
+}

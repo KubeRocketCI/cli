@@ -55,6 +55,7 @@ The orchestrator fills these; the table never hard-codes them.
 | BR-L-05 | `krci branch list {{BRANCH_PROJECT}} --limit 101`           | portal | —                    | `exit=1; stderr~/limit. must be 100 or less/; stdout!~/./`                                          |
 | BR-L-06 | `krci branch list {{BRANCH_PROJECT_MISSING}}`               | portal | —                    | `exit=1; stderr~/has no Project/`                                                                   |
 | BR-L-07 | `krci branch list {{BRANCH_PROJECT}} -n {{NAMESPACE_OTHER}}` | portal | project not in NAMESPACE_OTHER | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Project {{BRANCH_PROJECT}}/`             |
+| BR-L-08 | `KRCI_NAMESPACE={{NAMESPACE_OTHER}} krci branch list {{BRANCH_PROJECT}}` | portal | project not in NAMESPACE_OTHER; no `-n` | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Project {{BRANCH_PROJECT}}/` |
 
 ## 4. `branch get` (env: `portal`)
 

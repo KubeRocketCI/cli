@@ -10,8 +10,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/ptr"
 )
 
-// PipelineRunService: each method except Wait sends one API call. An empty
-// namespace is not sent, and the Portal default applies.
+// PipelineRunService: each method except Wait sends one API call.
 type PipelineRunService struct {
 	client    *restapi.ClientWithResponses
 	namespace string

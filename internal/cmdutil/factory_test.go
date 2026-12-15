@@ -2,7 +2,6 @@ package cmdutil
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -434,10 +433,10 @@ func TestFactoryServices_NamespaceFlag(t *testing.T) {
 		configured string
 		wantErr    string
 		// wantResource is the namespace of a resource route; wantRun the
-		// namespace query of a pipelinerun route, "-" for none.
+		// namespace query of a pipelinerun route.
 		wantResource, wantRun string
 	}{
-		{name: "no flag", configured: "ns", wantResource: "ns", wantRun: "-"},
+		{name: "no flag", configured: "ns", wantResource: "ns", wantRun: "ns"},
 		{name: "flag", flag: ptr.To("team-b"), configured: "ns", wantResource: "team-b", wantRun: "team-b"},
 		{name: "flag with no configured namespace", flag: ptr.To("team-b"), wantResource: "team-b", wantRun: "team-b"},
 		{name: "invalid flag", flag: ptr.To("Team_B"), configured: "ns",
@@ -445,6 +444,11 @@ func TestFactoryServices_NamespaceFlag(t *testing.T) {
 				"starting and ending with a letter or digit"},
 		{name: "empty flag", flag: ptr.To(""), configured: "ns", wantErr: "--namespace must not be empty"},
 		{name: "no flag and no configured namespace", wantErr: "namespace not configured"},
+		{name: "invalid configured namespace", configured: "Team_B",
+			wantErr: "configured namespace \"Team_B\" is not a valid namespace: use lowercase letters, digits and '-', " +
+				"starting and ending with a letter or digit\n\nSet it via:\n  --namespace flag\n  KRCI_NAMESPACE env var"},
+		{name: "invalid configured namespace and valid flag", flag: ptr.To("team-b"), configured: "Team_B",
+			wantResource: "team-b", wantRun: "team-b"},
 	}
 
 	for _, tt := range tests {
@@ -455,7 +459,7 @@ func TestFactoryServices_NamespaceFlag(t *testing.T) {
 
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == "/rest/v1/pipelineruns" {
-					runNS.Store(cmp.Or(r.URL.Query().Get("namespace"), "-"))
+					runNS.Store(r.URL.Query().Get("namespace"))
 				} else {
 					var body struct {
 						Namespace string `json:"namespace"`

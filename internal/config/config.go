@@ -31,6 +31,16 @@ type Config struct {
 	NamespaceFlag *string `mapstructure:"-"`
 }
 
+// CommandNamespace is --namespace when given, also empty, else Namespace. The
+// Factory gate rejects an empty or invalid result.
+func (c *Config) CommandNamespace() string {
+	if c.NamespaceFlag != nil {
+		return *c.NamespaceFlag
+	}
+
+	return c.Namespace
+}
+
 // DefaultConfigDir returns ~/.config/krci.
 func DefaultConfigDir() string {
 	home, err := os.UserHomeDir()
@@ -56,8 +66,7 @@ const (
 func AddFlags(fs *pflag.FlagSet) {
 	fs.String(flagPortalURL, "", "KubeRocketCI Portal URL")
 	fs.StringP(flagNamespace, "n", "",
-		"Namespace of the command (default: the Portal default; for project deployments, project versions "+
-			"and env projects, pods and events, the configured namespace)")
+		"Namespace of the command (default: KRCI_NAMESPACE, else namespace in config.yaml)")
 }
 
 // New builds a Loader over fs: flags > env > file > defaults. Register the

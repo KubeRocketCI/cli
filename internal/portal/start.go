@@ -40,8 +40,6 @@ var startReasons = reasonTable{
 	},
 }
 
-// PipelineRunStartService: an empty namespace is not sent, and the Portal
-// default applies.
 type PipelineRunStartService struct {
 	client    *restapi.ClientWithResponses
 	namespace string

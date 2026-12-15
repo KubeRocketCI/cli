@@ -15,7 +15,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 |--------------------------|------------------------------------------------------------|----------------|
 | `{{DEPLOYMENT_OK}}`      | A deployment with at least one environment.                | `my-pipeline`  |
 | `{{DEPLOYMENT_MISSING}}` | A deployment name that does not exist.                     | `does-not-exist-xyz` |
-| `{{NAMESPACE_OTHER}}`    | A namespace other than the Portal default, with no deployment `{{DEPLOYMENT_OK}}`. | `team-b` |
+| `{{NAMESPACE_OTHER}}`    | A namespace other than the configured one, with no deployment `{{DEPLOYMENT_OK}}`. | `team-b` |
 
 ---
 
@@ -46,3 +46,4 @@ non-zero exit, before any Portal call.
 | DEP-G-01 | `krci deployment get {{DEPLOYMENT_OK}} -o json`           | portal | —                          | `exit=0; stdout_json.name={{DEPLOYMENT_OK}}; stdout_json.environments:exists; stdout_json.portalUrl:exists`      |
 | DEP-G-02 | `krci deployment get {{DEPLOYMENT_MISSING}}`              | portal | —                          | `exit=1; stdout_empty; stderr~/has no Deployment {{DEPLOYMENT_MISSING}}/`                                        |
 | DEP-G-03 | `krci deployment get {{DEPLOYMENT_OK}} -n {{NAMESPACE_OTHER}}` | portal | —                     | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Deployment {{DEPLOYMENT_OK}}/`                         |
+| DEP-G-04 | `KRCI_NAMESPACE={{NAMESPACE_OTHER}} krci deployment get {{DEPLOYMENT_OK}}` | portal | no `-n` | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Deployment {{DEPLOYMENT_OK}}/` |

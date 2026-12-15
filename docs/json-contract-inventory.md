@@ -28,7 +28,10 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-list)
 | namespace-flag-no-config | `KRCI_NAMESPACE= krci pipelinerun list --namespace team-b -o json` | 0 | bare | empty |
 | no-namespace | `KRCI_NAMESPACE= krci pipelinerun list -o json` | 1 | empty | `Error: namespace not configured\n\nSet it via:\n  --namespace flag\n  KRCI_NAMESPACE env var\n  namespace in ~/.config/krci/config.yaml\n\nOr run: krci auth login --portal-url <url>` |
 | invalid-namespace | `krci pipelinerun list -n Team_B -o json` | 1 | empty | `Error: --namespace is not a valid namespace: use lowercase letters, digits and '-', starting and ending with a letter or digit` |
+| invalid-configured-namespace | `KRCI_NAMESPACE=Team_B krci pipelinerun list -o json` | 1 | empty | `Error: configured namespace "Team_B" is not a valid namespace: use lowercase letters, digits and '-', starting and ending with a letter or digit\n\nSet it via:\n  --namespace flag\n  KRCI_NAMESPACE env var\n  namespace in ~/.config/krci/config.yaml\n\nOr run: krci auth login --portal-url <url>` |
 | empty-namespace | `krci pipelinerun list --namespace= -o json` | 1 | empty | `Error: --namespace must not be empty` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci pipelinerun list -o json` | 0 | bare | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci pipelinerun list -o json)` | 0 | bare | empty |
 
 ## `krci pipelinerun get`
 
@@ -44,6 +47,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-get-name)
 | not-found | `krci pipelinerun get ghost -o json` | 1 | empty | `Error: The namespace ns has no PipelineRun ghost. The list call gives the PipelineRun names.` |
 | permission-denied | `krci pipelinerun get build-my-app-main-f9x8y -o json` | 1 | empty | `Error: The Caller has no permission to get PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | no-token | `KRCI_TOKEN= krci pipelinerun get review-my-app-main-s1a2b -o json` | 1 | empty | `Error: getting pipeline run: obtaining auth token: not authenticated: run 'krci auth login'` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci pipelinerun get review-my-app-main-s1a2b -o json` | 0 | bare | empty |
 
 ## `krci pipelinerun logs`
 
@@ -58,6 +62,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-logs-name)
 | task-not-found | `krci pipelinerun logs build-my-app-main-f9x8y --task lint -o json` | 1 | empty | `Error: The PipelineRun build-my-app-main-f9x8y has no Task lint. The read call of the PipelineRun gives the Task names.` |
 | unauthorized | `krci pipelinerun logs build-my-app-main-f9x8y --task compile -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci pipelinerun logs build-my-app-main-f9x8y --task compile -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci pipelinerun logs build-my-app-main-f9x8y --task compile -o json` | 0 | bare | empty |
 
 ## `krci pipelinerun start`
 
@@ -69,6 +74,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-start)
 | namespace-flag | `krci pipelinerun start my-app-release --param git-revision=main -n team-b -o json` | 0 | envelope | empty |
 | unauthorized | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci pipelinerun start my-app-release -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json', 'yaml', or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci pipelinerun start my-app-release --param git-revision=main -o json` | 0 | envelope | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci pipelinerun start my-app-release --param git-revision=main -o json)` | 0 | envelope | empty |
 
 ## `krci project build`
 
@@ -80,6 +87,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-build-name)
 | namespace-flag | `krci project build my-app --branch main --namespace team-b -o json` | 0 | envelope | empty |
 | unauthorized | `krci project build my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-reason | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci project build my-app --branch main -o json` | 0 | envelope | empty |
 
 ## `krci env projects`
 
@@ -95,6 +103,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-projects-deployment-env)
 | env-not-found | `krci env projects my-pipeline prod -o json` | 1 | error envelope | `Error: environment "prod" not found in deployment "my-pipeline"` |
 | long-deployment-name | `krci env projects llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll dev -o json` | 1 | empty | `Error: <deployment> is not a valid deployment name: use at most 63 characters` |
 | long-env-name | `krci env projects my-pipeline llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <env> is not a valid environment name: use at most 63 characters` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci env projects my-pipeline dev -o json` | 0 | envelope | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci env projects my-pipeline dev -o json)` | 0 | envelope | empty |
 
 ## `krci env pods`
 
@@ -106,6 +116,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-pods-deployment-env)
 | unauthorized | `krci env pods my-pipeline dev -o json` | 1 | error envelope | `Error: authentication required: listing pods in namespace "my-pipeline-dev": unauthorized: please run 'krci auth login'` |
 | deployment-not-found | `krci env pods my-pipeline dev -o json` | 1 | error envelope | `Error: deployment "my-pipeline" not found` |
 | env-not-found | `krci env pods my-pipeline prod -o json` | 1 | error envelope | `Error: environment "prod" not found in deployment "my-pipeline"` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci env pods my-pipeline dev -o json` | 0 | envelope | empty |
 
 ## `krci env events`
 
@@ -117,6 +128,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-events-deployment-env)
 | unauthorized | `krci env events my-pipeline dev -o json` | 1 | error envelope | `Error: authentication required: listing events in namespace "my-pipeline-dev": unauthorized: please run 'krci auth login'` |
 | deployment-not-found | `krci env events my-pipeline dev -o json` | 1 | error envelope | `Error: deployment "my-pipeline" not found` |
 | env-not-found | `krci env events my-pipeline prod -o json` | 1 | error envelope | `Error: environment "prod" not found in deployment "my-pipeline"` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci env events my-pipeline dev -o json` | 0 | envelope | empty |
 
 ## `krci auth status`
 
@@ -231,6 +243,11 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-list)
 | unauthorized | `krci project list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci project list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | insecure-portal-url | `KRCI_PORTAL_URL=http://portal.example.com krci project list -o json` | 1 | empty | `Error: invalid portal URL: must use https, or http on localhost or a loopback IP: http://portal.example.com` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci project list -o json` | 0 | bare | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci project list -o json)` | 0 | bare | empty |
+| env-namespace-over-config-file | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE=ns krci project list -o json)` | 0 | bare | empty |
+| namespace-flag-over-env | `KRCI_NAMESPACE=ns krci project list -n team-b -o json` | 0 | bare | empty |
+| namespace-flag-over-config-file | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: ns\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci project list -n team-b -o json)` | 0 | bare | empty |
 
 ## `krci project get`
 
@@ -250,6 +267,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-get-name)
 | permission-denied | `krci project get my-app -o json` | 1 | empty | `Error: The Caller has no permission to get Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unauthorized | `krci project get my-app -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci project get my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci project get my-app -o json` | 0 | bare | empty |
 
 ## `krci project versions`
 
@@ -261,6 +279,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-versions-project)
 | not-found | `krci project versions my-app -o json` | 1 | error envelope | `Error: project 'my-app' not found` |
 | unauthorized | `krci project versions my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | long-name | `krci project versions llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | error envelope | `Error: project 'llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll' not found` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci project versions my-app -o json` | 0 | envelope | empty |
 
 ## `krci project deployments`
 
@@ -270,6 +289,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-deployments-project)
 |---|---|---|---|---|
 | deployments | `krci project deployments my-app -o json` | 0 | envelope | empty |
 | unauthorized | `krci project deployments my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci project deployments my-app -o json` | 0 | envelope | empty |
 
 ## `krci deployment list`
 
@@ -291,6 +311,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-deployment-list)
 | unauthorized-plain-body | `krci deployment list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | page-not-json | `krci deployment list -o json` | 1 | empty | `Error: listing deployments: unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON` |
 | unknown-format | `krci deployment list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci deployment list -o json` | 0 | bare | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci deployment list -o json)` | 0 | bare | empty |
 
 ## `krci deployment get`
 
@@ -308,6 +330,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-deployment-get-name)
 | page-not-json | `krci deployment get my-pipeline -o json` | 1 | empty | `Error: getting deployment: unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON` |
 | long-name | `krci deployment get llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <name> is not a valid deployment name: use at most 63 characters` |
 | unknown-format | `krci deployment get my-pipeline -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci deployment get my-pipeline -o json` | 0 | bare | empty |
 
 ## `krci env list`
 
@@ -332,6 +355,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-list-deployment)
 | long-deployment-name | `krci env list llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <deployment> is not a valid deployment name: use at most 63 characters` |
 | unknown-format | `krci env list my-pipeline -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | insecure-portal-url | `KRCI_PORTAL_URL=http://portal.example.com krci env list my-pipeline -o json` | 1 | empty | `Error: invalid portal URL: must use https, or http on localhost or a loopback IP: http://portal.example.com` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci env list my-pipeline -o json` | 0 | bare | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci env list my-pipeline -o json)` | 0 | bare | empty |
 
 ## `krci pipelinerun stop`
 
@@ -349,6 +374,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-stop-name)
 | no-names | `krci pipelinerun stop -o json` | 1 | empty | `Error: requires at least one pipeline run name\n\nUsage: krci pipelinerun stop <name>... [flags]\n\nHint: to find run names: krci pipelinerun list` |
 | invalid-name | `krci pipelinerun stop build-my-app-main-r1n2g my.run -o json` | 1 | empty | `Error: <name> "my.run" must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
 | unknown-format | `krci pipelinerun stop build-my-app-main-r1n2g -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci pipelinerun stop build-my-app-main-r1n2g -o json` | 0 | bare | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci pipelinerun stop build-my-app-main-r1n2g -o json)` | 0 | bare | empty |
 
 ## `krci env get`
 
@@ -369,6 +396,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-get-deployment-env)
 | unauthorized | `krci env get my-pipeline qa -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | long-env-name | `krci env get my-pipeline llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <env> is not a valid environment name: use at most 63 characters` |
 | unknown-format | `krci env get my-pipeline qa -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci env get my-pipeline qa -o json` | 0 | bare | empty |
 
 ## `krci branch list`
 
@@ -392,6 +420,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-list-project)
 | unknown-format | `krci branch list my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | empty-cursor | `krci branch list my-app --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
 | cursor-swallows-a-flag | `krci branch list my-app --cursor --limit 5 -o json` | 1 | empty | `Error: flag needs an argument: --cursor` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci branch list my-app -o json` | 0 | bare | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci branch list my-app -o json)` | 0 | bare | empty |
 
 ## `krci branch get`
 
@@ -415,3 +445,4 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-get-project-branch)
 | dot-segment | `krci branch get my-app .. -o json` | 1 | empty | `Error: <branch> must not be "." or ".."` |
 | long-branch-name | `krci branch get my-app bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -o json` | 1 | empty | `` Error: The input is not valid. `branch` must have 253 or fewer characters. `` |
 | unknown-format | `krci branch get my-app main -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci branch get my-app main -o json` | 0 | bare | empty |

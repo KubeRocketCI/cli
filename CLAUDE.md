@@ -26,7 +26,7 @@ Portal-only: CLI talks exclusively to the portal tRPC API (Bearer idToken). No d
 - `internal/auth/` — OIDC token provider (login, refresh, env-var override)
 - `internal/cmdutil/Factory` — lazy-init: IOStreams, Config, TokenProvider, RestClient, Services (`portal.Services` over RestClient)
 - `internal/cmdutil/validate.go` — shared validators
-- `internal/config/` — Viper-based config: flags > env vars > config file > defaults
+- `internal/config/` — Viper-based config: flags > env vars > config file > defaults. `Config.CommandNamespace` is the one namespace resolution.
 - `internal/termseq/` — the terminal sequence policy: which SGR parameters and OSC 8 targets pass. Both the streams and the output primitives call it.
 - `internal/iostreams/` — process streams. `FromWriters` builds stdout and stderr as the terminal policy (`terminal.go`: what may reach a terminal) followed by one colour profile; `New` is the raw form for tests. Write styled text with `fmt`; `lipgloss.Fprint*` is banned.
 - `internal/output/` — terminal primitives (`Cell`, tables, detail lines, headings, styles); each takes an `io.Writer` and the TTY state. No `-o` knowledge. A `Cell`'s styled form is built only here; cluster text enters through `Text`, `Hyperlink` and the color constructors.
@@ -40,9 +40,10 @@ depguard and forbidigo (rules in `.golangci.yml`) enforce the module boundaries;
 The Factory validates all required backend configuration before creating RestClient:
 `PortalURL`, `ClusterName`, `Namespace`. Commands never see invalid state.
 
-### Single flag
+### Global flags
 
-`--portal-url`. Everything else (issuer, namespace, cluster) auto-discovered on login.
+- `--portal-url` (`KRCI_PORTAL_URL`). Issuer, cluster and default namespace are auto-discovered on login.
+- `--namespace`, `-n`: namespace of the command; never saved. Precedence: `--namespace` > `KRCI_NAMESPACE` > `namespace` in `config.yaml`. `Factory.Services` puts it in `portal.Target.Namespace`; every route that takes a namespace gets it. Sonar and SCA routes take none.
 
 ### Public OIDC issuer
 

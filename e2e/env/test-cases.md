@@ -142,6 +142,7 @@ prints the error envelope on stdout.
 | ENV-E-04 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_MISSING}}`              | portal | —                                  | `exit=1; stderr~/environment "{{ENV_MISSING}}" not found in deployment "{{DEPLOYMENT_OK}}"/`                       |
 | ENV-E-05 | `krci env list {{DEPLOYMENT_MISSING}}`                             | portal | deployment absent                  | `exit=1; stderr~/has no Deployment {{DEPLOYMENT_MISSING}}/; stdout_empty`                                          |
 | ENV-E-06 | `krci env list {{DEPLOYMENT_OK}} -n {{NAMESPACE_OTHER}}`           | portal | DEPLOYMENT_OK not in NAMESPACE_OTHER | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Deployment {{DEPLOYMENT_OK}}/`                       |
+| ENV-E-07 | `KRCI_NAMESPACE={{NAMESPACE_OTHER}} krci env list {{DEPLOYMENT_OK}}` | portal | DEPLOYMENT_OK not in NAMESPACE_OTHER; no `-n` | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Deployment {{DEPLOYMENT_OK}}/` |
 
 ## 8. `pods` (env: `portal`)
 

@@ -10,24 +10,20 @@ All JSON changes below are in one release, with no alias.
 ### All commands
 
 - Changed: krci pins KubeRocketCI API contract 2.6.0.
-- Added: global flag `--namespace`, short `-n`: the namespace of the command.
-  It is not saved. With `--namespace`, no configured namespace is needed. See
+- Added: global flag `--namespace`, short `-n`: the namespace of the command,
+  over `KRCI_NAMESPACE` and `namespace` in `config.yaml`. Every command that
+  sends or reads in a namespace uses it; `sonar` and `sca` send none. It is not
+  saved. With `--namespace`, no configured namespace is needed. See
   [Namespace](README.md#namespace).
-- Changed: `project list`, `project get`, `project build`, `deployment list`,
-  `deployment get`, `env list`, `env get`, `pipelinerun list`, `get`, `logs`
-  and `start` send no `namespace` with no `--namespace`, and the Portal
-  default namespace applies; `branch list`, `branch get` and
-  `pipelinerun stop` do the same. Before, they read in the configured
-  namespace (`KRCI_NAMESPACE` or `namespace` in `config.yaml`). To keep a
-  namespace that is not the Portal default, pass `--namespace`.
-  `project deployments`, `project versions`, `env projects`, `env pods` and
-  `env events` read in `--namespace`, else the configured namespace.
 - Changed: an error answer of the API with a reason tag shows the message of
   the API as is, on stderr and in the `-o json` error output, also for a tag
   that krci does not know. Before, a 404 with an unknown tag showed as
   `project '<name>' not found` or `pipeline '<name>' not found`, and other
   statuses with an unknown tag showed a generic message.
 - Changed: `namespace not configured` names `--namespace` as one way to set it.
+- Changed: a `KRCI_NAMESPACE` or `namespace` in `config.yaml` that is not a
+  namespace name fails before the first Portal call:
+  `configured namespace "<namespace>" is not a valid namespace: <rule>`.
 - Changed: `project list`, `branch list`, `deployment list` and `env list`
   read one page with one call: `--limit` (1 to 100, default 50, sent as given;
   the API refuses another value) and `--cursor` (the `nextCursor` of the

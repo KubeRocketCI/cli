@@ -216,6 +216,8 @@ var contractRows = []contractRow{
 		wantExit: 1, name: "no-namespace"},
 	{cmd: cmdPipelineRunList, args: []string{"-n", "Team_B"}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "invalid-namespace"},
+	{cmd: cmdPipelineRunList, format: formatJSON, env: map[string]string{"KRCI_NAMESPACE": "Team_B"}, fixture: "none",
+		wantExit: 1, name: "invalid-configured-namespace"},
 	{cmd: cmdPipelineRunList, args: []string{"--namespace="}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "empty-namespace"},
 
@@ -584,7 +586,86 @@ var contractRows = []contractRow{
 		wantExit: 1, name: "long-branch-name"},
 	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatUnknown, fixture: "none", wantExit: 1,
 		name: nameUnknownFormat},
+
+	{cmd: cmdPipelineRunList, format: formatJSON, env: inSelectedEnv, fixture: "runs-namespace",
+		name: nameEnvNamespace},
+	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, env: inSelectedEnv,
+		fixture: "run-namespace", name: nameEnvNamespace},
+	{cmd: cmdPipelineRunLogs, args: []string{runFailed, "--task", "compile"}, format: formatJSON, env: inSelectedEnv,
+		fixture: "logs-namespace", name: nameEnvNamespace},
+	{cmd: cmdPipelineRunStart, args: []string{startPipeline, "--param", "git-revision=main"}, format: formatJSON,
+		env: inSelectedEnv, fixture: "start-namespace", name: nameEnvNamespace},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA}, format: formatJSON, env: inSelectedEnv,
+		fixture: "stop-namespace", name: nameEnvNamespace},
+	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", "main"}, format: formatJSON, env: inSelectedEnv,
+		fixture: "build-namespace", name: nameEnvNamespace},
+	{cmd: cmdProjectList, format: formatJSON, env: inSelectedEnv, fixture: "projects-namespace",
+		name: nameEnvNamespace},
+	{cmd: cmdProjectGet, args: []string{projectName}, format: formatJSON, env: inSelectedEnv,
+		fixture: "project-read-namespace", name: nameEnvNamespace},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, env: inSelectedEnv,
+		fixture: "branches-namespace", name: nameEnvNamespace},
+	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, env: inSelectedEnv,
+		fixture: "branch-namespace", name: nameEnvNamespace},
+	{cmd: cmdDeploymentList, format: formatJSON, env: inSelectedEnv, fixture: "deployments-namespace",
+		name: nameEnvNamespace},
+	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, env: inSelectedEnv,
+		fixture: "deployment-namespace", name: nameEnvNamespace},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, env: inSelectedEnv,
+		fixture: "environments-namespace", name: nameEnvNamespace},
+	{cmd: cmdEnvGet, args: []string{envDeployment, envQA}, format: formatJSON, env: inSelectedEnv,
+		fixture: "environment-namespace", name: nameEnvNamespace},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, env: inSelectedEnv,
+		fixture: "env-projects-namespace", name: nameEnvNamespace},
+	{cmd: cmdEnvPods, args: []string{envDeployment, envName}, format: formatJSON, env: inSelectedEnv,
+		fixture: "env-namespace", name: nameEnvNamespace},
+	{cmd: cmdEnvEvents, args: []string{envDeployment, envName}, format: formatJSON, env: inSelectedEnv,
+		fixture: "env-namespace", name: nameEnvNamespace},
+	{cmd: cmdProjectVersions, args: []string{projectName}, format: formatJSON, env: inSelectedEnv,
+		fixture: "project-namespace", name: nameEnvNamespace},
+	{cmd: cmdProjectDeployments, args: []string{projectName}, format: formatJSON, env: inSelectedEnv,
+		fixture: "project-namespace", name: nameEnvNamespace},
+
+	{cmd: cmdPipelineRunList, format: formatJSON, env: noEnvNamespace, config: inSelectedConfig,
+		fixture: "runs-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdPipelineRunStart, args: []string{startPipeline, "--param", "git-revision=main"}, format: formatJSON,
+		env: noEnvNamespace, config: inSelectedConfig, fixture: "start-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA}, format: formatJSON, env: noEnvNamespace,
+		config: inSelectedConfig, fixture: "stop-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdProjectList, format: formatJSON, env: noEnvNamespace, config: inSelectedConfig,
+		fixture: "projects-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, env: noEnvNamespace,
+		config: inSelectedConfig, fixture: "branches-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdDeploymentList, format: formatJSON, env: noEnvNamespace, config: inSelectedConfig,
+		fixture: "deployments-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, env: noEnvNamespace,
+		config: inSelectedConfig, fixture: "environments-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, env: noEnvNamespace,
+		config: inSelectedConfig, fixture: "env-projects-namespace", name: nameConfigFileNamespace},
+
+	{cmd: cmdProjectList, format: formatJSON, env: map[string]string{"KRCI_NAMESPACE": baseNamespace},
+		config: inSelectedConfig, fixture: "projects", name: "env-namespace-over-config-file"},
+	{cmd: cmdProjectList, args: []string{"-n", selectedNamespace}, format: formatJSON,
+		env: map[string]string{"KRCI_NAMESPACE": baseNamespace}, fixture: "projects-namespace",
+		name: "namespace-flag-over-env"},
+	{cmd: cmdProjectList, args: []string{"-n", selectedNamespace}, format: formatJSON, env: noEnvNamespace,
+		config: "namespace: " + baseNamespace + "\n", fixture: "projects-namespace",
+		name: "namespace-flag-over-config-file"},
 }
+
+const (
+	nameEnvNamespace        = "env-namespace"
+	nameConfigFileNamespace = "config-file-namespace"
+)
+
+var (
+	inSelectedEnv = map[string]string{"KRCI_NAMESPACE": selectedNamespace}
+
+	// noEnvNamespace leaves the namespace to config.yaml.
+	noEnvNamespace = map[string]string{"KRCI_NAMESPACE": ""}
+
+	inSelectedConfig = "namespace: " + selectedNamespace + "\n"
+)
 
 // stopTooMany is one name over the 100 that one stop call takes.
 var stopTooMany = func() []string {
@@ -696,8 +777,8 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 
-	// A GET route names its namespace in params; with no --namespace the CLI
-	// sends none.
+	// getQuery is a GET route with exactly params; a namespace parameter in
+	// params is the route namespace. The sonar and sca routes take none.
 	getQuery := func(path string, params url.Values, body string) route {
 		rt := at(http.MethodGet, path, body).in(params.Get("namespace"))
 		rt.params = params
@@ -705,7 +786,14 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 
-	// inSelectedNamespace is rt for a run with --namespace selectedNamespace.
+	// typed is a GET route that takes a namespace: baseNamespace.
+	typed := func(path string, params url.Values, body string) route {
+		params = maps.Clone(params)
+		params.Set("namespace", baseNamespace)
+
+		return getQuery(path, params, body)
+	}
+
 	inSelectedNamespace := func(rt route) route {
 		rt = rt.in(selectedNamespace)
 		if rt.params != nil {
@@ -716,31 +804,31 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 
-	runs := getQuery(pathRuns, url.Values{}, "runs-page")
-	reviewRuns := getQuery(pathRuns, url.Values{
+	runs := typed(pathRuns, url.Values{}, "runs-page")
+	reviewRuns := typed(pathRuns, url.Values{
 		"project": {projectName}, "changeNumber": {"42"}, "type": {"review"}, "status": {"Failed"},
 	}, "runs-review")
-	sourceBranchRuns := getQuery(pathRuns, url.Values{
+	sourceBranchRuns := typed(pathRuns, url.Values{
 		"project": {projectName}, "sourceBranch": {sourceBranch},
 	}, "runs-source-branch")
 	liveOnly := runs
 	liveOnly.body = file("runs-live-only")
-	runRead := func(name, body string) route { return getQuery(pathRuns+"/"+name, url.Values{}, body) }
+	runRead := func(name, body string) route { return typed(pathRuns+"/"+name, url.Values{}, body) }
 	logsQuery := func(extra url.Values) url.Values {
 		q := url.Values{"task": {"compile"}}
 		maps.Copy(q, extra)
 
 		return q
 	}
-	logs := getQuery(pathRuns+"/"+runFailed+"/logs",
+	logs := typed(pathRuns+"/"+runFailed+"/logs",
 		logsQuery(url.Values{"step": {"build"}, "lines": {"50"}, "contains": {"build"}}), "logs-available")
-	logsNotReady := getQuery(pathRuns+"/"+runFailed+"/logs", logsQuery(nil), "logs-not-ready")
-	logsNoMatch := getQuery(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"contains": {"panic"}}),
+	logsNotReady := typed(pathRuns+"/"+runFailed+"/logs", logsQuery(nil), "logs-not-ready")
+	logsNoMatch := typed(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"contains": {"panic"}}),
 		"logs-no-match")
-	logsLint := getQuery(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"task": {"lint"}}), "logs-not-ready")
-	start := at(http.MethodPost, pathStart, "start-created").in("")
+	logsLint := typed(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"task": {"lint"}}), "logs-not-ready")
+	start := at(http.MethodPost, pathStart, "start-created")
 	start.bodyContains = []string{`"pipeline":"` + startPipeline + `"`}
-	build := at(http.MethodPost, pathBuild, "build-created").in("")
+	build := at(http.MethodPost, pathBuild, "build-created")
 	build.bodyContains = []string{`"project":"` + buildProject + `"`}
 	cfgRoute := at(http.MethodGet, pathConfig, "config").in("")
 
@@ -804,44 +892,45 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	buildBranch := build
 	buildBranch.bodyContains = slices.Concat(build.bodyContains, []string{`"branch":"main"`})
 
-	// stop answers a body that is exactly runs; a run with no namespace field
-	// gets the Portal default.
+	// stop answers a body that is exactly runs. The namespace of the stop
+	// route is in each run, not at the top level.
 	stop := func(runs, body string) route {
 		rt := at(http.MethodPost, pathStop, body).in("")
 		rt.bodyContains = []string{`{"runs":[` + runs + `]}`}
 
 		return rt
 	}
-	stopAB := `{"name":"` + stopRunA + `"},{"name":"` + stopRunB + `"}`
+	stopRun := func(name, ns string) string { return `{"name":"` + name + `","namespace":"` + ns + `"}` }
+	stopAB := stopRun(stopRunA, baseNamespace) + "," + stopRun(stopRunB, baseNamespace)
 	stopTooManyRuns := make([]string, 0, len(stopTooMany))
 
 	for _, name := range stopTooMany {
-		stopTooManyRuns = append(stopTooManyRuns, `{"name":"`+name+`"}`)
+		stopTooManyRuns = append(stopTooManyRuns, stopRun(name, baseNamespace))
 	}
 
-	environments := getQuery(pathEnvironments, url.Values{}, "environments-page")
-	environmentsEmpty := getQuery(pathEnvironments, url.Values{}, "environments-empty")
-	environmentsFirst := getQuery(pathEnvironments, url.Values{"limit": {"1"}}, "environments-first-page")
-	environmentsLast := getQuery(pathEnvironments, url.Values{"limit": {"1"}, "cursor": {envCursor}},
+	environments := typed(pathEnvironments, url.Values{}, "environments-page")
+	environmentsEmpty := typed(pathEnvironments, url.Values{}, "environments-empty")
+	environmentsFirst := typed(pathEnvironments, url.Values{"limit": {"1"}}, "environments-first-page")
+	environmentsLast := typed(pathEnvironments, url.Values{"limit": {"1"}, "cursor": {envCursor}},
 		"environments-last-page")
-	environmentsLimit := fail(getQuery(pathEnvironments, url.Values{"limit": {"101"}}, "environments-page"),
+	environmentsLimit := fail(typed(pathEnvironments, url.Values{"limit": {"101"}}, "environments-page"),
 		http.StatusBadRequest, file("environments-invalid-input"))
 	deploymentNotFound := file("environments-deployment-not-found")
 	environmentsDenied := file("environments-permission-denied")
 	environmentsUnauthenticated := file("environments-unauthenticated")
-	environment := getQuery(pathEnvironments+"/"+envQA, url.Values{}, "environment-qa")
-	environmentFailed := getQuery(pathEnvironments+"/"+envFailed, url.Values{}, "environment-failed")
-	environmentMissing := fail(getQuery(pathEnvironments+"/"+missingEnv, url.Values{}, "environment-qa"),
+	environment := typed(pathEnvironments+"/"+envQA, url.Values{}, "environment-qa")
+	environmentFailed := typed(pathEnvironments+"/"+envFailed, url.Values{}, "environment-failed")
+	environmentMissing := fail(typed(pathEnvironments+"/"+missingEnv, url.Values{}, "environment-qa"),
 		http.StatusNotFound, file("environments-environment-not-found"))
 
-	projects := getQuery(pathProjects, url.Values{}, "projects-page")
-	projectsWith := func(params url.Values, body string) route { return getQuery(pathProjects, params, body) }
-	projectRead := getQuery(pathProjects+"/"+projectName, url.Values{}, "project-read")
-	branchPage := func(params url.Values, body string) route { return getQuery(pathBranches, params, body) }
+	projects := typed(pathProjects, url.Values{}, "projects-page")
+	projectsWith := func(params url.Values, body string) route { return typed(pathProjects, params, body) }
+	projectRead := typed(pathProjects+"/"+projectName, url.Values{}, "project-read")
+	branchPage := func(params url.Values, body string) route { return typed(pathBranches, params, body) }
 	branchList := branchPage(url.Values{}, "branches-page")
 	// branchRead matches the branch segment as sent: escaped.
 	branchRead := func(name, escaped, body string) route {
-		rt := getQuery(pathBranches+"/"+name, url.Values{}, body)
+		rt := typed(pathBranches+"/"+name, url.Values{}, body)
 		rt.escapedPath = pathBranches + "/" + escaped
 
 		return rt
@@ -849,14 +938,14 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	branchMain := branchRead("main", "main", "branch-main")
 	branchReleaseRead := branchRead(branchRelease, "release%2F1.0", "branch-release")
 
-	deployments := getQuery(pathDeployments, url.Values{}, "deployments-page")
-	deploymentsEmpty := getQuery(pathDeployments, url.Values{}, "deployments-empty")
-	deploymentsFirst := getQuery(pathDeployments, url.Values{"limit": {"1"}}, "deployments-first")
-	deploymentsLast := getQuery(pathDeployments, url.Values{"limit": {"1"}, "cursor": {deploymentsCursor}},
+	deployments := typed(pathDeployments, url.Values{}, "deployments-page")
+	deploymentsEmpty := typed(pathDeployments, url.Values{}, "deployments-empty")
+	deploymentsFirst := typed(pathDeployments, url.Values{"limit": {"1"}}, "deployments-first")
+	deploymentsLast := typed(pathDeployments, url.Values{"limit": {"1"}, "cursor": {deploymentsCursor}},
 		"deployments-last")
-	deploymentsBadLimit := getQuery(pathDeployments, url.Values{"limit": {"101"}}, "deployments-page")
+	deploymentsBadLimit := typed(pathDeployments, url.Values{"limit": {"101"}}, "deployments-page")
 	deployment := func(name string) route {
-		return getQuery(pathDeployments+"/"+name, url.Values{}, "deployment-read")
+		return typed(pathDeployments+"/"+name, url.Values{}, "deployment-read")
 	}
 
 	return map[string][]route{
@@ -909,12 +998,13 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"sca-503":          {fail(scaList, http.StatusServiceUnavailable, file("sca-unavailable"))},
 		"sca-504":          {fail(scaList, http.StatusGatewayTimeout, file("sca-gateway-timeout"))},
 
-		"stop":         {stop(stopAB, "stop-stopping")},
-		"stop-skipped": {stop(`{"name":"`+stopRunA+`"},{"name":"`+runSucceeded+`"}`, "stop-skipped")},
-		"stop-failed":  {stop(stopAB, "stop-failed")},
+		"stop": {stop(stopAB, "stop-stopping")},
+		"stop-skipped": {stop(stopRun(stopRunA, baseNamespace)+","+stopRun(runSucceeded, baseNamespace),
+			"stop-skipped")},
+		"stop-failed": {stop(stopAB, "stop-failed")},
 		"stop-too-many": {fail(stop(strings.Join(stopTooManyRuns, ","), "stop-stopping"),
 			http.StatusBadRequest, file("stop-too-many"))},
-		"stop-namespace": {stop(`{"name":"`+stopRunA+`","namespace":"`+selectedNamespace+`"}`, "stop-namespace")},
+		"stop-namespace": {stop(stopRun(stopRunA, selectedNamespace), "stop-namespace")},
 		"stop-403": {fail(stop(stopAB, "stop-stopping"), http.StatusForbidden,
 			file("stop-permission-denied"))},
 		"stop-401": {deny(stop(stopAB, "stop-stopping"))},
@@ -922,9 +1012,17 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"env-projects-namespace": {
 			inSelectedNamespace(stages), inSelectedNamespace(pipeline), inSelectedNamespace(apps),
 		},
+		// pods and events stay in the target namespace of the environment.
+		"env-namespace": {
+			inSelectedNamespace(stages), inSelectedNamespace(pipeline), inSelectedNamespace(apps), pods, events,
+		},
+		"project-namespace": {
+			inSelectedNamespace(codebase), inSelectedNamespace(streams), inSelectedNamespace(branches),
+			inSelectedNamespace(cdpipelines), inSelectedNamespace(stages), inSelectedNamespace(projectApps),
+		},
 		"environments":            {environments},
 		"environments-empty":      {environmentsEmpty},
-		"environments-new-field":  {getQuery(pathEnvironments, url.Values{}, "environments-new-field")},
+		"environments-new-field":  {typed(pathEnvironments, url.Values{}, "environments-new-field")},
 		"environments-first-page": {environmentsFirst},
 		"environments-last-page":  {environmentsLast},
 		"environments-namespace":  {inSelectedNamespace(environments)},
@@ -934,7 +1032,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"environments-401":        {fail(environments, http.StatusUnauthorized, environmentsUnauthenticated)},
 		"environment":             {environment},
 		"environment-failed":      {environmentFailed},
-		"environment-new-field":   {getQuery(pathEnvironments+"/"+envQA, url.Values{}, "environment-new-field")},
+		"environment-new-field":   {typed(pathEnvironments+"/"+envQA, url.Values{}, "environment-new-field")},
 		"environment-namespace":   {inSelectedNamespace(environment)},
 		"environment-404-deployment": {
 			fail(environment, http.StatusNotFound, deploymentNotFound)},
@@ -961,7 +1059,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"projects-401":               {fail(projects, http.StatusUnauthorized, file("unauthenticated"))},
 		"project-read":               {projectRead},
 		"project-read-namespace":     {inSelectedNamespace(projectRead)},
-		"project-read-new-field":     {getQuery(pathProjects+"/"+projectName, url.Values{}, "project-read-new-field")},
+		"project-read-new-field":     {typed(pathProjects+"/"+projectName, url.Values{}, "project-read-new-field")},
 		"project-404":                {fail(projectRead, http.StatusNotFound, file("project-not-found"))},
 		"project-404-unknown-reason": {fail(projectRead, http.StatusNotFound, unknownReason)},
 		"project-404-status-phrase": {

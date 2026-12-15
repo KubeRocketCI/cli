@@ -147,7 +147,7 @@ flag-value guard (`cmdutil.FinalizeTree`).
 ## 3. Global flag wiring (env: `offline`)
 
 The persistent flags are `--portal-url`, which also binds to
-`KRCI_PORTAL_URL`, and `--namespace` (`-n`), which binds to no variable. Each row runs under an empty `HOME` with `KRCI_TOKEN`,
+`KRCI_PORTAL_URL`, and `--namespace` (`-n`), which wins over `KRCI_NAMESPACE`. Each row runs under an empty `HOME` with `KRCI_TOKEN`,
 `KRCI_CLUSTER_NAME` and `KRCI_NAMESPACE` set, so the command reaches the
 portal dial without a stored session. The unresolvable host in stderr shows
 which URL was used.
@@ -160,6 +160,9 @@ which URL was used.
 | PR-G-04  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns KRCI_PORTAL_URL=https://env.example.invalid krci --portal-url https://flag.example.invalid pipelinerun list` | offline | env var exported | `exit=1; stderr~/flag\.example\.invalid/; stderr!~/env\.example\.invalid/` |
 | PR-G-05  | `krci --help`                                                           | offline | —                                          | `exit=0; stdout~/-n, --namespace string/`                              |
 | PR-G-06  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list -n Team_B` | offline | — | `exit=1; stderr~/--namespace is not a valid namespace/; stderr!~/invalid\.example\.invalid/` |
+| PR-G-07  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list` | offline | — | `exit=1; stderr~/namespace=ns/` _(no `-n`: `KRCI_NAMESPACE` is sent)_ |
+| PR-G-08  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list -n team-b` | offline | — | `exit=1; stderr~/namespace=team-b/; stderr!~/namespace=ns/` _(`-n` wins over `KRCI_NAMESPACE`)_ |
+| PR-G-09  | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=Team_B krci --portal-url https://invalid.example.invalid pipelinerun list` | offline | — | `exit=1; stderr~/configured namespace "Team_B" is not a valid namespace/; stderr!~/invalid\.example\.invalid/` |
 
 ## 4. `list` — filters against a real portal (env: `portal`)
 

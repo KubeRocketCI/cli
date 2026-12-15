@@ -21,9 +21,9 @@ status is `created`.
 
 ## Namespace
 
-Both take the global flag `--namespace` (`-n`) and send its value as
-`namespace`. With no `--namespace`, the CLI sends no `namespace`, and the
-Portal default namespace applies. See [Namespace](../README.md#namespace).
+Both send the namespace of the command as `namespace`: `--namespace` (`-n`),
+else `KRCI_NAMESPACE`, else `namespace` in `config.yaml`. See
+[Namespace](../README.md#namespace).
 
 ## Errors
 

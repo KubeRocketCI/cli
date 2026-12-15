@@ -64,7 +64,9 @@ func TestList_EmptyProject(t *testing.T) {
 func TestList_SendsTheLimitAsGiven(t *testing.T) {
 	t.Parallel()
 
-	for argv, want := range map[string]string{"": "", "0": "limit=0", "-1": "limit=-1", "101": "limit=101"} {
+	for argv, want := range map[string]string{
+		"": "namespace=ns", "0": "limit=0&namespace=ns", "-1": "limit=-1&namespace=ns", "101": "limit=101&namespace=ns",
+	} {
 		var query string
 
 		f, _ := cmdtest.NewPortalFactory(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
