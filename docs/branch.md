@@ -15,6 +15,9 @@ stays `null`. `-o` takes `table` (default) or `json`. Schemas:
 [`branch list`](json-schemas.md#krci-branch-list-project),
 [`branch get`](json-schemas.md#krci-branch-get-project-branch).
 
+Both need KubeRocketCI 3.17 or later. What KubeRocketCI 3.15 and 3.16 answer:
+[Portal version](../README.md#portal-version).
+
 API contract 2.6.0 adds the field `stale`. A Portal before 2.6.0 sends no
 `stale`: the table shows `-` for it, and `available` there means only that the
 status is `created`.

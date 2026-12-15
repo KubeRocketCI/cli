@@ -20,9 +20,10 @@ and their `-o json` output has the field names of the API. `-o` takes `table` (d
 or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
 `-o`) — see below.
 
-`list`, `get`, `logs`, `stop` and `project build` need KubeRocketCI 3.17 or
-later (krci-portal 0.11.0 or later, API contract 2.6.0); an older Portal answers
-`portal has no endpoint for this command (...); upgrade the portal`.
+`list`, `get`, `logs`, `start` without `--dry-run` and `project build` need
+KubeRocketCI 3.17 or later (krci-portal 0.11.0 or later, API contract 2.6.0);
+`stop` needs 3.16.0 or later. What KubeRocketCI 3.15 and 3.16 answer:
+[Portal version](../README.md#portal-version).
 
 ## Namespace
 
