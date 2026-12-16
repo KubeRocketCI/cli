@@ -2,6 +2,32 @@
 ## [Unreleased]
 
 
+<a name="v0.25.0"></a>
+## [v0.25.0] - 2026-12-16
+### Features
+
+- Print the error tag and request id of branch create
+- Add branch create to create a Branch of a Project
+- Pin Portal API contract 3.1.0
+
+### Bug Fixes
+
+- Quote the branch name of the branch_exists hint for the shell
+- Accept only 201 as the success of branch create
+- Show the Portal message of an error envelope, not the raw body
+
+### Testing
+
+- Run e2e branch create rows only on request, with per-run names
+- Use the Portal invalid_input text for a name ending with a dot
+
+### Documentation
+
+- List branch create in the README commands and namespace tables
+- Bound the branch create wait loop and stop it on a krci failure
+- Name a full commit hash and no release branch in branch create
+
+
 <a name="v0.24.0"></a>
 ## [v0.24.0] - 2026-12-16
 ### Features
@@ -24,6 +50,10 @@
 - Map the SCA project detail without the list type
 - Read the default Branch in one place
 - Build sca and sonar against the contract 3.0.0 client
+
+### Routine
+
+- Generate CHANGELOG.md for v0.24.0
 
 
 <a name="v0.23.0"></a>
@@ -479,7 +509,8 @@ env get, env pods, env events and deployment get with
 - secure token storage and validate refresh issuer URL
 
 
-[Unreleased]: https://github.com/KubeRocketCI/cli/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/KubeRocketCI/cli/compare/v0.25.0...HEAD
+[v0.25.0]: https://github.com/KubeRocketCI/cli/compare/v0.24.0...v0.25.0
 [v0.24.0]: https://github.com/KubeRocketCI/cli/compare/v0.23.0...v0.24.0
 [v0.23.0]: https://github.com/KubeRocketCI/cli/compare/v0.22.0...v0.23.0
 [v0.22.0]: https://github.com/KubeRocketCI/cli/compare/v0.21.0...v0.22.0
