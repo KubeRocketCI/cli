@@ -397,12 +397,13 @@ gives `skipped` with `not_found` and exits `0`; a script reads `results`. A
 repeated name gives one result and one call. More than 100 names fails before
 any call: `at most 100 pipeline run names, got <n>`.
 
-An error of the call of one run (an error answer such as `500` or `403`, or a
-network error) gives that run `failed` with reason `error` and the namespace of
-the command; the next call goes on and the command exits `1`. A rejected token
-(`401`) or an interrupt ends the command with that error and prints nothing on
-stdout; no later name is sent, and the runs of the calls before may be
-stopping.
+An error answer of the call of one run (such as `500` or `403`) gives that run
+`failed` with reason `error` and the namespace of the command; the next call
+goes on and the command exits `1`. A rejected token (`401`), a route-missing
+`404` (`portal has no endpoint for this command (...); upgrade the portal`), a
+call that got no HTTP answer (connection error, timeout) or an interrupt ends
+the command with that error and prints nothing on stdout; no later name is
+sent, and the runs of the calls before may be stopping.
 
 ```bash
 # Stop the Review runs of a change: up to 50 of the newest; an ended run gives skipped

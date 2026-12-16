@@ -176,6 +176,42 @@ func TestStop_TableHasOneRowForEachRunAndFailsWhenARunFailed(t *testing.T) {
 	}
 }
 
+func TestStop_MissingRouteOnTheSecondNameEndsTheCommandWithTheUpgradeHint(t *testing.T) {
+	t.Parallel()
+
+	var paths []string
+
+	f, out := cmdtest.NewPortalFactory(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.URL.Path)
+
+		w.Header().Set("Content-Type", "application/json")
+
+		if path.Base(r.URL.Path) == "run-b" {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"message":"Route PATCH:/rest/v1/pipelineruns/run-b not found",` +
+				`"error":"Not Found","statusCode":404}`))
+
+			return
+		}
+
+		_, _ = w.Write([]byte(`{"namespace":"ns","name":"` + path.Base(r.URL.Path) + `","result":"stopping"}`))
+	}))
+
+	err := cmdtest.Execute(NewCmdStop, f, []string{"run-a", "run-b", "run-c"})
+	if err == nil || !strings.Contains(err.Error(),
+		"portal has no endpoint for this command (Route PATCH:/rest/v1/pipelineruns/run-b not found); upgrade the portal") {
+		t.Fatalf("want the upgrade hint, got %v", err)
+	}
+
+	if out.Len() != 0 {
+		t.Errorf("want no output, got:\n%s", out.String())
+	}
+
+	if len(paths) != 2 {
+		t.Errorf("want 2 calls, got %v", paths)
+	}
+}
+
 func TestStop_UnauthorizedOnTheSecondNameEndsTheCommand(t *testing.T) {
 	t.Parallel()
 

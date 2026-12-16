@@ -569,6 +569,8 @@ var verbRows = []contractRow{
 		wantExit: 1, name: "permission-denied"},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop-401",
 		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop-404",
+		wantExit: 1, name: "route-missing"},
 	{cmd: cmdPipelineRunStop, format: formatJSON, fixture: "none", wantExit: 1, name: "no-names"},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA, "My_Run"}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "invalid-name"},
@@ -1086,6 +1088,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"stop-dotted":    {stop(stopRunDotted, "stop-dotted-skipped")},
 		"stop-403":       {stopA, fail(stopB, http.StatusForbidden, file("stop-permission-denied"))},
 		"stop-401":       {deny(stopA), deny(stopB)},
+		"stop-404":       {stopA, fail(stopB, http.StatusNotFound, file("stop-route-missing"))},
 
 		"env-projects-namespace": {
 			inSelectedNamespace(stages), inSelectedNamespace(pipeline), inSelectedNamespace(apps),
