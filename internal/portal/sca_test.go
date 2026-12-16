@@ -3,7 +3,10 @@ package portal
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -19,7 +22,7 @@ func TestSCAService_List_Success(t *testing.T) {
 	t.Parallel()
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/rest/v1/sca/list" {
+		if r.URL.Path != "/rest/v1/sca/projects" {
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
 		q := r.URL.Query()
@@ -43,7 +46,7 @@ func TestSCAService_List_Success(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	got, err := NewSCAService(client).List(context.Background(), SCAListParams{
+	got, err := NewSCAService(client, testNamespace).List(context.Background(), SCAListParams{
 		Page: 2, PageSize: 25, Search: "pay",
 	})
 	if err != nil {
@@ -72,7 +75,7 @@ func TestSCAService_List_IncludesInactiveAndChildrenFlipsFlags(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	_, err := NewSCAService(client).List(context.Background(), SCAListParams{
+	_, err := NewSCAService(client, testNamespace).List(context.Background(), SCAListParams{
 		IncludeInactive: true, IncludeChildren: true,
 	})
 	if err != nil {
@@ -91,7 +94,7 @@ func TestSCAService_List_EmptyResult_InitialisesItemsSlice(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	got, err := NewSCAService(client).List(context.Background(), SCAListParams{})
+	got, err := NewSCAService(client, testNamespace).List(context.Background(), SCAListParams{})
 	if err != nil {
 		t.Fatalf("List error: %v", err)
 	}
@@ -109,7 +112,7 @@ func TestSCAService_List_401(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	_, err := NewSCAService(client).List(context.Background(), SCAListParams{})
+	_, err := NewSCAService(client, testNamespace).List(context.Background(), SCAListParams{})
 	if !errors.Is(err, ErrUnauthorized) {
 		t.Fatalf("want ErrUnauthorized, got %v", err)
 	}
@@ -131,7 +134,7 @@ func TestSCAService_List_GatewayStatuses_MapToUpstreamUnavailable(t *testing.T) 
 			client, closer := newTestClient(t, handler)
 			defer closer()
 
-			_, err := NewSCAService(client).List(context.Background(), SCAListParams{})
+			_, err := NewSCAService(client, testNamespace).List(context.Background(), SCAListParams{})
 			if !errors.Is(err, ErrUpstreamUnavailable) {
 				t.Fatalf("want ErrUpstreamUnavailable, got %v", err)
 			}
@@ -146,11 +149,10 @@ func TestSCAService_Get_Success_ExplicitBranch(t *testing.T) {
 	t.Parallel()
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/rest/v1/sca/get" {
+		if r.URL.Path != scaPath(testSCABranch) {
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
-		q := r.URL.Query()
-		if q.Get("codebase") != testCodebase || q.Get("branch") != testSCABranch {
+		if r.URL.RawQuery != "" {
 			t.Fatalf("unexpected query: %s", r.URL.RawQuery)
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -164,7 +166,7 @@ func TestSCAService_Get_Success_ExplicitBranch(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	got, err := NewSCAService(client).Get(context.Background(), testCodebase, testSCABranch)
+	got, err := NewSCAService(client, testNamespace).Get(context.Background(), testCodebase, testSCABranch)
 	if err != nil {
 		t.Fatalf("Get error: %v", err)
 	}
@@ -176,89 +178,238 @@ func TestSCAService_Get_Success_ExplicitBranch(t *testing.T) {
 	}
 }
 
-func TestSCAService_Get_OmitsBranchWhenEmpty(t *testing.T) {
-	t.Parallel()
+func scaPath(branch string) string {
+	return "/rest/v1/projects/" + testCodebase + "/branches/" + branch + "/sca"
+}
+
+// scaRequest is one request an SCA call sends.
+type scaRequest struct {
+	method, escapedPath, query string
+}
+
+// scaServer answers GET of the project with projectStatus and projectBody,
+// every other request with answer. It records each request.
+func scaServer(
+	t *testing.T, projectStatus int, projectBody, answer string,
+) (*SCAService, *[]scaRequest) {
+	t.Helper()
+
+	var requests []scaRequest
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		if got := r.URL.Query().Get("branch"); got != "" {
-			t.Fatalf("branch should not be set, got %q", got)
+		requests = append(requests, scaRequest{r.Method, r.URL.EscapedPath(), r.URL.RawQuery})
+
+		if r.URL.Path == "/rest/v1/projects/"+testCodebase {
+			writeJSON(w, projectStatus, projectBody)
+
+			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"status":"NONE"}`))
+
+		writeJSON(w, http.StatusOK, answer)
 	}
 
 	client, closer := newTestClient(t, handler)
-	defer closer()
+	t.Cleanup(closer)
 
-	got, err := NewSCAService(client).Get(context.Background(), testCodebase, "")
-	if err != nil {
-		t.Fatalf("Get error: %v", err)
+	return NewSCAService(client, testNamespace), &requests
+}
+
+const (
+	scaNoneAnswer       = `{"status":"NONE","items":[],"totalCount":0,"truncated":false}`
+	scaDefaultBranchOf  = `{"name":"my-service","namespace":"ns","defaultBranch":"%s","available":true}`
+	scaNoDefaultBranch  = `{"name":"my-service","namespace":"ns","defaultBranch":null,"available":true}`
+	scaProjectNotFound  = `{"error":{"code":"NOT_FOUND","reason":"project_not_found","message":"The namespace ns has no Project my-service."}}`
+	scaDiscoverNotFound = "project my-service not found — use 'krci sca list --search=my-service' " +
+		"to find projects known to Dep-Track"
+)
+
+func TestSCAService_BranchSegment(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		branch      string
+		defaultOf   string
+		wantRequest []string
+	}{
+		"explicit branch makes no project read": {
+			branch:      "main",
+			wantRequest: []string{scaPath("main")},
+		},
+		"explicit branch with a slash": {
+			branch:      "release/1.0",
+			wantRequest: []string{scaPath("release%2F1.0")},
+		},
+		"default branch is read from the project": {
+			defaultOf: "develop",
+			wantRequest: []string{
+				"/rest/v1/projects/" + testCodebase,
+				scaPath("develop"),
+			},
+		},
+		"default branch with a slash": {
+			defaultOf: "feature/x",
+			wantRequest: []string{
+				"/rest/v1/projects/" + testCodebase,
+				scaPath("feature%2Fx"),
+			},
+		},
 	}
-	if got.Status != SCAStatusNone {
-		t.Errorf("want NONE, got %s", got.Status)
-	}
-	if got.Project != nil || got.Metrics != nil {
-		t.Errorf("NONE payload must leave project/metrics nil, got %+v", got)
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			svc, requests := scaServer(t, http.StatusOK, fmt.Sprintf(scaDefaultBranchOf, tt.defaultOf),
+				`{"status":"NONE"}`)
+
+			got, err := svc.Get(context.Background(), testCodebase, tt.branch)
+			if err != nil {
+				t.Fatalf("Get error: %v", err)
+			}
+			if got.Status != SCAStatusNone {
+				t.Errorf("want NONE, got %s", got.Status)
+			}
+			if got.Project != nil || got.Metrics != nil {
+				t.Errorf("NONE payload must leave project/metrics nil, got %+v", got)
+			}
+
+			assertSCAPaths(t, *requests, tt.wantRequest)
+
+			if tt.defaultOf != "" && (*requests)[0].query != "namespace="+testNamespace {
+				t.Errorf("project read query = %q, want the target namespace", (*requests)[0].query)
+			}
+		})
 	}
 }
 
-func TestSCAService_Get_404_ProjectNotFound_WithExplicitBranch(t *testing.T) {
+func TestSCAService_ComponentsAndFindings_BranchSegment(t *testing.T) {
 	t.Parallel()
 
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-		w.Write([]byte(`{"reason":"project_not_found","message":"Codebase 'nope' not found"}`))
+	calls := map[string]struct {
+		suffix string
+		call   func(*SCAService, string) error
+	}{
+		"components": {
+			"/components",
+			func(s *SCAService, branch string) error {
+				_, err := s.Components(context.Background(), SCAComponentsParams{Codebase: testCodebase, Branch: branch})
+				return err
+			},
+		},
+		"findings": {
+			"/findings",
+			func(s *SCAService, branch string) error {
+				_, err := s.Findings(context.Background(), SCAFindingsParams{Codebase: testCodebase, Branch: branch})
+				return err
+			},
+		},
 	}
-	client, closer := newTestClient(t, handler)
-	defer closer()
 
-	_, err := NewSCAService(client).Get(context.Background(), "nope", "main")
-	if err == nil {
-		t.Fatal("expected error")
-	}
-	if !errors.Is(err, ErrNotFound) {
-		t.Errorf("want wrap of ErrNotFound, got %v", err)
-	}
-	if !strings.Contains(err.Error(), "project nope not found") {
-		t.Errorf("unexpected message: %v", err)
+	for name, tt := range calls {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			t.Run("explicit branch with a slash", func(t *testing.T) {
+				t.Parallel()
+
+				svc, requests := scaServer(t, http.StatusOK, "", scaNoneAnswer)
+
+				if err := tt.call(svc, "release/1.0"); err != nil {
+					t.Fatalf("call error: %v", err)
+				}
+
+				assertSCAPaths(t, *requests, []string{scaPath("release%2F1.0") + tt.suffix})
+			})
+
+			t.Run("default branch with a slash", func(t *testing.T) {
+				t.Parallel()
+
+				svc, requests := scaServer(t, http.StatusOK, fmt.Sprintf(scaDefaultBranchOf, "feature/x"), scaNoneAnswer)
+
+				if err := tt.call(svc, ""); err != nil {
+					t.Fatalf("call error: %v", err)
+				}
+
+				assertSCAPaths(t, *requests, []string{
+					"/rest/v1/projects/" + testCodebase,
+					scaPath("feature%2Fx") + tt.suffix,
+				})
+			})
+
+			t.Run("no default branch makes no scan read", func(t *testing.T) {
+				t.Parallel()
+
+				svc, requests := scaServer(t, http.StatusOK, scaNoDefaultBranch, scaNoneAnswer)
+
+				err := tt.call(svc, "")
+				if !errors.Is(err, ErrNotFound) {
+					t.Fatalf("want wrap of ErrNotFound, got %v", err)
+				}
+
+				assertSCAPaths(t, *requests, []string{"/rest/v1/projects/" + testCodebase})
+			})
+		})
 	}
 }
 
-func TestSCAService_Get_404_DefaultBranchMissing_DistinguishedInMessage(t *testing.T) {
-	t.Parallel()
+func assertSCAPaths(t *testing.T, got []scaRequest, want []string) {
+	t.Helper()
 
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-		w.Write([]byte(`{"reason":"default_branch_missing","message":"Codebase 'foo' has no spec.defaultBranch configured"}`))
-	}
-	client, closer := newTestClient(t, handler)
-	defer closer()
+	paths := make([]string, 0, len(got))
+	for _, r := range got {
+		if r.method != http.MethodGet {
+			t.Errorf("method = %s, want GET", r.method)
+		}
 
-	_, err := NewSCAService(client).Get(context.Background(), "foo", "")
-	if err == nil {
-		t.Fatal("expected error")
+		paths = append(paths, r.escapedPath)
 	}
-	if !strings.Contains(err.Error(), "has no spec.defaultBranch") {
-		t.Errorf("expected default-branch-missing hint, got %v", err)
+
+	if !slices.Equal(paths, want) {
+		t.Errorf("requests:\n got  %q\n want %q", paths, want)
 	}
 }
 
-func TestSCAService_Get_404_ProjectNotFound_NoBranch_GenericHint(t *testing.T) {
+func TestSCAService_NoBranch_ProjectReadErrors(t *testing.T) {
 	t.Parallel()
 
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-		w.Write([]byte(`{"reason":"project_not_found","message":"Codebase 'foo' not found"}`))
+	tests := map[string]struct {
+		status   int
+		body     string
+		sentinel error
+		wantMsg  string
+	}{
+		"project not found, no Portal message": {
+			http.StatusNotFound, `not found`, ErrNotFound, scaDiscoverNotFound,
+		},
+		"project not found, Portal message": {
+			http.StatusNotFound, scaProjectNotFound, ErrNotFound, "The namespace ns has no Project my-service.",
+		},
+		"no default branch": {
+			http.StatusOK, scaNoDefaultBranch, ErrNotFound,
+			"project my-service has no spec.defaultBranch configured — pass --branch explicitly",
+		},
+		"unauthorized": {http.StatusUnauthorized, ``, ErrUnauthorized, ""},
 	}
-	client, closer := newTestClient(t, handler)
-	defer closer()
 
-	_, err := NewSCAService(client).Get(context.Background(), "foo", "")
-	if err == nil {
-		t.Fatal("expected error")
-	}
-	if !strings.Contains(err.Error(), "use 'krci sca list --search=foo'") {
-		t.Errorf("expected discover hint, got %v", err)
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			svc, requests := scaServer(t, tt.status, tt.body, scaNoneAnswer)
+
+			_, err := svc.Get(context.Background(), testCodebase, "")
+			if !errors.Is(err, tt.sentinel) {
+				t.Fatalf("want %v, got %v", tt.sentinel, err)
+			}
+
+			if tt.wantMsg != "" && !strings.Contains(err.Error(), tt.wantMsg) {
+				t.Errorf("message:\n got  %q\n want %q", err.Error(), tt.wantMsg)
+			}
+
+			if len(*requests) != 1 {
+				t.Errorf("want only the project read, got %+v", *requests)
+			}
+		})
 	}
 }
 
@@ -267,8 +418,8 @@ func TestSCAService_Components_Success_ForwardsFilters(t *testing.T) {
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		if q.Get("codebase") != testCodebase || q.Get("branch") != testSCABranch {
-			t.Fatalf("unexpected scope: %s", r.URL.RawQuery)
+		if r.URL.Path != scaPath(testSCABranch)+"/components" {
+			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
 		if q.Get("onlyOutdated") != qTrue || q.Get("onlyDirect") != qTrue {
 			t.Fatalf("expected passthrough of filters: %s", r.URL.RawQuery)
@@ -280,7 +431,7 @@ func TestSCAService_Components_Success_ForwardsFilters(t *testing.T) {
 		w.Write([]byte(`{
 			"status": "OK",
 			"items": [
-				{"uuid":"c1","name":"log4j-core","version":"2.11.2","latestVersion":"2.24.0","outdated":true,
+				{"uuid":"c1","name":"log4j-core","version":"2.11.2",
 				 "metrics": {"critical": 1, "high": 0, "medium": 0, "low": 0, "unassigned": 0, "vulnerabilities": 1}}
 			],
 			"totalCount": 120
@@ -290,14 +441,14 @@ func TestSCAService_Components_Success_ForwardsFilters(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	got, err := NewSCAService(client).Components(context.Background(), SCAComponentsParams{
+	got, err := NewSCAService(client, testNamespace).Components(context.Background(), SCAComponentsParams{
 		Codebase: testCodebase, Branch: testSCABranch, Page: 1, PageSize: 50,
 		OnlyOutdated: true, OnlyDirect: true,
 	})
 	if err != nil {
 		t.Fatalf("Components error: %v", err)
 	}
-	if got.Status != SCAStatusOK || got.TotalCount != 120 || !got.Items[0].Outdated {
+	if got.Status != SCAStatusOK || got.TotalCount != 120 || got.Items[0].Metrics.Critical != 1 {
 		t.Errorf("unexpected: %+v", got)
 	}
 }
@@ -320,8 +471,8 @@ func TestSCAService_Components_OmitsOptionalFiltersWhenFalse(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	_, err := NewSCAService(client).Components(context.Background(), SCAComponentsParams{
-		Codebase: testCodebase,
+	_, err := NewSCAService(client, testNamespace).Components(context.Background(), SCAComponentsParams{
+		Codebase: testCodebase, Branch: testSCABranch,
 	})
 	if err != nil {
 		t.Fatalf("Components error: %v", err)
@@ -343,8 +494,8 @@ func TestSCAService_Components_SendsSeverityCSVWhenProvided(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	_, err := NewSCAService(client).Components(context.Background(), SCAComponentsParams{
-		Codebase: testCodebase,
+	_, err := NewSCAService(client, testNamespace).Components(context.Background(), SCAComponentsParams{
+		Codebase: testCodebase, Branch: testSCABranch,
 		Severity: []string{"CRITICAL", "HIGH"},
 	})
 	if err != nil {
@@ -363,8 +514,8 @@ func TestSCAService_Components_TruncatedFieldPropagates(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	got, err := NewSCAService(client).Components(context.Background(), SCAComponentsParams{
-		Codebase: testCodebase,
+	got, err := NewSCAService(client, testNamespace).Components(context.Background(), SCAComponentsParams{
+		Codebase: testCodebase, Branch: testSCABranch,
 		Severity: []string{"HIGH"},
 	})
 	if err != nil {
@@ -386,8 +537,8 @@ func TestSCAService_Components_NONE_InitialisesItemsSlice(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	got, err := NewSCAService(client).Components(context.Background(), SCAComponentsParams{
-		Codebase: testCodebase,
+	got, err := NewSCAService(client, testNamespace).Components(context.Background(), SCAComponentsParams{
+		Codebase: testCodebase, Branch: testSCABranch,
 	})
 	if err != nil {
 		t.Fatalf("Components error: %v", err)
@@ -421,8 +572,8 @@ func TestSCAService_Findings_Success_PassesSourceAndSuppressed(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	got, err := NewSCAService(client).Findings(context.Background(), SCAFindingsParams{
-		Codebase: testCodebase, IncludeSuppressed: true, Source: "NVD",
+	got, err := NewSCAService(client, testNamespace).Findings(context.Background(), SCAFindingsParams{
+		Codebase: testCodebase, Branch: testSCABranch, IncludeSuppressed: true, Source: "NVD",
 	})
 	if err != nil {
 		t.Fatalf("Findings error: %v", err)
@@ -449,7 +600,9 @@ func TestSCAService_Findings_DefaultSuppressedIsFalse(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	_, err := NewSCAService(client).Findings(context.Background(), SCAFindingsParams{Codebase: testCodebase})
+	_, err := NewSCAService(client, testNamespace).Findings(context.Background(), SCAFindingsParams{
+		Codebase: testCodebase, Branch: testSCABranch,
+	})
 	if err != nil {
 		t.Fatalf("Findings error: %v", err)
 	}
@@ -466,7 +619,9 @@ func TestSCAService_Findings_TruncatedFlagPropagates(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	got, err := NewSCAService(client).Findings(context.Background(), SCAFindingsParams{Codebase: testCodebase})
+	got, err := NewSCAService(client, testNamespace).Findings(context.Background(), SCAFindingsParams{
+		Codebase: testCodebase, Branch: testSCABranch,
+	})
 	if err != nil {
 		t.Fatalf("Findings error: %v", err)
 	}
@@ -486,27 +641,33 @@ func TestSCAService_Findings_MalformedBody_Returns5xx(t *testing.T) {
 	client, closer := newTestClient(t, handler)
 	defer closer()
 
-	_, err := NewSCAService(client).Findings(context.Background(), SCAFindingsParams{Codebase: testCodebase})
+	_, err := NewSCAService(client, testNamespace).Findings(context.Background(), SCAFindingsParams{
+		Codebase: testCodebase, Branch: testSCABranch,
+	})
 	if err == nil || !strings.Contains(err.Error(), "HTTP 500") {
 		t.Errorf("expected HTTP 500 error, got %v", err)
 	}
 }
 
-func TestSCAService_Get_404_DefaultBranchMissing_CaseInsensitive(t *testing.T) {
+func TestSCAService_Components_MapsTheComponentFields(t *testing.T) {
 	t.Parallel()
 
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-		w.Write([]byte(`{"reason":"DEFAULT_BRANCH_MISSING","message":"upper-case sentinel"}`))
-	}
-	client, closer := newTestClient(t, handler)
-	defer closer()
+	const item = `{"uuid":"c1","name":"django","version":"2.2.0","group":"g","license":"BSD","isInternal":true,` +
+		`"lastInheritedRiskScore":205,"repositoryMeta":{"latestVersion":"6.1.2"},` +
+		`"metrics":{"critical":2,"vulnerabilities":14}}`
 
-	_, err := NewSCAService(client).Get(context.Background(), "foo", "")
-	if err == nil {
-		t.Fatal("expected error")
+	svc, _ := scaServer(t, http.StatusOK, "", `{"status":"OK","items":[`+item+`],"totalCount":1,"truncated":false}`)
+
+	got, err := svc.Components(context.Background(), SCAComponentsParams{Codebase: testCodebase, Branch: testSCABranch})
+	if err != nil {
+		t.Fatalf("Components error: %v", err)
 	}
-	if !strings.Contains(err.Error(), "has no spec.defaultBranch") {
-		t.Errorf("expected default-branch hint regardless of case, got %v", err)
+
+	want := SCAComponent{
+		UUID: "c1", Name: "django", Version: "2.2.0", Group: "g", License: "BSD", IsInternal: true,
+		Metrics: &SCAMetrics{Critical: 2, Vulnerabilities: 14},
+	}
+	if !reflect.DeepEqual(got.Items, []SCAComponent{want}) {
+		t.Errorf("component:\n got  %+v\n want %+v", got.Items, want)
 	}
 }

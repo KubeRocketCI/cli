@@ -226,7 +226,8 @@ With `--namespace`, no configured namespace is needed.
 | `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get`, `deployment list`, `get`, `env list`, `get` | The CLI sends it as `namespace` |
 | `pipelinerun stop` | The CLI sends it as `namespace` of each run |
 | `project deployments`, `versions`, `env projects`, `pods`, `events` | The CLI reads in it |
-| `sonar`, `sca`, `auth status` with `KRCI_TOKEN` | None: their routes take no namespace. The CLI checks the namespace |
+| `sca get`, `sca components`, `sca findings` without `--branch` | The CLI reads the Project in it |
+| `sca get`, `sca components`, `sca findings` with `--branch`, `sca list`, `sonar`, `auth status` with `KRCI_TOKEN` | None: their routes take no namespace. The CLI checks the namespace |
 | `auth login`, `auth logout`, `auth status` with a stored session, `version` | None; `--namespace` is not checked |
 
 ## Build from source

@@ -119,14 +119,17 @@ const (
 	pathRuns      = "/rest/v1/pipelineruns"
 	pathConfig    = "/rest/v1/config"
 
-	pathSonarList     = "/rest/v1/sonar/list"
-	pathSonarGet      = "/rest/v1/sonar/get"
-	pathSonarGate     = "/rest/v1/sonar/gate"
-	pathSonarIssues   = "/rest/v1/sonar/issues"
-	pathSCAList       = "/rest/v1/sca/list"
-	pathSCAGet        = "/rest/v1/sca/get"
-	pathSCAComponents = "/rest/v1/sca/components"
-	pathSCAFindings   = "/rest/v1/sca/findings"
+	pathSonarList   = "/rest/v1/sonar/projects"
+	pathSonarGet    = pathSonarList + "/" + scanProject
+	pathSonarGate   = pathSonarGet + "/quality-gate"
+	pathSonarIssues = pathSonarGet + "/issues"
+	pathSCAList     = "/rest/v1/sca/projects"
+	pathSCAGet      = "/rest/v1/projects/" + scanProject + "/branches/main/sca"
+	pathSCARelease  = "/rest/v1/projects/" + scanProject + "/branches/release/1.0/sca"
+	// pathSCAReleaseSent is pathSCARelease as sent: the slash of the branch is %2F.
+	pathSCAReleaseSent = "/rest/v1/projects/" + scanProject + "/branches/release%2F1.0/sca"
+	pathSCAComponents  = pathSCAGet + "/components"
+	pathSCAFindings    = pathSCAGet + "/findings"
 
 	pathEnvironments = "/rest/v1/deployments/" + envDeployment + "/environments"
 	envCursor        = "eyJrIjpbMCwiZGV2Il19"
@@ -321,9 +324,9 @@ var verbRows = []contractRow{
 		fixture: "build-404-unknown-reason", wantExit: 1, name: nameUnknownReason},
 	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-default-branch",
 		name: "default-branch"},
-	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-no-default-branch",
+	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "project-no-default-branch",
 		wantExit: 1, name: "no-default-branch"},
-	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-project-404",
+	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "project-404",
 		wantExit: 1, name: "default-branch-project-not-found"},
 	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", branchRelease}, format: formatJSON,
 		fixture: "build-release", name: nameBranchSlash},
@@ -399,6 +402,12 @@ var verbRows = []contractRow{
 		name: nameUnauthorized},
 	{cmd: cmdSCAGet, args: []string{scanProject}, format: formatUnknown, fixture: "none", wantExit: 1,
 		name: nameUnknownFormat},
+	{cmd: cmdSCAGet, args: []string{scanProject}, format: formatJSON, fixture: "project-404", wantExit: 1,
+		name: "default-branch-project-not-found"},
+	{cmd: cmdSCAGet, args: []string{scanProject}, format: formatJSON, fixture: "project-no-default-branch",
+		wantExit: 1, name: "no-default-branch"},
+	{cmd: cmdSCAGet, args: []string{scanProject, "--branch", branchRelease}, format: formatJSON,
+		fixture: "sca-release", name: nameBranchSlash},
 	{cmd: cmdSCAComponents, args: []string{scanProject, "--severity", "high"}, format: formatJSON, fixture: "sca",
 		name: "components"},
 	{cmd: cmdSCAComponents, args: []string{scanProject, "--severity", "high"}, format: formatJSON,
@@ -941,22 +950,11 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 
 	sonar := []route{
 		getQuery(pathSonarList, url.Values{"page": {"1"}, "pageSize": {"50"}}, "sonar-projects"),
-		getQuery(pathSonarGet, url.Values{"projectKey": {scanProject}}, "sonar-project"),
-		getQuery(pathSonarGate, url.Values{"projectKey": {scanProject}, "branch": {"main"}}, "sonar-gate"),
+		getQuery(pathSonarGet, url.Values{}, "sonar-project"),
+		getQuery(pathSonarGate, url.Values{"branch": {"main"}}, "sonar-gate"),
 		getQuery(pathSonarIssues,
-			url.Values{"projectKey": {scanProject}, "pullRequest": {"42"}, "p": {"1"}, "ps": {"25"}},
+			url.Values{"pullRequest": {"42"}, "p": {"1"}, "ps": {"25"}},
 			"sonar-issues"),
-	}
-	scaList := getQuery(pathSCAList, url.Values{
-		"excludeInactive": {"true"}, "onlyRoot": {"true"}, "pageNumber": {"1"}, "pageSize": {"25"},
-	}, "sca-projects")
-	sca := []route{
-		scaList,
-		getQuery(pathSCAGet, url.Values{"codebase": {scanProject}}, "sca-project"),
-		getQuery(pathSCAComponents, url.Values{
-			"codebase": {scanProject}, "pageNumber": {"1"}, "pageSize": {"50"}, "severity": {"CRITICAL,HIGH"},
-		}, "sca-components"),
-		getQuery(pathSCAFindings, url.Values{"codebase": {scanProject}, "suppressed": {"false"}}, "sca-findings"),
 	}
 
 	startParam := start
@@ -991,6 +989,18 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	projects := typed(pathProjects, url.Values{}, "projects-page")
 	projectsWith := func(params url.Values, body string) route { return typed(pathProjects, params, body) }
 	projectRead := typed(pathProjects+"/"+projectName, url.Values{}, "project-read")
+
+	scaList := getQuery(pathSCAList, url.Values{
+		"excludeInactive": {"true"}, "onlyRoot": {"true"}, "pageNumber": {"1"}, "pageSize": {"25"},
+	}, "sca-projects")
+	scaGet := getQuery(pathSCAGet, url.Values{}, "sca-project")
+	scaComponents := getQuery(pathSCAComponents, url.Values{
+		"pageNumber": {"1"}, "pageSize": {"50"}, "severity": {"CRITICAL,HIGH"},
+	}, "sca-components")
+	scaFindings := getQuery(pathSCAFindings, url.Values{"suppressed": {"false"}}, "sca-findings")
+	sca := []route{scaList, projectRead, scaGet, scaComponents, scaFindings}
+	scaRelease := getQuery(pathSCARelease, url.Values{}, "sca-project")
+	scaRelease.escapedPath = pathSCAReleaseSent
 	branchPage := func(params url.Values, body string) route { return typed(pathBranches, params, body) }
 	branchList := branchPage(url.Values{}, "branches-page")
 	// branchRead matches the branch segment as sent: escaped.
@@ -1014,45 +1024,44 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	}
 
 	tables := map[string][]route{
-		"runs":                     {runs},
-		"runs-namespace":           {inSelectedNamespace(runs)},
-		"run-namespace":            {inSelectedNamespace(runRead(runSucceeded, "run-succeeded"))},
-		"logs-namespace":           {inSelectedNamespace(logsNotReady)},
-		"start-namespace":          {inSelectedNamespace(startParam)},
-		"build-namespace":          {inSelectedNamespace(buildBranch)},
-		"runs-review":              {reviewRuns},
-		"runs-source-branch":       {sourceBranchRuns},
-		"runs-live-only":           {liveOnly},
-		"runs-401":                 {deny(runs)},
-		"run-succeeded":            {runRead(runSucceeded, "run-succeeded")},
-		"run-failed":               {runRead(runFailed, "run-failed")},
-		"run-failed-no-step":       {runRead(runFailedNoStep, "run-failed-no-step")},
-		"run-404":                  {fail(runRead("ghost", "run-succeeded"), http.StatusNotFound, file("run-not-found"))},
-		"run-403":                  {fail(runRead(runFailed, "run-failed"), http.StatusForbidden, file("permission-denied"))},
-		"logs":                     {logs},
-		"logs-not-ready":           {logsNotReady},
-		"logs-no-match":            {logsNoMatch},
-		"logs-404":                 {fail(logsLint, http.StatusNotFound, file("task-not-found"))},
-		"logs-401":                 {deny(logsNotReady)},
-		"start":                    {startParam},
-		"start-401":                {deny(start)},
-		"build":                    {buildBranch},
-		"build-401":                {deny(build)},
-		"build-404-unknown-reason": {fail(build, http.StatusNotFound, unknownReason)},
-		"build-default-branch":     {projectRead, build},
-		"build-no-default-branch":  {typed(pathProjects+"/"+projectName, url.Values{}, "project-no-default-branch")},
-		"build-project-404":        {fail(projectRead, http.StatusNotFound, file("project-not-found"))},
-		"build-release":            {buildOf(branchRelease, "release%2F1.0")},
-		"env":                      env,
-		"env-applications-401":     append([]route{deny(apps)}, env...),
-		"env-pods-401":             append([]route{deny(pods)}, env...),
-		"env-events-401":           append([]route{deny(events)}, env...),
-		"cdpipeline-404":           append([]route{missing(pipeline)}, env...),
-		"project":                  project,
-		"codebase-404":             append([]route{missing(codebase)}, project...),
-		"long-project":             longProject,
-		"image-streams-401":        append([]route{deny(streams)}, project...),
-		"cdpipelines-401":          append([]route{deny(cdpipelines)}, project...),
+		"runs":                      {runs},
+		"runs-namespace":            {inSelectedNamespace(runs)},
+		"run-namespace":             {inSelectedNamespace(runRead(runSucceeded, "run-succeeded"))},
+		"logs-namespace":            {inSelectedNamespace(logsNotReady)},
+		"start-namespace":           {inSelectedNamespace(startParam)},
+		"build-namespace":           {inSelectedNamespace(buildBranch)},
+		"runs-review":               {reviewRuns},
+		"runs-source-branch":        {sourceBranchRuns},
+		"runs-live-only":            {liveOnly},
+		"runs-401":                  {deny(runs)},
+		"run-succeeded":             {runRead(runSucceeded, "run-succeeded")},
+		"run-failed":                {runRead(runFailed, "run-failed")},
+		"run-failed-no-step":        {runRead(runFailedNoStep, "run-failed-no-step")},
+		"run-404":                   {fail(runRead("ghost", "run-succeeded"), http.StatusNotFound, file("run-not-found"))},
+		"run-403":                   {fail(runRead(runFailed, "run-failed"), http.StatusForbidden, file("permission-denied"))},
+		"logs":                      {logs},
+		"logs-not-ready":            {logsNotReady},
+		"logs-no-match":             {logsNoMatch},
+		"logs-404":                  {fail(logsLint, http.StatusNotFound, file("task-not-found"))},
+		"logs-401":                  {deny(logsNotReady)},
+		"start":                     {startParam},
+		"start-401":                 {deny(start)},
+		"build":                     {buildBranch},
+		"build-401":                 {deny(build)},
+		"build-404-unknown-reason":  {fail(build, http.StatusNotFound, unknownReason)},
+		"build-default-branch":      {projectRead, build},
+		"project-no-default-branch": {typed(pathProjects+"/"+projectName, url.Values{}, "project-no-default-branch")},
+		"build-release":             {buildOf(branchRelease, "release%2F1.0")},
+		"env":                       env,
+		"env-applications-401":      append([]route{deny(apps)}, env...),
+		"env-pods-401":              append([]route{deny(pods)}, env...),
+		"env-events-401":            append([]route{deny(events)}, env...),
+		"cdpipeline-404":            append([]route{missing(pipeline)}, env...),
+		"project":                   project,
+		"codebase-404":              append([]route{missing(codebase)}, project...),
+		"long-project":              longProject,
+		"image-streams-401":         append([]route{deny(streams)}, project...),
+		"cdpipelines-401":           append([]route{deny(cdpipelines)}, project...),
 		"deployments-401-plain": {
 			fail(deployments, http.StatusUnauthorized, unauthorizedPlain)},
 		"deployments-html": {page(deployments)},
@@ -1063,6 +1072,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"sonar-401":        denyAll(sonar),
 		"sca":              sca,
 		"sca-401":          denyAll(sca),
+		"sca-release":      {scaRelease},
 		"sca-502":          {fail(scaList, http.StatusBadGateway, file("sca-bad-gateway"))},
 		"sca-503":          {fail(scaList, http.StatusServiceUnavailable, file("sca-unavailable"))},
 		"sca-504":          {fail(scaList, http.StatusGatewayTimeout, file("sca-gateway-timeout"))},
@@ -1347,8 +1357,8 @@ func runContractRow(t *testing.T, row contractRow) {
 		assert.JSONEq(t, res.served[0], res.stdout, "the %s JSON output is the API answer", row.cmd)
 	}
 
-	if row.cmd == cmdProjectBuild && slices.Contains(row.args, "--branch") {
-		assert.LessOrEqual(t, len(res.served), 1, "build with --branch sends one API call")
+	if branchScopedVerbs[row.cmd] && slices.Contains(row.args, "--branch") {
+		assert.LessOrEqual(t, len(res.served), 1, "%s with --branch sends one API call", row.cmd)
 	}
 
 	if row.cmd == cmdPipelineRunStop && res.stdout != "" {
@@ -1410,6 +1420,15 @@ var oneCallVerbs = map[string]bool{
 	cmdBranchGet:       true,
 	cmdDeploymentList:  true,
 	cmdDeploymentGet:   true,
+}
+
+// branchScopedVerbs read the default branch of the project first when no
+// --branch is given.
+var branchScopedVerbs = map[string]bool{
+	cmdProjectBuild:  true,
+	cmdSCAGet:        true,
+	cmdSCAComponents: true,
+	cmdSCAFindings:   true,
 }
 
 // rawAnswerVerbs print the API answer unchanged, unknown fields included,

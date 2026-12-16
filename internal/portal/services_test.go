@@ -169,7 +169,7 @@ func TestServices_Accessors(t *testing.T) {
 				_, err := s.Sonar().List(ctx, SonarListParams{Page: 1, PageSize: 50})
 				return err
 			},
-			path: "/rest/v1/sonar/list",
+			path: "/rest/v1/sonar/projects",
 		},
 		{
 			name: "sca",
@@ -177,7 +177,7 @@ func TestServices_Accessors(t *testing.T) {
 				_, err := s.SCA().List(ctx, SCAListParams{Page: 1, PageSize: 25})
 				return err
 			},
-			path: "/rest/v1/sca/list",
+			path: "/rest/v1/sca/projects",
 		},
 		{
 			name: "project",

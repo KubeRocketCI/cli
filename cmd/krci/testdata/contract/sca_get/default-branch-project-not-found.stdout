@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The namespace ns has no Project my-app."
+  }
+}
