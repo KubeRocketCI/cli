@@ -52,7 +52,8 @@ func ValidatePageBounds(page, pageSize int) error {
 }
 
 // ValidateCodebaseCommand validates a per-codebase sca verb's inputs in order:
-// output format, Kubernetes-name codebase, non-empty --branch when supplied.
+// output format, Kubernetes-name codebase, --branch when supplied: non-empty,
+// neither "." nor "..".
 // sca verbs take no --pr, so there is no scope-mutex step.
 func ValidateCodebaseCommand(cmd *cobra.Command, outputFormat, codebase, branch string) error {
 	if err := render.ValidateJSONOrTable(outputFormat); err != nil {
@@ -63,7 +64,15 @@ func ValidateCodebaseCommand(cmd *cobra.Command, outputFormat, codebase, branch 
 		return err
 	}
 
-	return cmdutil.ValidateNonEmptyFlag("branch", cmd.Flags().Changed("branch"), branch)
+	if err := cmdutil.ValidateNonEmptyFlag("branch", cmd.Flags().Changed("branch"), branch); err != nil {
+		return err
+	}
+
+	if branch == "" {
+		return nil
+	}
+
+	return cmdutil.ValidatePathSegment("--branch", branch)
 }
 
 // Canonical Dep-Track severity values.

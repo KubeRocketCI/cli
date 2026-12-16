@@ -408,6 +408,8 @@ var verbRows = []contractRow{
 		wantExit: 1, name: "no-default-branch"},
 	{cmd: cmdSCAGet, args: []string{scanProject, "--branch", branchRelease}, format: formatJSON,
 		fixture: "sca-release", name: nameBranchSlash},
+	{cmd: cmdSCAGet, args: []string{scanProject, "--branch", ".."}, format: formatJSON, fixture: "none",
+		wantExit: 1, name: "dot-segment-branch"},
 	{cmd: cmdSCAComponents, args: []string{scanProject, "--severity", "high"}, format: formatJSON, fixture: "sca",
 		name: "components"},
 	{cmd: cmdSCAComponents, args: []string{scanProject, "--severity", "high"}, format: formatJSON,
