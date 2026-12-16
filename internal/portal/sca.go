@@ -348,42 +348,47 @@ func mapSCAProjectDetail(resp *restapi.ScaGetResponse) *SCAProjectDetail {
 	out := &SCAProjectDetail{
 		Status: SCAStatus(src.Status),
 	}
-	if src.Project != nil {
-		p := src.Project
-		project := mapSCAProject(&restapi.ScaList_200_Items_Item{
-			Active:                    p.Active,
-			Classifier:                p.Classifier,
-			IsLatest:                  p.IsLatest,
-			LastBomImport:             p.LastBomImport,
-			LastBomImportFormat:       p.LastBomImportFormat,
-			LastVulnerabilityAnalysis: p.LastVulnerabilityAnalysis,
-			Metrics:                   (*restapi.ScaList_200_Items_Metrics)(p.Metrics),
+	if p := src.Project; p != nil {
+		out.Project = &SCAProject{
+			UUID:                      p.Uuid,
 			Name:                      p.Name,
-			RiskScore:                 p.RiskScore,
-			Uuid:                      p.Uuid,
 			Version:                   p.Version,
-		})
-		out.Project = &project
+			Classifier:                ptr.Deref(p.Classifier, ""),
+			Active:                    ptr.Deref(p.Active, false),
+			IsLatest:                  ptr.Deref(p.IsLatest, false),
+			LastBomImport:             int64(ptr.Deref(p.LastBomImport, 0)),
+			LastBomImportFormat:       ptr.Deref(p.LastBomImportFormat, ""),
+			LastVulnerabilityAnalysis: int64(ptr.Deref(p.LastVulnerabilityAnalysis, 0)),
+			RiskScore:                 ptr.Deref(p.RiskScore, 0),
+			Metrics:                   mapSCAMetrics(p.Metrics),
+		}
 	}
-	if src.Metrics != nil {
-		out.Metrics = mapSCAMetrics((*restapi.ScaList_200_Items_Metrics)(src.Metrics))
-	}
+	out.Metrics = mapSCAMetrics(src.Metrics)
 	return out
 }
 
-func mapSCAMetrics(src *restapi.ScaList_200_Items_Metrics) *SCAMetrics {
+// scaMetricsSource lists the generated types that carry the same counts.
+type scaMetricsSource interface {
+	restapi.ScaList_200_Items_Metrics |
+		restapi.ScaGet_200_Metrics |
+		restapi.ScaGet_200_Project_Metrics |
+		restapi.ScaComponents_200_Items_Metrics
+}
+
+func mapSCAMetrics[M scaMetricsSource](src *M) *SCAMetrics {
 	if src == nil {
 		return nil
 	}
+	m := restapi.ScaList_200_Items_Metrics(*src)
 	return &SCAMetrics{
-		Critical:             ptr.Deref(src.Critical, 0),
-		High:                 ptr.Deref(src.High, 0),
-		Medium:               ptr.Deref(src.Medium, 0),
-		Low:                  ptr.Deref(src.Low, 0),
-		Unassigned:           ptr.Deref(src.Unassigned, 0),
-		Vulnerabilities:      ptr.Deref(src.Vulnerabilities, 0),
-		Components:           ptr.Deref(src.Components, 0),
-		VulnerableComponents: ptr.Deref(src.VulnerableComponents, 0),
+		Critical:             ptr.Deref(m.Critical, 0),
+		High:                 ptr.Deref(m.High, 0),
+		Medium:               ptr.Deref(m.Medium, 0),
+		Low:                  ptr.Deref(m.Low, 0),
+		Unassigned:           ptr.Deref(m.Unassigned, 0),
+		Vulnerabilities:      ptr.Deref(m.Vulnerabilities, 0),
+		Components:           ptr.Deref(m.Components, 0),
+		VulnerableComponents: ptr.Deref(m.VulnerableComponents, 0),
 	}
 }
 
@@ -411,7 +416,7 @@ func mapSCAComponent(src *restapi.ScaComponents_200_Items_Item) SCAComponent {
 		Group:      ptr.Deref(src.Group, ""),
 		License:    ptr.Deref(src.License, ""),
 		IsInternal: ptr.Deref(src.IsInternal, false),
-		Metrics:    mapSCAMetrics((*restapi.ScaList_200_Items_Metrics)(src.Metrics)),
+		Metrics:    mapSCAMetrics(src.Metrics),
 	}
 }
 
