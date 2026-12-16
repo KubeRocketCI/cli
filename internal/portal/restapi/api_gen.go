@@ -15,102 +15,10 @@ import (
 
 	"github.com/oapi-codegen/nullable"
 	"github.com/oapi-codegen/runtime"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 const (
 	BearerAuthScopes = "bearerAuth.Scopes"
-)
-
-// Defines values for SCAComponentsResponseStatus.
-const (
-	SCAComponentsResponseStatusNONE SCAComponentsResponseStatus = "NONE"
-	SCAComponentsResponseStatusOK   SCAComponentsResponseStatus = "OK"
-)
-
-// Defines values for SCAFindingVulnerabilitySeverity.
-const (
-	SCAFindingVulnerabilitySeverityCRITICAL   SCAFindingVulnerabilitySeverity = "CRITICAL"
-	SCAFindingVulnerabilitySeverityHIGH       SCAFindingVulnerabilitySeverity = "HIGH"
-	SCAFindingVulnerabilitySeverityINFO       SCAFindingVulnerabilitySeverity = "INFO"
-	SCAFindingVulnerabilitySeverityLOW        SCAFindingVulnerabilitySeverity = "LOW"
-	SCAFindingVulnerabilitySeverityMEDIUM     SCAFindingVulnerabilitySeverity = "MEDIUM"
-	SCAFindingVulnerabilitySeverityUNASSIGNED SCAFindingVulnerabilitySeverity = "UNASSIGNED"
-)
-
-// Defines values for SCAFindingsResponseStatus.
-const (
-	SCAFindingsResponseStatusNONE SCAFindingsResponseStatus = "NONE"
-	SCAFindingsResponseStatusOK   SCAFindingsResponseStatus = "OK"
-)
-
-// Defines values for SCAGetResponseStatus.
-const (
-	SCAGetResponseStatusNONE SCAGetResponseStatus = "NONE"
-	SCAGetResponseStatusOK   SCAGetResponseStatus = "OK"
-)
-
-// Defines values for ScaBranchResolutionErrorReason.
-const (
-	DefaultBranchMissing ScaBranchResolutionErrorReason = "default_branch_missing"
-	ProjectNotFound      ScaBranchResolutionErrorReason = "project_not_found"
-)
-
-// Defines values for SonarGateProjectStatusStatus.
-const (
-	SonarGateProjectStatusStatusERROR SonarGateProjectStatusStatus = "ERROR"
-	SonarGateProjectStatusStatusNONE  SonarGateProjectStatusStatus = "NONE"
-	SonarGateProjectStatusStatusOK    SonarGateProjectStatusStatus = "OK"
-	SonarGateProjectStatusStatusWARN  SonarGateProjectStatusStatus = "WARN"
-)
-
-// Defines values for SonarGateConditionStatus.
-const (
-	SonarGateConditionStatusERROR SonarGateConditionStatus = "ERROR"
-	SonarGateConditionStatusNONE  SonarGateConditionStatus = "NONE"
-	SonarGateConditionStatusOK    SonarGateConditionStatus = "OK"
-	SonarGateConditionStatusWARN  SonarGateConditionStatus = "WARN"
-)
-
-// Defines values for SonarIssueSeverity.
-const (
-	SonarIssueSeverityBLOCKER  SonarIssueSeverity = "BLOCKER"
-	SonarIssueSeverityCRITICAL SonarIssueSeverity = "CRITICAL"
-	SonarIssueSeverityINFO     SonarIssueSeverity = "INFO"
-	SonarIssueSeverityMAJOR    SonarIssueSeverity = "MAJOR"
-	SonarIssueSeverityMINOR    SonarIssueSeverity = "MINOR"
-)
-
-// Defines values for SonarIssueStatus.
-const (
-	CLOSED    SonarIssueStatus = "CLOSED"
-	CONFIRMED SonarIssueStatus = "CONFIRMED"
-	OPEN      SonarIssueStatus = "OPEN"
-	REOPENED  SonarIssueStatus = "REOPENED"
-	RESOLVED  SonarIssueStatus = "RESOLVED"
-)
-
-// Defines values for SonarIssueType.
-const (
-	BUG           SonarIssueType = "BUG"
-	CODESMELL     SonarIssueType = "CODE_SMELL"
-	VULNERABILITY SonarIssueType = "VULNERABILITY"
-)
-
-// Defines values for SonarProjectQualityGateStatus.
-const (
-	SonarProjectQualityGateStatusERROR SonarProjectQualityGateStatus = "ERROR"
-	SonarProjectQualityGateStatusNONE  SonarProjectQualityGateStatus = "NONE"
-	SonarProjectQualityGateStatusOK    SonarProjectQualityGateStatus = "OK"
-	SonarProjectQualityGateStatusWARN  SonarProjectQualityGateStatus = "WARN"
-)
-
-// Defines values for SonarProjectDetailQualityGateStatus.
-const (
-	ERROR SonarProjectDetailQualityGateStatus = "ERROR"
-	NONE  SonarProjectDetailQualityGateStatus = "NONE"
-	OK    SonarProjectDetailQualityGateStatus = "OK"
-	WARN  SonarProjectDetailQualityGateStatus = "WARN"
 )
 
 // Defines values for PipelineRunListParamsStatus.
@@ -125,6 +33,11 @@ const (
 	Unknown    PipelineRunListParamsStatus = "Unknown"
 )
 
+// Defines values for PipelineRunUpdateJSONBodyState.
+const (
+	Stopped PipelineRunUpdateJSONBodyState = "stopped"
+)
+
 // Defines values for ProjectListParamsType.
 const (
 	Application    ProjectListParamsType = "application"
@@ -134,460 +47,17 @@ const (
 	System         ProjectListParamsType = "system"
 )
 
-// Defines values for ScaComponentsParamsOnlyOutdated.
+// Defines values for SonarqubeGetProjectIssuesParamsResolved.
 const (
-	ScaComponentsParamsOnlyOutdatedFalse ScaComponentsParamsOnlyOutdated = "false"
-	ScaComponentsParamsOnlyOutdatedTrue  ScaComponentsParamsOnlyOutdated = "true"
+	SonarqubeGetProjectIssuesParamsResolvedFalse SonarqubeGetProjectIssuesParamsResolved = "false"
+	SonarqubeGetProjectIssuesParamsResolvedTrue  SonarqubeGetProjectIssuesParamsResolved = "true"
 )
 
-// Defines values for ScaComponentsParamsOnlyDirect.
+// Defines values for SonarqubeGetProjectIssuesParamsAsc.
 const (
-	ScaComponentsParamsOnlyDirectFalse ScaComponentsParamsOnlyDirect = "false"
-	ScaComponentsParamsOnlyDirectTrue  ScaComponentsParamsOnlyDirect = "true"
+	SonarqubeGetProjectIssuesParamsAscFalse SonarqubeGetProjectIssuesParamsAsc = "false"
+	SonarqubeGetProjectIssuesParamsAscTrue  SonarqubeGetProjectIssuesParamsAsc = "true"
 )
-
-// Defines values for ScaFindingsParamsSuppressed.
-const (
-	ScaFindingsParamsSuppressedFalse ScaFindingsParamsSuppressed = "false"
-	ScaFindingsParamsSuppressedTrue  ScaFindingsParamsSuppressed = "true"
-)
-
-// Defines values for ScaListParamsOnlyRoot.
-const (
-	ScaListParamsOnlyRootFalse ScaListParamsOnlyRoot = "false"
-	ScaListParamsOnlyRootTrue  ScaListParamsOnlyRoot = "true"
-)
-
-// Defines values for ScaListParamsExcludeInactive.
-const (
-	ScaListParamsExcludeInactiveFalse ScaListParamsExcludeInactive = "false"
-	ScaListParamsExcludeInactiveTrue  ScaListParamsExcludeInactive = "true"
-)
-
-// Defines values for SonarIssuesParamsResolved.
-const (
-	SonarIssuesParamsResolvedFalse SonarIssuesParamsResolved = "false"
-	SonarIssuesParamsResolvedTrue  SonarIssuesParamsResolved = "true"
-)
-
-// Defines values for SonarIssuesParamsAsc.
-const (
-	False SonarIssuesParamsAsc = "false"
-	True  SonarIssuesParamsAsc = "true"
-)
-
-// CustomRun defines model for CustomRun.
-type CustomRun struct {
-	ApiVersion string          `json:"apiVersion"`
-	Kind       string          `json:"kind"`
-	Metadata   TaskRunMetadata `json:"metadata"`
-	Spec       struct {
-		CustomRef *struct {
-			ApiVersion *string `json:"apiVersion,omitempty"`
-			Kind       *string `json:"kind,omitempty"`
-			Name       *string `json:"name,omitempty"`
-		} `json:"customRef,omitempty"`
-		Params *[]struct {
-			Name  string       `json:"name"`
-			Value *interface{} `json:"value,omitempty"`
-		} `json:"params,omitempty"`
-	} `json:"spec"`
-	Status *struct {
-		CompletionTime *string             `json:"completionTime,omitempty"`
-		Conditions     *[]TaskRunCondition `json:"conditions,omitempty"`
-		StartTime      *string             `json:"startTime,omitempty"`
-	} `json:"status,omitempty"`
-}
-
-// CustomRunRecordsResponse defines model for CustomRunRecordsResponse.
-type CustomRunRecordsResponse struct {
-	CustomRuns []CustomRun `json:"customRuns"`
-}
-
-// PlainError Body of a 400 that a sonar or sca route sends when a query value fails its own check, before the procedure call.
-type PlainError struct {
-	// Error Names the query parameter and its rule.
-	Error string `json:"error"`
-}
-
-// SCAComponent defines model for SCAComponent.
-type SCAComponent struct {
-	Group         *string `json:"group,omitempty"`
-	IsInternal    *bool   `json:"isInternal,omitempty"`
-	IsOutdated    *bool   `json:"isOutdated,omitempty"`
-	LatestVersion *string `json:"latestVersion,omitempty"`
-	License       *string `json:"license,omitempty"`
-
-	// Metrics Vulnerability-count metrics for a project or component.
-	Metrics   *SCAMetrics `json:"metrics,omitempty"`
-	Name      string      `json:"name"`
-	Outdated  *bool       `json:"outdated,omitempty"`
-	Purl      *string     `json:"purl,omitempty"`
-	RiskScore *float32    `json:"riskScore,omitempty"`
-	Uuid      string      `json:"uuid"`
-	Version   string      `json:"version"`
-}
-
-// SCAComponentsResponse defines model for SCAComponentsResponse.
-type SCAComponentsResponse struct {
-	Items      []SCAComponent              `json:"items"`
-	Status     SCAComponentsResponseStatus `json:"status"`
-	TotalCount int                         `json:"totalCount"`
-	Truncated  bool                        `json:"truncated"`
-}
-
-// SCAComponentsResponseStatus defines model for SCAComponentsResponse.Status.
-type SCAComponentsResponseStatus string
-
-// SCAFinding defines model for SCAFinding.
-type SCAFinding struct {
-	Analysis      SCAFindingAnalysis      `json:"analysis"`
-	Attribution   *SCAFindingAttribution  `json:"attribution,omitempty"`
-	Component     SCAFindingComponent     `json:"component"`
-	Matrix        *string                 `json:"matrix,omitempty"`
-	Vulnerability SCAFindingVulnerability `json:"vulnerability"`
-}
-
-// SCAFindingAnalysis defines model for SCAFindingAnalysis.
-type SCAFindingAnalysis struct {
-	IsSuppressed bool   `json:"isSuppressed"`
-	State        string `json:"state"`
-}
-
-// SCAFindingAttribution defines model for SCAFindingAttribution.
-type SCAFindingAttribution struct {
-	AlternateIdentifier *string `json:"alternateIdentifier,omitempty"`
-	AnalyzerIdentity    *string `json:"analyzerIdentity,omitempty"`
-	AttributedOn        *int64  `json:"attributedOn,omitempty"`
-	ReferenceUrl        *string `json:"referenceUrl,omitempty"`
-}
-
-// SCAFindingComponent defines model for SCAFindingComponent.
-type SCAFindingComponent struct {
-	Group         *string `json:"group,omitempty"`
-	LatestVersion *string `json:"latestVersion,omitempty"`
-	Name          string  `json:"name"`
-	Uuid          string  `json:"uuid"`
-	Version       *string `json:"version,omitempty"`
-}
-
-// SCAFindingVulnerability defines model for SCAFindingVulnerability.
-type SCAFindingVulnerability struct {
-	Aliases *[]struct {
-		Source string `json:"source"`
-		VulnId string `json:"vulnId"`
-	} `json:"aliases,omitempty"`
-	CvssV2BaseScore *float32 `json:"cvssV2BaseScore,omitempty"`
-	CvssV3BaseScore *float32 `json:"cvssV3BaseScore,omitempty"`
-	Cwes            *[]struct {
-		CweId float32 `json:"cweId"`
-		Name  string  `json:"name"`
-	} `json:"cwes,omitempty"`
-	EpssPercentile *float32                        `json:"epssPercentile,omitempty"`
-	EpssScore      *float32                        `json:"epssScore,omitempty"`
-	Severity       SCAFindingVulnerabilitySeverity `json:"severity"`
-	SeverityRank   *float32                        `json:"severityRank,omitempty"`
-	Source         string                          `json:"source"`
-	VulnId         string                          `json:"vulnId"`
-}
-
-// SCAFindingVulnerabilitySeverity defines model for SCAFindingVulnerability.Severity.
-type SCAFindingVulnerabilitySeverity string
-
-// SCAFindingsResponse defines model for SCAFindingsResponse.
-type SCAFindingsResponse struct {
-	Items     []SCAFinding              `json:"items"`
-	Status    SCAFindingsResponseStatus `json:"status"`
-	Truncated bool                      `json:"truncated"`
-}
-
-// SCAFindingsResponseStatus defines model for SCAFindingsResponse.Status.
-type SCAFindingsResponseStatus string
-
-// SCAGetResponse Either `{ status: "OK", project, metrics }` or `{ status: "NONE" }` when the codebase has no Dep-Track binding.
-type SCAGetResponse struct {
-	// Metrics Vulnerability-count metrics for a project or component.
-	Metrics *SCAMetrics          `json:"metrics,omitempty"`
-	Project *SCAProject          `json:"project,omitempty"`
-	Status  SCAGetResponseStatus `json:"status"`
-}
-
-// SCAGetResponseStatus defines model for SCAGetResponse.Status.
-type SCAGetResponseStatus string
-
-// SCAListResponse defines model for SCAListResponse.
-type SCAListResponse struct {
-	Items      []SCAProject `json:"items"`
-	TotalCount int          `json:"totalCount"`
-}
-
-// SCAMetrics Vulnerability-count metrics for a project or component.
-type SCAMetrics struct {
-	Components           *int `json:"components,omitempty"`
-	Critical             *int `json:"critical,omitempty"`
-	High                 *int `json:"high,omitempty"`
-	Low                  *int `json:"low,omitempty"`
-	Medium               *int `json:"medium,omitempty"`
-	Unassigned           *int `json:"unassigned,omitempty"`
-	Vulnerabilities      *int `json:"vulnerabilities,omitempty"`
-	VulnerableComponents *int `json:"vulnerableComponents,omitempty"`
-}
-
-// SCAProject defines model for SCAProject.
-type SCAProject struct {
-	Active                    *bool   `json:"active,omitempty"`
-	Classifier                *string `json:"classifier,omitempty"`
-	IsLatest                  *bool   `json:"isLatest,omitempty"`
-	LastBomImport             *int64  `json:"lastBomImport,omitempty"`
-	LastBomImportFormat       *string `json:"lastBomImportFormat,omitempty"`
-	LastVulnerabilityAnalysis *int64  `json:"lastVulnerabilityAnalysis,omitempty"`
-
-	// Metrics Vulnerability-count metrics for a project or component.
-	Metrics   *SCAMetrics `json:"metrics,omitempty"`
-	Name      string      `json:"name"`
-	RiskScore *float32    `json:"riskScore,omitempty"`
-	Uuid      string      `json:"uuid"`
-	Version   string      `json:"version"`
-}
-
-// ScaBranchResolutionError Body of the 404 when the route resolves the branch from the Codebase and cannot.
-type ScaBranchResolutionError struct {
-	Message string                         `json:"message"`
-	Reason  ScaBranchResolutionErrorReason `json:"reason"`
-}
-
-// ScaBranchResolutionErrorReason defines model for ScaBranchResolutionError.Reason.
-type ScaBranchResolutionErrorReason string
-
-// SonarGate defines model for SonarGate.
-type SonarGate struct {
-	ProjectStatus struct {
-		Conditions        *[]SonarGateCondition        `json:"conditions,omitempty"`
-		IgnoredConditions *bool                        `json:"ignoredConditions,omitempty"`
-		Status            SonarGateProjectStatusStatus `json:"status"`
-	} `json:"projectStatus"`
-}
-
-// SonarGateProjectStatusStatus defines model for SonarGate.ProjectStatus.Status.
-type SonarGateProjectStatusStatus string
-
-// SonarGateCondition defines model for SonarGateCondition.
-type SonarGateCondition struct {
-	ActualValue    *string                  `json:"actualValue,omitempty"`
-	Comparator     *string                  `json:"comparator,omitempty"`
-	ErrorThreshold *string                  `json:"errorThreshold,omitempty"`
-	MetricKey      string                   `json:"metricKey"`
-	Status         SonarGateConditionStatus `json:"status"`
-}
-
-// SonarGateConditionStatus defines model for SonarGateCondition.Status.
-type SonarGateConditionStatus string
-
-// SonarIssue defines model for SonarIssue.
-type SonarIssue struct {
-	Author       *string            `json:"author,omitempty"`
-	Component    string             `json:"component"`
-	CreationDate string             `json:"creationDate"`
-	Debt         *string            `json:"debt,omitempty"`
-	Effort       *string            `json:"effort,omitempty"`
-	Key          string             `json:"key"`
-	Line         *int               `json:"line,omitempty"`
-	Message      string             `json:"message"`
-	Project      string             `json:"project"`
-	Rule         string             `json:"rule"`
-	Severity     SonarIssueSeverity `json:"severity"`
-	Status       SonarIssueStatus   `json:"status"`
-	Tags         *[]string          `json:"tags,omitempty"`
-	Type         SonarIssueType     `json:"type"`
-	UpdateDate   *string            `json:"updateDate,omitempty"`
-}
-
-// SonarIssueSeverity defines model for SonarIssue.Severity.
-type SonarIssueSeverity string
-
-// SonarIssueStatus defines model for SonarIssue.Status.
-type SonarIssueStatus string
-
-// SonarIssueType defines model for SonarIssue.Type.
-type SonarIssueType string
-
-// SonarIssueComponent defines model for SonarIssueComponent.
-type SonarIssueComponent struct {
-	Enabled   *bool   `json:"enabled,omitempty"`
-	Key       string  `json:"key"`
-	LongName  *string `json:"longName,omitempty"`
-	Name      *string `json:"name,omitempty"`
-	Path      *string `json:"path,omitempty"`
-	Qualifier *string `json:"qualifier,omitempty"`
-}
-
-// SonarIssueList defines model for SonarIssueList.
-type SonarIssueList struct {
-	Components *[]SonarIssueComponent `json:"components,omitempty"`
-	Issues     []SonarIssue           `json:"issues"`
-	P          int                    `json:"p"`
-	Paging     SonarPaging            `json:"paging"`
-	Ps         int                    `json:"ps"`
-	Rules      *[]SonarIssueRule      `json:"rules,omitempty"`
-	Total      int                    `json:"total"`
-}
-
-// SonarIssueRule defines model for SonarIssueRule.
-type SonarIssueRule struct {
-	Key      string  `json:"key"`
-	Lang     *string `json:"lang,omitempty"`
-	LangName *string `json:"langName,omitempty"`
-	Name     *string `json:"name,omitempty"`
-	Status   *string `json:"status,omitempty"`
-}
-
-// SonarPaging defines model for SonarPaging.
-type SonarPaging struct {
-	PageIndex int `json:"pageIndex"`
-	PageSize  int `json:"pageSize"`
-	Total     int `json:"total"`
-}
-
-// SonarProject defines model for SonarProject.
-type SonarProject struct {
-	Key               string                         `json:"key"`
-	LastAnalysisDate  *string                        `json:"lastAnalysisDate,omitempty"`
-	Managed           *bool                          `json:"managed,omitempty"`
-	Measures          *map[string]string             `json:"measures,omitempty"`
-	Name              string                         `json:"name"`
-	Qualifier         *string                        `json:"qualifier,omitempty"`
-	QualityGateStatus *SonarProjectQualityGateStatus `json:"qualityGateStatus,omitempty"`
-	Revision          *string                        `json:"revision,omitempty"`
-	Visibility        *string                        `json:"visibility,omitempty"`
-}
-
-// SonarProjectQualityGateStatus defines model for SonarProject.QualityGateStatus.
-type SonarProjectQualityGateStatus string
-
-// SonarProjectDetail defines model for SonarProjectDetail.
-type SonarProjectDetail struct {
-	Key               string                               `json:"key"`
-	LastAnalysisDate  *string                              `json:"lastAnalysisDate,omitempty"`
-	Managed           *bool                                `json:"managed,omitempty"`
-	Measures          *map[string]string                   `json:"measures,omitempty"`
-	Name              string                               `json:"name"`
-	Qualifier         *string                              `json:"qualifier,omitempty"`
-	QualityGateStatus *SonarProjectDetailQualityGateStatus `json:"qualityGateStatus,omitempty"`
-	Revision          *string                              `json:"revision,omitempty"`
-	Visibility        *string                              `json:"visibility,omitempty"`
-}
-
-// SonarProjectDetailQualityGateStatus defines model for SonarProjectDetail.QualityGateStatus.
-type SonarProjectDetailQualityGateStatus string
-
-// SonarProjectList defines model for SonarProjectList.
-type SonarProjectList struct {
-	Paging   SonarPaging    `json:"paging"`
-	Projects []SonarProject `json:"projects"`
-}
-
-// StepTerminated defines model for StepTerminated.
-type StepTerminated struct {
-	ContainerID *string `json:"containerID,omitempty"`
-	ExitCode    int     `json:"exitCode"`
-	FinishedAt  *string `json:"finishedAt,omitempty"`
-	Message     *string `json:"message,omitempty"`
-	Reason      *string `json:"reason,omitempty"`
-	Signal      *int    `json:"signal,omitempty"`
-	StartedAt   *string `json:"startedAt,omitempty"`
-}
-
-// TaskRun defines model for TaskRun.
-type TaskRun struct {
-	ApiVersion string          `json:"apiVersion"`
-	Kind       string          `json:"kind"`
-	Metadata   TaskRunMetadata `json:"metadata"`
-	Spec       struct {
-		Params *[]struct {
-			Name  string       `json:"name"`
-			Value *interface{} `json:"value,omitempty"`
-		} `json:"params,omitempty"`
-		ServiceAccountName *string `json:"serviceAccountName,omitempty"`
-		TaskRef            *struct {
-			ApiVersion *string `json:"apiVersion,omitempty"`
-			Kind       *string `json:"kind,omitempty"`
-			Name       *string `json:"name,omitempty"`
-			Resolver   *string `json:"resolver,omitempty"`
-		} `json:"taskRef,omitempty"`
-		Timeout    *string                   `json:"timeout,omitempty"`
-		Workspaces *[]map[string]interface{} `json:"workspaces,omitempty"`
-	} `json:"spec"`
-	Status TaskRunStatus `json:"status"`
-}
-
-// TaskRunCondition defines model for TaskRunCondition.
-type TaskRunCondition struct {
-	LastTransitionTime *string `json:"lastTransitionTime,omitempty"`
-	Message            *string `json:"message,omitempty"`
-	Reason             *string `json:"reason,omitempty"`
-	Status             string  `json:"status"`
-	Type               string  `json:"type"`
-}
-
-// TaskRunMetadata defines model for TaskRunMetadata.
-type TaskRunMetadata struct {
-	Annotations       *map[string]string `json:"annotations,omitempty"`
-	CreationTimestamp *string            `json:"creationTimestamp,omitempty"`
-	Generation        *int               `json:"generation,omitempty"`
-	Labels            *map[string]string `json:"labels,omitempty"`
-	Name              string             `json:"name"`
-	Namespace         string             `json:"namespace"`
-	ResourceVersion   *string            `json:"resourceVersion,omitempty"`
-	Uid               string             `json:"uid"`
-}
-
-// TaskRunRecordsResponse defines model for TaskRunRecordsResponse.
-type TaskRunRecordsResponse struct {
-	TaskRuns []TaskRun `json:"taskRuns"`
-}
-
-// TaskRunStatus defines model for TaskRunStatus.
-type TaskRunStatus struct {
-	Annotations    *map[string]string  `json:"annotations,omitempty"`
-	CompletionTime *string             `json:"completionTime,omitempty"`
-	Conditions     *[]TaskRunCondition `json:"conditions,omitempty"`
-	PodName        string              `json:"podName"`
-	Results        *[]struct {
-		Name  string       `json:"name"`
-		Type  *string      `json:"type,omitempty"`
-		Value *interface{} `json:"value,omitempty"`
-	} `json:"results,omitempty"`
-	Sidecars    *[]interface{}     `json:"sidecars,omitempty"`
-	SpanContext *map[string]string `json:"spanContext,omitempty"`
-	StartTime   *string            `json:"startTime,omitempty"`
-	Steps       *[]TaskRunStep     `json:"steps,omitempty"`
-	TaskResults *[]struct {
-		Name  string       `json:"name"`
-		Type  *string      `json:"type,omitempty"`
-		Value *interface{} `json:"value,omitempty"`
-	} `json:"taskResults,omitempty"`
-	TaskSpec *interface{} `json:"taskSpec,omitempty"`
-}
-
-// TaskRunStep defines model for TaskRunStep.
-type TaskRunStep struct {
-	Container *string `json:"container,omitempty"`
-	ImageID   *string `json:"imageID,omitempty"`
-	Name      *string `json:"name,omitempty"`
-	Results   *[]struct {
-		Name  string       `json:"name"`
-		Type  *string      `json:"type,omitempty"`
-		Value *interface{} `json:"value,omitempty"`
-	} `json:"results,omitempty"`
-	Running *struct {
-		StartedAt *string `json:"startedAt,omitempty"`
-	} `json:"running,omitempty"`
-	Terminated *StepTerminated `json:"terminated,omitempty"`
-	Waiting    *struct {
-		Message *string `json:"message,omitempty"`
-		Reason  *string `json:"reason,omitempty"`
-	} `json:"waiting,omitempty"`
-}
 
 // ErrorBADGATEWAY REST error envelope emitted by sendRestError. `reason` (when present) is a public machine-readable tag from a fixed set that consumers should key off rather than parsing the human message. `message` is the fixed public text of the tag with names as parameters; with no tag, the HTTP status phrase (per status and integration for 503 not configured).
 type ErrorBADGATEWAY struct {
@@ -919,30 +389,6 @@ type EnvironmentGetParams struct {
 	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
 }
 
-// TektonResultsGetPipelineRunResultsParams defines parameters for TektonResultsGetPipelineRunResults.
-type TektonResultsGetPipelineRunResultsParams struct {
-	Namespace string   `form:"namespace" json:"namespace"`
-	PageSize  *float32 `form:"pageSize,omitempty" json:"pageSize,omitempty"`
-	PageToken *string  `form:"pageToken,omitempty" json:"pageToken,omitempty"`
-	Filter    *string  `form:"filter,omitempty" json:"filter,omitempty"`
-}
-
-// TektonResultsGetCustomRunRecordsParams defines parameters for TektonResultsGetCustomRunRecords.
-type TektonResultsGetCustomRunRecordsParams struct {
-	Namespace string `form:"namespace" json:"namespace"`
-}
-
-// TektonResultsGetPipelineRunLogsParams defines parameters for TektonResultsGetPipelineRunLogs.
-type TektonResultsGetPipelineRunLogsParams struct {
-	Namespace string             `form:"namespace" json:"namespace"`
-	RecordUid openapi_types.UUID `form:"recordUid" json:"recordUid"`
-}
-
-// TektonResultsGetTaskRunRecordsParams defines parameters for TektonResultsGetTaskRunRecords.
-type TektonResultsGetTaskRunRecordsParams struct {
-	Namespace string `form:"namespace" json:"namespace"`
-}
-
 // PipelineRunListParams defines parameters for PipelineRunList.
 type PipelineRunListParams struct {
 	// Namespace Default: the default namespace of the Portal.
@@ -981,23 +427,6 @@ type PipelineRunListParams struct {
 // PipelineRunListParamsStatus defines parameters for PipelineRunList.
 type PipelineRunListParamsStatus string
 
-// PipelineRunBuildJSONBody defines parameters for PipelineRunBuild.
-type PipelineRunBuildJSONBody struct {
-	Branch *string `json:"branch,omitempty"`
-
-	// Codebase Deprecated alias of `project`. With the two fields, the values must be equal.
-	// Deprecated:
-	Codebase *string `json:"codebase,omitempty"`
-	DryRun   *bool   `json:"dryRun,omitempty"`
-
-	// Namespace Default: the default namespace of the Portal.
-	Namespace *string            `json:"namespace,omitempty"`
-	Params    *map[string]string `json:"params,omitempty"`
-
-	// Project Required unless the deprecated `codebase` is given.
-	Project *string `json:"project,omitempty"`
-}
-
 // PipelineRunStartJSONBody defines parameters for PipelineRunStart.
 type PipelineRunStartJSONBody struct {
 	DryRun *bool              `json:"dryRun,omitempty"`
@@ -1009,21 +438,21 @@ type PipelineRunStartJSONBody struct {
 	Pipeline  string             `json:"pipeline"`
 }
 
-// PipelineRunStopJSONBody defines parameters for PipelineRunStop.
-type PipelineRunStopJSONBody struct {
-	Runs []struct {
-		Name string `json:"name"`
-
-		// Namespace Default: the default namespace of the Portal.
-		Namespace *string `json:"namespace,omitempty"`
-	} `json:"runs"`
-}
-
 // PipelineRunGetParams defines parameters for PipelineRunGet.
 type PipelineRunGetParams struct {
 	// Namespace Default: the default namespace of the Portal.
 	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
 }
+
+// PipelineRunUpdateJSONBody defines parameters for PipelineRunUpdate.
+type PipelineRunUpdateJSONBody struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string                        `json:"namespace,omitempty"`
+	State     PipelineRunUpdateJSONBodyState `json:"state"`
+}
+
+// PipelineRunUpdateJSONBodyState defines parameters for PipelineRunUpdate.
+type PipelineRunUpdateJSONBodyState string
 
 // PipelineRunLogsParams defines parameters for PipelineRunLogs.
 type PipelineRunLogsParams struct {
@@ -1088,6 +517,45 @@ type BranchGetParams struct {
 	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
 }
 
+// PipelineRunBuildJSONBody defines parameters for PipelineRunBuild.
+type PipelineRunBuildJSONBody struct {
+	DryRun *bool `json:"dryRun,omitempty"`
+
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string            `json:"namespace,omitempty"`
+	Params    *map[string]string `json:"params,omitempty"`
+}
+
+// ScaComponentsParams defines parameters for ScaComponents.
+type ScaComponentsParams struct {
+	// PageNumber The page, counted from 1. Default 1.
+	PageNumber *int `form:"pageNumber,omitempty" json:"pageNumber,omitempty"`
+
+	// PageSize The items of a page. Default 25. A value above 100 is lowered to 100.
+	PageSize *int `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+
+	// OnlyOutdated Only components with a newer version available.
+	OnlyOutdated *bool `form:"onlyOutdated,omitempty" json:"onlyOutdated,omitempty"`
+
+	// OnlyDirect Only direct dependencies.
+	OnlyDirect *bool `form:"onlyDirect,omitempty" json:"onlyDirect,omitempty"`
+
+	// Severity Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Filters all components of the project before paging. The Portal reads at most 50 pages of 100 components from Dependency-Track for it and sets `truncated` when more are left.
+	Severity *string `form:"severity,omitempty" json:"severity,omitempty"`
+}
+
+// ScaFindingsParams defines parameters for ScaFindings.
+type ScaFindingsParams struct {
+	// Suppressed Include the suppressed findings when true.
+	Suppressed *bool `form:"suppressed,omitempty" json:"suppressed,omitempty"`
+
+	// Source Only findings of this vulnerability source, for example `NVD`.
+	Source *string `form:"source,omitempty" json:"source,omitempty"`
+
+	// Severity Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Applied before the 1000 findings limit.
+	Severity *string `form:"severity,omitempty" json:"severity,omitempty"`
+}
+
 // K8sGetJSONBody defines parameters for K8sGet.
 type K8sGetJSONBody struct {
 	ClusterName    string  `json:"clusterName"`
@@ -1127,117 +595,69 @@ type K8sListJSONBody struct {
 	} `json:"resourceConfig"`
 }
 
-// ScaComponentsParams defines parameters for ScaComponents.
-type ScaComponentsParams struct {
-	Codebase     string                           `form:"codebase" json:"codebase"`
-	Branch       *string                          `form:"branch,omitempty" json:"branch,omitempty"`
-	PageNumber   *int                             `form:"pageNumber,omitempty" json:"pageNumber,omitempty"`
-	PageSize     *int                             `form:"pageSize,omitempty" json:"pageSize,omitempty"`
-	OnlyOutdated *ScaComponentsParamsOnlyOutdated `form:"onlyOutdated,omitempty" json:"onlyOutdated,omitempty"`
-	OnlyDirect   *ScaComponentsParamsOnlyDirect   `form:"onlyDirect,omitempty" json:"onlyDirect,omitempty"`
-
-	// Severity Comma-separated canonical Dep-Track severity set (CRITICAL,HIGH,MEDIUM,LOW,INFO,UNASSIGNED). Filter applied server-side across all components in the project before paginating. When set, response may include truncated=true if the auto-paging safety cap is reached.
-	Severity *string `form:"severity,omitempty" json:"severity,omitempty"`
-}
-
-// ScaComponentsParamsOnlyOutdated defines parameters for ScaComponents.
-type ScaComponentsParamsOnlyOutdated string
-
-// ScaComponentsParamsOnlyDirect defines parameters for ScaComponents.
-type ScaComponentsParamsOnlyDirect string
-
-// ScaFindingsParams defines parameters for ScaFindings.
-type ScaFindingsParams struct {
-	Codebase   string                       `form:"codebase" json:"codebase"`
-	Branch     *string                      `form:"branch,omitempty" json:"branch,omitempty"`
-	Suppressed *ScaFindingsParamsSuppressed `form:"suppressed,omitempty" json:"suppressed,omitempty"`
-	Source     *string                      `form:"source,omitempty" json:"source,omitempty"`
-
-	// Severity Comma-separated canonical Dep-Track severity set (CRITICAL,HIGH,MEDIUM,LOW,INFO,UNASSIGNED). Filter applied server-side before the 1000-row cap, so truncated=true accurately reports more matching findings exist.
-	Severity *string `form:"severity,omitempty" json:"severity,omitempty"`
-}
-
-// ScaFindingsParamsSuppressed defines parameters for ScaFindings.
-type ScaFindingsParamsSuppressed string
-
-// ScaGetParams defines parameters for ScaGet.
-type ScaGetParams struct {
-	Codebase string  `form:"codebase" json:"codebase"`
-	Branch   *string `form:"branch,omitempty" json:"branch,omitempty"`
-}
-
 // ScaListParams defines parameters for ScaList.
 type ScaListParams struct {
-	PageNumber      *int                          `form:"pageNumber,omitempty" json:"pageNumber,omitempty"`
-	PageSize        *int                          `form:"pageSize,omitempty" json:"pageSize,omitempty"`
-	SearchTerm      *string                       `form:"searchTerm,omitempty" json:"searchTerm,omitempty"`
-	OnlyRoot        *ScaListParamsOnlyRoot        `form:"onlyRoot,omitempty" json:"onlyRoot,omitempty"`
-	ExcludeInactive *ScaListParamsExcludeInactive `form:"excludeInactive,omitempty" json:"excludeInactive,omitempty"`
+	// PageNumber The page, counted from 1. Default 1.
+	PageNumber *int `form:"pageNumber,omitempty" json:"pageNumber,omitempty"`
+
+	// PageSize The items of a page. Default 25. A value above 100 is lowered to 100.
+	PageSize   *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	SearchTerm *string `form:"searchTerm,omitempty" json:"searchTerm,omitempty"`
+
+	// OnlyRoot Skip child projects. Default true.
+	OnlyRoot *bool `form:"onlyRoot,omitempty" json:"onlyRoot,omitempty"`
+
+	// ExcludeInactive Skip inactive projects. Default true.
+	ExcludeInactive *bool `form:"excludeInactive,omitempty" json:"excludeInactive,omitempty"`
 }
 
-// ScaListParamsOnlyRoot defines parameters for ScaList.
-type ScaListParamsOnlyRoot string
-
-// ScaListParamsExcludeInactive defines parameters for ScaList.
-type ScaListParamsExcludeInactive string
-
-// SonarGateParams defines parameters for SonarGate.
-type SonarGateParams struct {
-	ProjectKey  string  `form:"projectKey" json:"projectKey"`
-	PullRequest *string `form:"pullRequest,omitempty" json:"pullRequest,omitempty"`
-	Branch      *string `form:"branch,omitempty" json:"branch,omitempty"`
-}
-
-// SonarGetParams defines parameters for SonarGet.
-type SonarGetParams struct {
-	ProjectKey  string  `form:"projectKey" json:"projectKey"`
-	PullRequest *string `form:"pullRequest,omitempty" json:"pullRequest,omitempty"`
-	Branch      *string `form:"branch,omitempty" json:"branch,omitempty"`
-}
-
-// SonarIssuesParams defines parameters for SonarIssues.
-type SonarIssuesParams struct {
-	ProjectKey  string                     `form:"projectKey" json:"projectKey"`
-	PullRequest *string                    `form:"pullRequest,omitempty" json:"pullRequest,omitempty"`
-	Branch      *string                    `form:"branch,omitempty" json:"branch,omitempty"`
-	Types       *string                    `form:"types,omitempty" json:"types,omitempty"`
-	Severities  *string                    `form:"severities,omitempty" json:"severities,omitempty"`
-	Statuses    *string                    `form:"statuses,omitempty" json:"statuses,omitempty"`
-	Resolved    *SonarIssuesParamsResolved `form:"resolved,omitempty" json:"resolved,omitempty"`
-	S           *string                    `form:"s,omitempty" json:"s,omitempty"`
-	Asc         *SonarIssuesParamsAsc      `form:"asc,omitempty" json:"asc,omitempty"`
-	P           *int                       `form:"p,omitempty" json:"p,omitempty"`
-	Ps          *int                       `form:"ps,omitempty" json:"ps,omitempty"`
-}
-
-// SonarIssuesParamsResolved defines parameters for SonarIssues.
-type SonarIssuesParamsResolved string
-
-// SonarIssuesParamsAsc defines parameters for SonarIssues.
-type SonarIssuesParamsAsc string
-
-// SonarListParams defines parameters for SonarList.
-type SonarListParams struct {
+// SonarqubeGetProjectsParams defines parameters for SonarqubeGetProjects.
+type SonarqubeGetProjectsParams struct {
 	Page       *int    `form:"page,omitempty" json:"page,omitempty"`
 	PageSize   *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
 	SearchTerm *string `form:"searchTerm,omitempty" json:"searchTerm,omitempty"`
 }
 
-// TektonResultsGetTaskRunLogsParams defines parameters for TektonResultsGetTaskRunLogs.
-type TektonResultsGetTaskRunLogsParams struct {
-	Namespace   string  `form:"namespace" json:"namespace"`
-	TaskRunName string  `form:"taskRunName" json:"taskRunName"`
-	StepName    *string `form:"stepName,omitempty" json:"stepName,omitempty"`
+// SonarqubeGetProjectParams defines parameters for SonarqubeGetProject.
+type SonarqubeGetProjectParams struct {
+	PullRequest *string `form:"pullRequest,omitempty" json:"pullRequest,omitempty"`
+	Branch      *string `form:"branch,omitempty" json:"branch,omitempty"`
 }
 
-// PipelineRunBuildJSONRequestBody defines body for PipelineRunBuild for application/json ContentType.
-type PipelineRunBuildJSONRequestBody PipelineRunBuildJSONBody
+// SonarqubeGetProjectIssuesParams defines parameters for SonarqubeGetProjectIssues.
+type SonarqubeGetProjectIssuesParams struct {
+	Resolved    *SonarqubeGetProjectIssuesParamsResolved `form:"resolved,omitempty" json:"resolved,omitempty"`
+	Types       *string                                  `form:"types,omitempty" json:"types,omitempty"`
+	Severities  *string                                  `form:"severities,omitempty" json:"severities,omitempty"`
+	Statuses    *string                                  `form:"statuses,omitempty" json:"statuses,omitempty"`
+	P           *int                                     `form:"p,omitempty" json:"p,omitempty"`
+	Ps          *int                                     `form:"ps,omitempty" json:"ps,omitempty"`
+	S           *string                                  `form:"s,omitempty" json:"s,omitempty"`
+	Asc         *SonarqubeGetProjectIssuesParamsAsc      `form:"asc,omitempty" json:"asc,omitempty"`
+	PullRequest *string                                  `form:"pullRequest,omitempty" json:"pullRequest,omitempty"`
+	Branch      *string                                  `form:"branch,omitempty" json:"branch,omitempty"`
+}
+
+// SonarqubeGetProjectIssuesParamsResolved defines parameters for SonarqubeGetProjectIssues.
+type SonarqubeGetProjectIssuesParamsResolved string
+
+// SonarqubeGetProjectIssuesParamsAsc defines parameters for SonarqubeGetProjectIssues.
+type SonarqubeGetProjectIssuesParamsAsc string
+
+// SonarqubeGetQualityGateDetailsParams defines parameters for SonarqubeGetQualityGateDetails.
+type SonarqubeGetQualityGateDetailsParams struct {
+	PullRequest *string `form:"pullRequest,omitempty" json:"pullRequest,omitempty"`
+	Branch      *string `form:"branch,omitempty" json:"branch,omitempty"`
+}
 
 // PipelineRunStartJSONRequestBody defines body for PipelineRunStart for application/json ContentType.
 type PipelineRunStartJSONRequestBody PipelineRunStartJSONBody
 
-// PipelineRunStopJSONRequestBody defines body for PipelineRunStop for application/json ContentType.
-type PipelineRunStopJSONRequestBody PipelineRunStopJSONBody
+// PipelineRunUpdateJSONRequestBody defines body for PipelineRunUpdate for application/json ContentType.
+type PipelineRunUpdateJSONRequestBody PipelineRunUpdateJSONBody
+
+// PipelineRunBuildJSONRequestBody defines body for PipelineRunBuild for application/json ContentType.
+type PipelineRunBuildJSONRequestBody PipelineRunBuildJSONBody
 
 // K8sGetJSONRequestBody defines body for K8sGet for application/json ContentType.
 type K8sGetJSONRequestBody K8sGetJSONBody
@@ -1336,38 +756,21 @@ type ClientInterface interface {
 	// EnvironmentGet request
 	EnvironmentGet(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// TektonResultsGetPipelineRunResults request
-	TektonResultsGetPipelineRunResults(ctx context.Context, params *TektonResultsGetPipelineRunResultsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// TektonResultsGetCustomRunRecords request
-	TektonResultsGetCustomRunRecords(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetCustomRunRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// TektonResultsGetPipelineRunLogs request
-	TektonResultsGetPipelineRunLogs(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetPipelineRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// TektonResultsGetTaskRunRecords request
-	TektonResultsGetTaskRunRecords(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// PipelineRunList request
 	PipelineRunList(ctx context.Context, params *PipelineRunListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// PipelineRunBuildWithBody request with any body
-	PipelineRunBuildWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	PipelineRunBuild(ctx context.Context, body PipelineRunBuildJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PipelineRunStartWithBody request with any body
 	PipelineRunStartWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	PipelineRunStart(ctx context.Context, body PipelineRunStartJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PipelineRunStopWithBody request with any body
-	PipelineRunStopWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	PipelineRunStop(ctx context.Context, body PipelineRunStopJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// PipelineRunGet request
 	PipelineRunGet(ctx context.Context, name string, params *PipelineRunGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PipelineRunUpdateWithBody request with any body
+	PipelineRunUpdateWithBody(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PipelineRunUpdate(ctx context.Context, name string, body PipelineRunUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PipelineRunLogs request
 	PipelineRunLogs(ctx context.Context, name string, params *PipelineRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1384,6 +787,20 @@ type ClientInterface interface {
 	// BranchGet request
 	BranchGet(ctx context.Context, project string, branch string, params *BranchGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PipelineRunBuildWithBody request with any body
+	PipelineRunBuildWithBody(ctx context.Context, project string, branch string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PipelineRunBuild(ctx context.Context, project string, branch string, body PipelineRunBuildJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScaGet request
+	ScaGet(ctx context.Context, project string, branch string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScaComponents request
+	ScaComponents(ctx context.Context, project string, branch string, params *ScaComponentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ScaFindings request
+	ScaFindings(ctx context.Context, project string, branch string, params *ScaFindingsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// K8sGetWithBody request with any body
 	K8sGetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1394,32 +811,20 @@ type ClientInterface interface {
 
 	K8sList(ctx context.Context, body K8sListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ScaComponents request
-	ScaComponents(ctx context.Context, params *ScaComponentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// ScaFindings request
-	ScaFindings(ctx context.Context, params *ScaFindingsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// ScaGet request
-	ScaGet(ctx context.Context, params *ScaGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// ScaList request
 	ScaList(ctx context.Context, params *ScaListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SonarGate request
-	SonarGate(ctx context.Context, params *SonarGateParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// SonarqubeGetProjects request
+	SonarqubeGetProjects(ctx context.Context, params *SonarqubeGetProjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SonarGet request
-	SonarGet(ctx context.Context, params *SonarGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// SonarqubeGetProject request
+	SonarqubeGetProject(ctx context.Context, projectKey string, params *SonarqubeGetProjectParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SonarIssues request
-	SonarIssues(ctx context.Context, params *SonarIssuesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// SonarqubeGetProjectIssues request
+	SonarqubeGetProjectIssues(ctx context.Context, projectKey string, params *SonarqubeGetProjectIssuesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SonarList request
-	SonarList(ctx context.Context, params *SonarListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// TektonResultsGetTaskRunLogs request
-	TektonResultsGetTaskRunLogs(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// SonarqubeGetQualityGateDetails request
+	SonarqubeGetQualityGateDetails(ctx context.Context, projectKey string, params *SonarqubeGetQualityGateDetailsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 func (c *Client) ConfigGet(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -1494,80 +899,8 @@ func (c *Client) EnvironmentGet(ctx context.Context, deployment string, environm
 	return c.Client.Do(req)
 }
 
-func (c *Client) TektonResultsGetPipelineRunResults(ctx context.Context, params *TektonResultsGetPipelineRunResultsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewTektonResultsGetPipelineRunResultsRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) TektonResultsGetCustomRunRecords(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetCustomRunRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewTektonResultsGetCustomRunRecordsRequest(c.Server, resultUid, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) TektonResultsGetPipelineRunLogs(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetPipelineRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewTektonResultsGetPipelineRunLogsRequest(c.Server, resultUid, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) TektonResultsGetTaskRunRecords(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewTektonResultsGetTaskRunRecordsRequest(c.Server, resultUid, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 func (c *Client) PipelineRunList(ctx context.Context, params *PipelineRunListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPipelineRunListRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) PipelineRunBuildWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPipelineRunBuildRequestWithBody(c.Server, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) PipelineRunBuild(ctx context.Context, body PipelineRunBuildJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPipelineRunBuildRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1602,32 +935,32 @@ func (c *Client) PipelineRunStart(ctx context.Context, body PipelineRunStartJSON
 	return c.Client.Do(req)
 }
 
-func (c *Client) PipelineRunStopWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPipelineRunStopRequestWithBody(c.Server, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) PipelineRunStop(ctx context.Context, body PipelineRunStopJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPipelineRunStopRequest(c.Server, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 func (c *Client) PipelineRunGet(ctx context.Context, name string, params *PipelineRunGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPipelineRunGetRequest(c.Server, name, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PipelineRunUpdateWithBody(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineRunUpdateRequestWithBody(c.Server, name, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PipelineRunUpdate(ctx context.Context, name string, body PipelineRunUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineRunUpdateRequest(c.Server, name, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1698,6 +1031,66 @@ func (c *Client) BranchGet(ctx context.Context, project string, branch string, p
 	return c.Client.Do(req)
 }
 
+func (c *Client) PipelineRunBuildWithBody(ctx context.Context, project string, branch string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineRunBuildRequestWithBody(c.Server, project, branch, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PipelineRunBuild(ctx context.Context, project string, branch string, body PipelineRunBuildJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineRunBuildRequest(c.Server, project, branch, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ScaGet(ctx context.Context, project string, branch string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScaGetRequest(c.Server, project, branch)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ScaComponents(ctx context.Context, project string, branch string, params *ScaComponentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScaComponentsRequest(c.Server, project, branch, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ScaFindings(ctx context.Context, project string, branch string, params *ScaFindingsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewScaFindingsRequest(c.Server, project, branch, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) K8sGetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewK8sGetRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -1746,42 +1139,6 @@ func (c *Client) K8sList(ctx context.Context, body K8sListJSONRequestBody, reqEd
 	return c.Client.Do(req)
 }
 
-func (c *Client) ScaComponents(ctx context.Context, params *ScaComponentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewScaComponentsRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) ScaFindings(ctx context.Context, params *ScaFindingsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewScaFindingsRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) ScaGet(ctx context.Context, params *ScaGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewScaGetRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 func (c *Client) ScaList(ctx context.Context, params *ScaListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewScaListRequest(c.Server, params)
 	if err != nil {
@@ -1794,8 +1151,8 @@ func (c *Client) ScaList(ctx context.Context, params *ScaListParams, reqEditors 
 	return c.Client.Do(req)
 }
 
-func (c *Client) SonarGate(ctx context.Context, params *SonarGateParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSonarGateRequest(c.Server, params)
+func (c *Client) SonarqubeGetProjects(ctx context.Context, params *SonarqubeGetProjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSonarqubeGetProjectsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1806,8 +1163,8 @@ func (c *Client) SonarGate(ctx context.Context, params *SonarGateParams, reqEdit
 	return c.Client.Do(req)
 }
 
-func (c *Client) SonarGet(ctx context.Context, params *SonarGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSonarGetRequest(c.Server, params)
+func (c *Client) SonarqubeGetProject(ctx context.Context, projectKey string, params *SonarqubeGetProjectParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSonarqubeGetProjectRequest(c.Server, projectKey, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1818,8 +1175,8 @@ func (c *Client) SonarGet(ctx context.Context, params *SonarGetParams, reqEditor
 	return c.Client.Do(req)
 }
 
-func (c *Client) SonarIssues(ctx context.Context, params *SonarIssuesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSonarIssuesRequest(c.Server, params)
+func (c *Client) SonarqubeGetProjectIssues(ctx context.Context, projectKey string, params *SonarqubeGetProjectIssuesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSonarqubeGetProjectIssuesRequest(c.Server, projectKey, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1830,20 +1187,8 @@ func (c *Client) SonarIssues(ctx context.Context, params *SonarIssuesParams, req
 	return c.Client.Do(req)
 }
 
-func (c *Client) SonarList(ctx context.Context, params *SonarListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSonarListRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) TektonResultsGetTaskRunLogs(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewTektonResultsGetTaskRunLogsRequest(c.Server, resultUid, params)
+func (c *Client) SonarqubeGetQualityGateDetails(ctx context.Context, projectKey string, params *SonarqubeGetQualityGateDetailsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSonarqubeGetQualityGateDetailsRequest(c.Server, projectKey, params)
 	if err != nil {
 		return nil, err
 	}
@@ -2196,267 +1541,6 @@ func NewEnvironmentGetRequest(server string, deployment string, environment stri
 	return req, nil
 }
 
-// NewTektonResultsGetPipelineRunResultsRequest generates requests for TektonResultsGetPipelineRunResults
-func NewTektonResultsGetPipelineRunResultsRequest(server string, params *TektonResultsGetPipelineRunResultsParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/pipeline-runs")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, params.Namespace); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		if params.PageSize != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pageSize", runtime.ParamLocationQuery, *params.PageSize); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.PageToken != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pageToken", runtime.ParamLocationQuery, *params.PageToken); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Filter != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "filter", runtime.ParamLocationQuery, *params.Filter); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewTektonResultsGetCustomRunRecordsRequest generates requests for TektonResultsGetCustomRunRecords
-func NewTektonResultsGetCustomRunRecordsRequest(server string, resultUid openapi_types.UUID, params *TektonResultsGetCustomRunRecordsParams) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "resultUid", runtime.ParamLocationPath, resultUid)
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/pipeline-runs/%s/custom-runs", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, params.Namespace); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewTektonResultsGetPipelineRunLogsRequest generates requests for TektonResultsGetPipelineRunLogs
-func NewTektonResultsGetPipelineRunLogsRequest(server string, resultUid openapi_types.UUID, params *TektonResultsGetPipelineRunLogsParams) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "resultUid", runtime.ParamLocationPath, resultUid)
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/pipeline-runs/%s/logs", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, params.Namespace); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "recordUid", runtime.ParamLocationQuery, params.RecordUid); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewTektonResultsGetTaskRunRecordsRequest generates requests for TektonResultsGetTaskRunRecords
-func NewTektonResultsGetTaskRunRecordsRequest(server string, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunRecordsParams) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "resultUid", runtime.ParamLocationPath, resultUid)
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/pipeline-runs/%s/task-runs", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, params.Namespace); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
 // NewPipelineRunListRequest generates requests for PipelineRunList
 func NewPipelineRunListRequest(server string, params *PipelineRunListParams) (*http.Request, error) {
 	var err error
@@ -2682,46 +1766,6 @@ func NewPipelineRunListRequest(server string, params *PipelineRunListParams) (*h
 	return req, nil
 }
 
-// NewPipelineRunBuildRequest calls the generic PipelineRunBuild builder with application/json body
-func NewPipelineRunBuildRequest(server string, body PipelineRunBuildJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewPipelineRunBuildRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewPipelineRunBuildRequestWithBody generates requests for PipelineRunBuild with any type of body
-func NewPipelineRunBuildRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/pipelineruns/build")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest("POST", queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
 // NewPipelineRunStartRequest calls the generic PipelineRunStart builder with application/json body
 func NewPipelineRunStartRequest(server string, body PipelineRunStartJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -2742,47 +1786,7 @@ func NewPipelineRunStartRequestWithBody(server string, contentType string, body 
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/pipelineruns/start")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest("POST", queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
-// NewPipelineRunStopRequest calls the generic PipelineRunStop builder with application/json body
-func NewPipelineRunStopRequest(server string, body PipelineRunStopJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewPipelineRunStopRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewPipelineRunStopRequestWithBody generates requests for PipelineRunStop with any type of body
-func NewPipelineRunStopRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/pipelineruns/stop")
+	operationPath := fmt.Sprintf("/v1/pipelineruns")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -2854,6 +1858,53 @@ func NewPipelineRunGetRequest(server string, name string, params *PipelineRunGet
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewPipelineRunUpdateRequest calls the generic PipelineRunUpdate builder with application/json body
+func NewPipelineRunUpdateRequest(server string, name string, body PipelineRunUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPipelineRunUpdateRequestWithBody(server, name, "application/json", bodyReader)
+}
+
+// NewPipelineRunUpdateRequestWithBody generates requests for PipelineRunUpdate with any type of body
+func NewPipelineRunUpdateRequestWithBody(server string, name string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "name", runtime.ParamLocationPath, name)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/pipelineruns/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -3294,27 +2345,41 @@ func NewBranchGetRequest(server string, project string, branch string, params *B
 	return req, nil
 }
 
-// NewK8sGetRequest calls the generic K8sGet builder with application/json body
-func NewK8sGetRequest(server string, body K8sGetJSONRequestBody) (*http.Request, error) {
+// NewPipelineRunBuildRequest calls the generic PipelineRunBuild builder with application/json body
+func NewPipelineRunBuildRequest(server string, project string, branch string, body PipelineRunBuildJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewK8sGetRequestWithBody(server, "application/json", bodyReader)
+	return NewPipelineRunBuildRequestWithBody(server, project, branch, "application/json", bodyReader)
 }
 
-// NewK8sGetRequestWithBody generates requests for K8sGet with any type of body
-func NewK8sGetRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+// NewPipelineRunBuildRequestWithBody generates requests for PipelineRunBuild with any type of body
+func NewPipelineRunBuildRequestWithBody(server string, project string, branch string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project", runtime.ParamLocationPath, project)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "branch", runtime.ParamLocationPath, branch)
+	if err != nil {
+		return nil, err
+	}
 
 	serverURL, err := url.Parse(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/resources/get")
+	operationPath := fmt.Sprintf("/v1/projects/%s/branches/%s/builds", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -3334,27 +2399,30 @@ func NewK8sGetRequestWithBody(server string, contentType string, body io.Reader)
 	return req, nil
 }
 
-// NewK8sListRequest calls the generic K8sList builder with application/json body
-func NewK8sListRequest(server string, body K8sListJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
+// NewScaGetRequest generates requests for ScaGet
+func NewScaGetRequest(server string, project string, branch string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project", runtime.ParamLocationPath, project)
 	if err != nil {
 		return nil, err
 	}
-	bodyReader = bytes.NewReader(buf)
-	return NewK8sListRequestWithBody(server, "application/json", bodyReader)
-}
 
-// NewK8sListRequestWithBody generates requests for K8sList with any type of body
-func NewK8sListRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "branch", runtime.ParamLocationPath, branch)
+	if err != nil {
+		return nil, err
+	}
 
 	serverURL, err := url.Parse(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/resources/list")
+	operationPath := fmt.Sprintf("/v1/projects/%s/branches/%s/sca", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -3364,26 +2432,38 @@ func NewK8sListRequestWithBody(server string, contentType string, body io.Reader
 		return nil, err
 	}
 
-	req, err := http.NewRequest("POST", queryURL.String(), body)
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
-
-	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
 
 // NewScaComponentsRequest generates requests for ScaComponents
-func NewScaComponentsRequest(server string, params *ScaComponentsParams) (*http.Request, error) {
+func NewScaComponentsRequest(server string, project string, branch string, params *ScaComponentsParams) (*http.Request, error) {
 	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project", runtime.ParamLocationPath, project)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "branch", runtime.ParamLocationPath, branch)
+	if err != nil {
+		return nil, err
+	}
 
 	serverURL, err := url.Parse(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/sca/components")
+	operationPath := fmt.Sprintf("/v1/projects/%s/branches/%s/sca/components", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -3395,34 +2475,6 @@ func NewScaComponentsRequest(server string, params *ScaComponentsParams) (*http.
 
 	if params != nil {
 		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "codebase", runtime.ParamLocationQuery, params.Codebase); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		if params.Branch != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
 
 		if params.PageNumber != nil {
 
@@ -3516,15 +2568,29 @@ func NewScaComponentsRequest(server string, params *ScaComponentsParams) (*http.
 }
 
 // NewScaFindingsRequest generates requests for ScaFindings
-func NewScaFindingsRequest(server string, params *ScaFindingsParams) (*http.Request, error) {
+func NewScaFindingsRequest(server string, project string, branch string, params *ScaFindingsParams) (*http.Request, error) {
 	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project", runtime.ParamLocationPath, project)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "branch", runtime.ParamLocationPath, branch)
+	if err != nil {
+		return nil, err
+	}
 
 	serverURL, err := url.Parse(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/sca/findings")
+	operationPath := fmt.Sprintf("/v1/projects/%s/branches/%s/sca/findings", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -3536,34 +2602,6 @@ func NewScaFindingsRequest(server string, params *ScaFindingsParams) (*http.Requ
 
 	if params != nil {
 		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "codebase", runtime.ParamLocationQuery, params.Codebase); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		if params.Branch != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
 
 		if params.Suppressed != nil {
 
@@ -3624,8 +2662,19 @@ func NewScaFindingsRequest(server string, params *ScaFindingsParams) (*http.Requ
 	return req, nil
 }
 
-// NewScaGetRequest generates requests for ScaGet
-func NewScaGetRequest(server string, params *ScaGetParams) (*http.Request, error) {
+// NewK8sGetRequest calls the generic K8sGet builder with application/json body
+func NewK8sGetRequest(server string, body K8sGetJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewK8sGetRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewK8sGetRequestWithBody generates requests for K8sGet with any type of body
+func NewK8sGetRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -3633,7 +2682,7 @@ func NewScaGetRequest(server string, params *ScaGetParams) (*http.Request, error
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/sca/get")
+	operationPath := fmt.Sprintf("/v1/resources/get")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -3643,44 +2692,52 @@ func NewScaGetRequest(server string, params *ScaGetParams) (*http.Request, error
 		return nil, err
 	}
 
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "codebase", runtime.ParamLocationQuery, params.Codebase); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		if params.Branch != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	req, err := http.NewRequest("POST", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewK8sListRequest calls the generic K8sList builder with application/json body
+func NewK8sListRequest(server string, body K8sListJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewK8sListRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewK8sListRequestWithBody generates requests for K8sList with any type of body
+func NewK8sListRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/resources/list")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -3694,7 +2751,7 @@ func NewScaListRequest(server string, params *ScaListParams) (*http.Request, err
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/sca/list")
+	operationPath := fmt.Sprintf("/v1/sca/projects")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -3798,8 +2855,8 @@ func NewScaListRequest(server string, params *ScaListParams) (*http.Request, err
 	return req, nil
 }
 
-// NewSonarGateRequest generates requests for SonarGate
-func NewSonarGateRequest(server string, params *SonarGateParams) (*http.Request, error) {
+// NewSonarqubeGetProjectsRequest generates requests for SonarqubeGetProjects
+func NewSonarqubeGetProjectsRequest(server string, params *SonarqubeGetProjectsParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -3807,366 +2864,7 @@ func NewSonarGateRequest(server string, params *SonarGateParams) (*http.Request,
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/sonar/gate")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "projectKey", runtime.ParamLocationQuery, params.ProjectKey); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		if params.PullRequest != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pullRequest", runtime.ParamLocationQuery, *params.PullRequest); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Branch != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewSonarGetRequest generates requests for SonarGet
-func NewSonarGetRequest(server string, params *SonarGetParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/sonar/get")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "projectKey", runtime.ParamLocationQuery, params.ProjectKey); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		if params.PullRequest != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pullRequest", runtime.ParamLocationQuery, *params.PullRequest); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Branch != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewSonarIssuesRequest generates requests for SonarIssues
-func NewSonarIssuesRequest(server string, params *SonarIssuesParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/sonar/issues")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "projectKey", runtime.ParamLocationQuery, params.ProjectKey); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
-				}
-			}
-		}
-
-		if params.PullRequest != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pullRequest", runtime.ParamLocationQuery, *params.PullRequest); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Branch != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Types != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "types", runtime.ParamLocationQuery, *params.Types); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Severities != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "severities", runtime.ParamLocationQuery, *params.Severities); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Statuses != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "statuses", runtime.ParamLocationQuery, *params.Statuses); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Resolved != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "resolved", runtime.ParamLocationQuery, *params.Resolved); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.S != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "s", runtime.ParamLocationQuery, *params.S); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Asc != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "asc", runtime.ParamLocationQuery, *params.Asc); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.P != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "p", runtime.ParamLocationQuery, *params.P); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Ps != nil {
-
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "ps", runtime.ParamLocationQuery, *params.Ps); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewSonarListRequest generates requests for SonarList
-func NewSonarListRequest(server string, params *SonarListParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/sonar/list")
+	operationPath := fmt.Sprintf("/v1/sonar/projects")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -4238,13 +2936,13 @@ func NewSonarListRequest(server string, params *SonarListParams) (*http.Request,
 	return req, nil
 }
 
-// NewTektonResultsGetTaskRunLogsRequest generates requests for TektonResultsGetTaskRunLogs
-func NewTektonResultsGetTaskRunLogsRequest(server string, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunLogsParams) (*http.Request, error) {
+// NewSonarqubeGetProjectRequest generates requests for SonarqubeGetProject
+func NewSonarqubeGetProjectRequest(server string, projectKey string, params *SonarqubeGetProjectParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
 
-	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "resultUid", runtime.ParamLocationPath, resultUid)
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "projectKey", runtime.ParamLocationPath, projectKey)
 	if err != nil {
 		return nil, err
 	}
@@ -4254,7 +2952,7 @@ func NewTektonResultsGetTaskRunLogsRequest(server string, resultUid openapi_type
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v1/task-runs/%s/logs", pathParam0)
+	operationPath := fmt.Sprintf("/v1/sonar/projects/%s", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -4267,33 +2965,297 @@ func NewTektonResultsGetTaskRunLogsRequest(server string, resultUid openapi_type
 	if params != nil {
 		queryValues := queryURL.Query()
 
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, params.Namespace); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
+		if params.PullRequest != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pullRequest", runtime.ParamLocationQuery, *params.PullRequest); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
 				}
 			}
+
 		}
 
-		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "taskRunName", runtime.ParamLocationQuery, params.TaskRunName); err != nil {
-			return nil, err
-		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-			return nil, err
-		} else {
-			for k, v := range parsed {
-				for _, v2 := range v {
-					queryValues.Add(k, v2)
+		if params.Branch != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
 				}
 			}
+
 		}
 
-		if params.StepName != nil {
+		queryURL.RawQuery = queryValues.Encode()
+	}
 
-			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "stepName", runtime.ParamLocationQuery, *params.StepName); err != nil {
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSonarqubeGetProjectIssuesRequest generates requests for SonarqubeGetProjectIssues
+func NewSonarqubeGetProjectIssuesRequest(server string, projectKey string, params *SonarqubeGetProjectIssuesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "projectKey", runtime.ParamLocationPath, projectKey)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/sonar/projects/%s/issues", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Resolved != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "resolved", runtime.ParamLocationQuery, *params.Resolved); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Types != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "types", runtime.ParamLocationQuery, *params.Types); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Severities != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "severities", runtime.ParamLocationQuery, *params.Severities); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Statuses != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "statuses", runtime.ParamLocationQuery, *params.Statuses); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.P != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "p", runtime.ParamLocationQuery, *params.P); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Ps != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "ps", runtime.ParamLocationQuery, *params.Ps); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.S != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "s", runtime.ParamLocationQuery, *params.S); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Asc != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "asc", runtime.ParamLocationQuery, *params.Asc); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PullRequest != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pullRequest", runtime.ParamLocationQuery, *params.PullRequest); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Branch != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSonarqubeGetQualityGateDetailsRequest generates requests for SonarqubeGetQualityGateDetails
+func NewSonarqubeGetQualityGateDetailsRequest(server string, projectKey string, params *SonarqubeGetQualityGateDetailsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "projectKey", runtime.ParamLocationPath, projectKey)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/sonar/projects/%s/quality-gate", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.PullRequest != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pullRequest", runtime.ParamLocationQuery, *params.PullRequest); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Branch != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "branch", runtime.ParamLocationQuery, *params.Branch); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -4379,38 +3341,21 @@ type ClientWithResponsesInterface interface {
 	// EnvironmentGetWithResponse request
 	EnvironmentGetWithResponse(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*EnvironmentGetResponse, error)
 
-	// TektonResultsGetPipelineRunResultsWithResponse request
-	TektonResultsGetPipelineRunResultsWithResponse(ctx context.Context, params *TektonResultsGetPipelineRunResultsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetPipelineRunResultsResponse, error)
-
-	// TektonResultsGetCustomRunRecordsWithResponse request
-	TektonResultsGetCustomRunRecordsWithResponse(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetCustomRunRecordsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetCustomRunRecordsResponse, error)
-
-	// TektonResultsGetPipelineRunLogsWithResponse request
-	TektonResultsGetPipelineRunLogsWithResponse(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetPipelineRunLogsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetPipelineRunLogsResponse, error)
-
-	// TektonResultsGetTaskRunRecordsWithResponse request
-	TektonResultsGetTaskRunRecordsWithResponse(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunRecordsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetTaskRunRecordsResponse, error)
-
 	// PipelineRunListWithResponse request
 	PipelineRunListWithResponse(ctx context.Context, params *PipelineRunListParams, reqEditors ...RequestEditorFn) (*PipelineRunListResponse, error)
-
-	// PipelineRunBuildWithBodyWithResponse request with any body
-	PipelineRunBuildWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunBuildResponse, error)
-
-	PipelineRunBuildWithResponse(ctx context.Context, body PipelineRunBuildJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunBuildResponse, error)
 
 	// PipelineRunStartWithBodyWithResponse request with any body
 	PipelineRunStartWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunStartResponse, error)
 
 	PipelineRunStartWithResponse(ctx context.Context, body PipelineRunStartJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunStartResponse, error)
 
-	// PipelineRunStopWithBodyWithResponse request with any body
-	PipelineRunStopWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunStopResponse, error)
-
-	PipelineRunStopWithResponse(ctx context.Context, body PipelineRunStopJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunStopResponse, error)
-
 	// PipelineRunGetWithResponse request
 	PipelineRunGetWithResponse(ctx context.Context, name string, params *PipelineRunGetParams, reqEditors ...RequestEditorFn) (*PipelineRunGetResponse, error)
+
+	// PipelineRunUpdateWithBodyWithResponse request with any body
+	PipelineRunUpdateWithBodyWithResponse(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunUpdateResponse, error)
+
+	PipelineRunUpdateWithResponse(ctx context.Context, name string, body PipelineRunUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunUpdateResponse, error)
 
 	// PipelineRunLogsWithResponse request
 	PipelineRunLogsWithResponse(ctx context.Context, name string, params *PipelineRunLogsParams, reqEditors ...RequestEditorFn) (*PipelineRunLogsResponse, error)
@@ -4427,6 +3372,20 @@ type ClientWithResponsesInterface interface {
 	// BranchGetWithResponse request
 	BranchGetWithResponse(ctx context.Context, project string, branch string, params *BranchGetParams, reqEditors ...RequestEditorFn) (*BranchGetResponse, error)
 
+	// PipelineRunBuildWithBodyWithResponse request with any body
+	PipelineRunBuildWithBodyWithResponse(ctx context.Context, project string, branch string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunBuildResponse, error)
+
+	PipelineRunBuildWithResponse(ctx context.Context, project string, branch string, body PipelineRunBuildJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunBuildResponse, error)
+
+	// ScaGetWithResponse request
+	ScaGetWithResponse(ctx context.Context, project string, branch string, reqEditors ...RequestEditorFn) (*ScaGetResponse, error)
+
+	// ScaComponentsWithResponse request
+	ScaComponentsWithResponse(ctx context.Context, project string, branch string, params *ScaComponentsParams, reqEditors ...RequestEditorFn) (*ScaComponentsResponse, error)
+
+	// ScaFindingsWithResponse request
+	ScaFindingsWithResponse(ctx context.Context, project string, branch string, params *ScaFindingsParams, reqEditors ...RequestEditorFn) (*ScaFindingsResponse, error)
+
 	// K8sGetWithBodyWithResponse request with any body
 	K8sGetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*K8sGetResponse, error)
 
@@ -4437,32 +3396,20 @@ type ClientWithResponsesInterface interface {
 
 	K8sListWithResponse(ctx context.Context, body K8sListJSONRequestBody, reqEditors ...RequestEditorFn) (*K8sListResponse, error)
 
-	// ScaComponentsWithResponse request
-	ScaComponentsWithResponse(ctx context.Context, params *ScaComponentsParams, reqEditors ...RequestEditorFn) (*ScaComponentsResponse, error)
-
-	// ScaFindingsWithResponse request
-	ScaFindingsWithResponse(ctx context.Context, params *ScaFindingsParams, reqEditors ...RequestEditorFn) (*ScaFindingsResponse, error)
-
-	// ScaGetWithResponse request
-	ScaGetWithResponse(ctx context.Context, params *ScaGetParams, reqEditors ...RequestEditorFn) (*ScaGetResponse, error)
-
 	// ScaListWithResponse request
 	ScaListWithResponse(ctx context.Context, params *ScaListParams, reqEditors ...RequestEditorFn) (*ScaListResponse, error)
 
-	// SonarGateWithResponse request
-	SonarGateWithResponse(ctx context.Context, params *SonarGateParams, reqEditors ...RequestEditorFn) (*SonarGateResponse, error)
+	// SonarqubeGetProjectsWithResponse request
+	SonarqubeGetProjectsWithResponse(ctx context.Context, params *SonarqubeGetProjectsParams, reqEditors ...RequestEditorFn) (*SonarqubeGetProjectsResponse, error)
 
-	// SonarGetWithResponse request
-	SonarGetWithResponse(ctx context.Context, params *SonarGetParams, reqEditors ...RequestEditorFn) (*SonarGetResponse, error)
+	// SonarqubeGetProjectWithResponse request
+	SonarqubeGetProjectWithResponse(ctx context.Context, projectKey string, params *SonarqubeGetProjectParams, reqEditors ...RequestEditorFn) (*SonarqubeGetProjectResponse, error)
 
-	// SonarIssuesWithResponse request
-	SonarIssuesWithResponse(ctx context.Context, params *SonarIssuesParams, reqEditors ...RequestEditorFn) (*SonarIssuesResponse, error)
+	// SonarqubeGetProjectIssuesWithResponse request
+	SonarqubeGetProjectIssuesWithResponse(ctx context.Context, projectKey string, params *SonarqubeGetProjectIssuesParams, reqEditors ...RequestEditorFn) (*SonarqubeGetProjectIssuesResponse, error)
 
-	// SonarListWithResponse request
-	SonarListWithResponse(ctx context.Context, params *SonarListParams, reqEditors ...RequestEditorFn) (*SonarListResponse, error)
-
-	// TektonResultsGetTaskRunLogsWithResponse request
-	TektonResultsGetTaskRunLogsWithResponse(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunLogsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetTaskRunLogsResponse, error)
+	// SonarqubeGetQualityGateDetailsWithResponse request
+	SonarqubeGetQualityGateDetailsWithResponse(ctx context.Context, projectKey string, params *SonarqubeGetQualityGateDetailsParams, reqEditors ...RequestEditorFn) (*SonarqubeGetQualityGateDetailsResponse, error)
 }
 
 type ConfigGetResponse struct {
@@ -4773,135 +3720,6 @@ func (r EnvironmentGetResponse) StatusCode() int {
 	return 0
 }
 
-type TektonResultsGetPipelineRunResultsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *struct {
-		NextPageToken *string `json:"nextPageToken,omitempty"`
-		Results       []struct {
-			Annotations *map[string]interface{} `json:"annotations,omitempty"`
-			CreateTime  string                  `json:"create_time"`
-			Etag        *string                 `json:"etag,omitempty"`
-			Name        string                  `json:"name"`
-			Summary     nullable.Nullable[struct {
-				Annotations *map[string]interface{}                                   `json:"annotations,omitempty"`
-				EndTime     nullable.Nullable[string]                                 `json:"end_time,omitempty"`
-				Record      string                                                    `json:"record"`
-				StartTime   nullable.Nullable[string]                                 `json:"start_time,omitempty"`
-				Status      TektonResultsGetPipelineRunResults200ResultsSummaryStatus `json:"status"`
-				Type        string                                                    `json:"type"`
-			}] `json:"summary,omitempty"`
-			Uid        string `json:"uid"`
-			UpdateTime string `json:"update_time"`
-		} `json:"results"`
-	}
-	JSON400 *ErrorBADREQUEST
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *ErrorNOTFOUND
-	JSON500 *ErrorINTERNALSERVERERROR
-}
-type TektonResultsGetPipelineRunResults200ResultsSummaryStatus string
-
-// Status returns HTTPResponse.Status
-func (r TektonResultsGetPipelineRunResultsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r TektonResultsGetPipelineRunResultsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type TektonResultsGetCustomRunRecordsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *CustomRunRecordsResponse
-	JSON400      *ErrorBADREQUEST
-	JSON401      *ErrorUNAUTHORIZED
-	JSON403      *ErrorFORBIDDEN
-	JSON404      *ErrorNOTFOUND
-	JSON500      *ErrorINTERNALSERVERERROR
-}
-
-// Status returns HTTPResponse.Status
-func (r TektonResultsGetCustomRunRecordsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r TektonResultsGetCustomRunRecordsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type TektonResultsGetPipelineRunLogsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *struct {
-		Logs string `json:"logs"`
-	}
-	JSON400 *ErrorBADREQUEST
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *ErrorNOTFOUND
-	JSON500 *ErrorINTERNALSERVERERROR
-}
-
-// Status returns HTTPResponse.Status
-func (r TektonResultsGetPipelineRunLogsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r TektonResultsGetPipelineRunLogsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type TektonResultsGetTaskRunRecordsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *TaskRunRecordsResponse
-	JSON400      *ErrorBADREQUEST
-	JSON401      *ErrorUNAUTHORIZED
-	JSON403      *ErrorFORBIDDEN
-	JSON404      *ErrorNOTFOUND
-	JSON500      *ErrorINTERNALSERVERERROR
-}
-
-// Status returns HTTPResponse.Status
-func (r TektonResultsGetTaskRunRecordsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r TektonResultsGetTaskRunRecordsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
 type PipelineRunListResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -4976,99 +3794,10 @@ func (r PipelineRunListResponse) StatusCode() int {
 	return 0
 }
 
-type PipelineRunBuildResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *struct {
-		union json.RawMessage
-	}
-	JSON400 *ErrorBADREQUEST
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *ErrorNOTFOUND
-	JSON409 *ErrorCONFLICT
-	JSON500 *ErrorINTERNALSERVERERROR
-}
-type PipelineRunBuild2000 struct {
-	Kind        PipelineRunBuild2000Kind `json:"kind"`
-	PipelineRun struct {
-		Author nullable.Nullable[string] `json:"author"`
-
-		// Branch Git branch name. For a Review run, the target Branch of the change.
-		Branch       nullable.Nullable[string] `json:"branch"`
-		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
-		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
-
-		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
-		CommitSha      nullable.Nullable[string] `json:"commitSha"`
-		CompletionTime nullable.Nullable[string] `json:"completionTime"`
-
-		// Deployment The Deployment of a deploy or clean run.
-		Deployment nullable.Nullable[string] `json:"deployment"`
-
-		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
-		Environment nullable.Nullable[string] `json:"environment"`
-		Message     nullable.Nullable[string] `json:"message"`
-		Name        string                    `json:"name"`
-		Namespace   string                    `json:"namespace"`
-
-		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
-		Origin    PipelineRunBuild2000PipelineRunOrigin `json:"origin"`
-		Pipeline  nullable.Nullable[string]             `json:"pipeline"`
-		PortalUrl nullable.Nullable[string]             `json:"portalUrl"`
-		Project   nullable.Nullable[string]             `json:"project"`
-
-		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
-		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
-		StartTime    nullable.Nullable[string] `json:"startTime"`
-
-		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
-		Status PipelineRunBuild2000PipelineRunStatus `json:"status"`
-		Type   nullable.Nullable[string]             `json:"type"`
-	} `json:"pipelineRun"`
-
-	// Row Deprecated: `pipelineRun` holds the new run.
-	// Deprecated:
-	Row struct {
-		Author   string `json:"author"`
-		Duration string `json:"duration"`
-		Name     string `json:"name"`
-		Pr       string `json:"pr"`
-		Project  string `json:"project"`
-		Started  string `json:"started"`
-		Status   string `json:"status"`
-		Type     string `json:"type"`
-	} `json:"row"`
-}
-type PipelineRunBuild2000Kind string
-type PipelineRunBuild2000PipelineRunOrigin string
-type PipelineRunBuild2000PipelineRunStatus string
-type PipelineRunBuild2001 struct {
-	Kind     PipelineRunBuild2001Kind `json:"kind"`
-	Manifest map[string]interface{}   `json:"manifest"`
-}
-type PipelineRunBuild2001Kind string
-
-// Status returns HTTPResponse.Status
-func (r PipelineRunBuildResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r PipelineRunBuildResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
 type PipelineRunStartResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *struct {
+	JSON201      *struct {
 		union json.RawMessage
 	}
 	JSON400 *ErrorBADREQUEST
@@ -5077,8 +3806,8 @@ type PipelineRunStartResponse struct {
 	JSON404 *ErrorNOTFOUND
 	JSON500 *ErrorINTERNALSERVERERROR
 }
-type PipelineRunStart2000 struct {
-	Kind        PipelineRunStart2000Kind `json:"kind"`
+type PipelineRunStart2010 struct {
+	Kind        PipelineRunStart2010Kind `json:"kind"`
 	PipelineRun struct {
 		Author nullable.Nullable[string] `json:"author"`
 
@@ -5101,7 +3830,7 @@ type PipelineRunStart2000 struct {
 		Namespace   string                    `json:"namespace"`
 
 		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
-		Origin    PipelineRunStart2000PipelineRunOrigin `json:"origin"`
+		Origin    PipelineRunStart2010PipelineRunOrigin `json:"origin"`
 		Pipeline  nullable.Nullable[string]             `json:"pipeline"`
 		PortalUrl nullable.Nullable[string]             `json:"portalUrl"`
 		Project   nullable.Nullable[string]             `json:"project"`
@@ -5111,31 +3840,18 @@ type PipelineRunStart2000 struct {
 		StartTime    nullable.Nullable[string] `json:"startTime"`
 
 		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
-		Status PipelineRunStart2000PipelineRunStatus `json:"status"`
+		Status PipelineRunStart2010PipelineRunStatus `json:"status"`
 		Type   nullable.Nullable[string]             `json:"type"`
 	} `json:"pipelineRun"`
-
-	// Row Deprecated: `pipelineRun` holds the new run.
-	// Deprecated:
-	Row struct {
-		Author   string `json:"author"`
-		Duration string `json:"duration"`
-		Name     string `json:"name"`
-		Pr       string `json:"pr"`
-		Project  string `json:"project"`
-		Started  string `json:"started"`
-		Status   string `json:"status"`
-		Type     string `json:"type"`
-	} `json:"row"`
 }
-type PipelineRunStart2000Kind string
-type PipelineRunStart2000PipelineRunOrigin string
-type PipelineRunStart2000PipelineRunStatus string
-type PipelineRunStart2001 struct {
-	Kind     PipelineRunStart2001Kind `json:"kind"`
+type PipelineRunStart2010Kind string
+type PipelineRunStart2010PipelineRunOrigin string
+type PipelineRunStart2010PipelineRunStatus string
+type PipelineRunStart2011 struct {
+	Kind     PipelineRunStart2011Kind `json:"kind"`
 	Manifest map[string]interface{}   `json:"manifest"`
 }
-type PipelineRunStart2001Kind string
+type PipelineRunStart2011Kind string
 
 // Status returns HTTPResponse.Status
 func (r PipelineRunStartResponse) Status() string {
@@ -5147,45 +3863,6 @@ func (r PipelineRunStartResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PipelineRunStartResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type PipelineRunStopResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *struct {
-		Results []struct {
-			Name      string                           `json:"name"`
-			Namespace string                           `json:"namespace"`
-			Reason    *PipelineRunStop200ResultsReason `json:"reason,omitempty"`
-			Result    PipelineRunStop200ResultsResult  `json:"result"`
-		} `json:"results"`
-		Summary struct {
-			Failed   int `json:"failed"`
-			Skipped  int `json:"skipped"`
-			Stopping int `json:"stopping"`
-		} `json:"summary"`
-	}
-	JSON400 *ErrorBADREQUEST
-	JSON401 *ErrorUNAUTHORIZED
-	JSON500 *ErrorINTERNALSERVERERROR
-}
-type PipelineRunStop200ResultsReason string
-type PipelineRunStop200ResultsResult string
-
-// Status returns HTTPResponse.Status
-func (r PipelineRunStopResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r PipelineRunStopResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -5289,6 +3966,38 @@ func (r PipelineRunGetResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PipelineRunGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PipelineRunUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Name      string                      `json:"name"`
+		Namespace string                      `json:"namespace"`
+		Reason    *PipelineRunUpdate200Reason `json:"reason,omitempty"`
+		Result    PipelineRunUpdate200Result  `json:"result"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+type PipelineRunUpdate200Reason string
+type PipelineRunUpdate200Result string
+
+// Status returns HTTPResponse.Status
+func (r PipelineRunUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PipelineRunUpdateResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -5617,6 +4326,337 @@ func (r BranchGetResponse) StatusCode() int {
 	return 0
 }
 
+type PipelineRunBuildResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		union json.RawMessage
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON409 *ErrorCONFLICT
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+type PipelineRunBuild2010 struct {
+	Kind        PipelineRunBuild2010Kind `json:"kind"`
+	PipelineRun struct {
+		Author nullable.Nullable[string] `json:"author"`
+
+		// Branch Git branch name. For a Review run, the target Branch of the change.
+		Branch       nullable.Nullable[string] `json:"branch"`
+		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
+		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
+
+		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+		CommitSha      nullable.Nullable[string] `json:"commitSha"`
+		CompletionTime nullable.Nullable[string] `json:"completionTime"`
+
+		// Deployment The Deployment of a deploy or clean run.
+		Deployment nullable.Nullable[string] `json:"deployment"`
+
+		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+		Environment nullable.Nullable[string] `json:"environment"`
+		Message     nullable.Nullable[string] `json:"message"`
+		Name        string                    `json:"name"`
+		Namespace   string                    `json:"namespace"`
+
+		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
+		Origin    PipelineRunBuild2010PipelineRunOrigin `json:"origin"`
+		Pipeline  nullable.Nullable[string]             `json:"pipeline"`
+		PortalUrl nullable.Nullable[string]             `json:"portalUrl"`
+		Project   nullable.Nullable[string]             `json:"project"`
+
+		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+		StartTime    nullable.Nullable[string] `json:"startTime"`
+
+		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
+		Status PipelineRunBuild2010PipelineRunStatus `json:"status"`
+		Type   nullable.Nullable[string]             `json:"type"`
+	} `json:"pipelineRun"`
+}
+type PipelineRunBuild2010Kind string
+type PipelineRunBuild2010PipelineRunOrigin string
+type PipelineRunBuild2010PipelineRunStatus string
+type PipelineRunBuild2011 struct {
+	Kind     PipelineRunBuild2011Kind `json:"kind"`
+	Manifest map[string]interface{}   `json:"manifest"`
+}
+type PipelineRunBuild2011Kind string
+
+// Status returns HTTPResponse.Status
+func (r PipelineRunBuildResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PipelineRunBuildResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ScaGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Metrics The latest snapshot of the project metrics. Absent with the status `NONE`, or with no snapshot.
+		Metrics *ScaGet_200_Metrics `json:"metrics,omitempty"`
+
+		// Project Absent with the status `NONE`.
+		Project *ScaGet_200_Project `json:"project,omitempty"`
+
+		// Status `NONE`: Dependency-Track has no project for the Branch.
+		Status ScaGet200Status `json:"status"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON500 *ErrorINTERNALSERVERERROR
+	JSON502 *ErrorBADGATEWAY
+	JSON503 *ErrorSERVICEUNAVAILABLE
+	JSON504 *ErrorGATEWAYTIMEOUT
+}
+type ScaGet_200_Metrics struct {
+	Components           *int                   `json:"components,omitempty"`
+	Critical             *int                   `json:"critical,omitempty"`
+	High                 *int                   `json:"high,omitempty"`
+	Low                  *int                   `json:"low,omitempty"`
+	Medium               *int                   `json:"medium,omitempty"`
+	Unassigned           *int                   `json:"unassigned,omitempty"`
+	Vulnerabilities      *int                   `json:"vulnerabilities,omitempty"`
+	VulnerableComponents *int                   `json:"vulnerableComponents,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaGet_200_Project_Metrics struct {
+	Components           *int                   `json:"components,omitempty"`
+	Critical             *int                   `json:"critical,omitempty"`
+	High                 *int                   `json:"high,omitempty"`
+	Low                  *int                   `json:"low,omitempty"`
+	Medium               *int                   `json:"medium,omitempty"`
+	Unassigned           *int                   `json:"unassigned,omitempty"`
+	Vulnerabilities      *int                   `json:"vulnerabilities,omitempty"`
+	VulnerableComponents *int                   `json:"vulnerableComponents,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaGet_200_Project struct {
+	Active     *bool   `json:"active,omitempty"`
+	Classifier *string `json:"classifier,omitempty"`
+	IsLatest   *bool   `json:"isLatest,omitempty"`
+
+	// LastBomImport Unix time in milliseconds.
+	LastBomImport       *int    `json:"lastBomImport,omitempty"`
+	LastBomImportFormat *string `json:"lastBomImportFormat,omitempty"`
+
+	// LastVulnerabilityAnalysis Unix time in milliseconds.
+	LastVulnerabilityAnalysis *int `json:"lastVulnerabilityAnalysis,omitempty"`
+
+	// Metrics Vulnerability counts of a Dependency-Track project.
+	Metrics *ScaGet_200_Project_Metrics `json:"metrics,omitempty"`
+
+	// Name The name of the Dependency-Track project. It is the name of the Project.
+	Name      string   `json:"name"`
+	RiskScore *float32 `json:"riskScore,omitempty"`
+	Uuid      string   `json:"uuid"`
+
+	// Version The Git branch name of the Branch.
+	Version              string                 `json:"version"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaGet200Status string
+
+// Status returns HTTPResponse.Status
+func (r ScaGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ScaGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ScaComponentsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Items []ScaComponents_200_Items_Item `json:"items"`
+
+		// Status `NONE`: Dependency-Track has no project for the Branch.
+		Status ScaComponents200Status `json:"status"`
+
+		// TotalCount The components of all pages, after the filters.
+		TotalCount int `json:"totalCount"`
+
+		// Truncated The severity scan stopped at its page limit: more components are left upstream.
+		Truncated bool `json:"truncated"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON500 *ErrorINTERNALSERVERERROR
+	JSON502 *ErrorBADGATEWAY
+	JSON503 *ErrorSERVICEUNAVAILABLE
+	JSON504 *ErrorGATEWAYTIMEOUT
+}
+type ScaComponents_200_Items_Metrics struct {
+	Components           *int                   `json:"components,omitempty"`
+	Critical             *int                   `json:"critical,omitempty"`
+	High                 *int                   `json:"high,omitempty"`
+	Low                  *int                   `json:"low,omitempty"`
+	Medium               *int                   `json:"medium,omitempty"`
+	Unassigned           *int                   `json:"unassigned,omitempty"`
+	Vulnerabilities      *int                   `json:"vulnerabilities,omitempty"`
+	VulnerableComponents *int                   `json:"vulnerableComponents,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaComponents_200_Items_RepositoryMeta struct {
+	LatestVersion        *string                `json:"latestVersion,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaComponents_200_Items_ResolvedLicense struct {
+	LicenseId            string                 `json:"licenseId"`
+	Name                 string                 `json:"name"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaComponents_200_Items_Item struct {
+	Classifier             *string  `json:"classifier,omitempty"`
+	Group                  *string  `json:"group,omitempty"`
+	IsInternal             *bool    `json:"isInternal,omitempty"`
+	LastInheritedRiskScore *float32 `json:"lastInheritedRiskScore,omitempty"`
+	License                *string  `json:"license,omitempty"`
+	LicenseExpression      *string  `json:"licenseExpression,omitempty"`
+
+	// Metrics Vulnerability counts of a Dependency-Track project.
+	Metrics              *ScaComponents_200_Items_Metrics         `json:"metrics,omitempty"`
+	Name                 string                                   `json:"name"`
+	Purl                 *string                                  `json:"purl,omitempty"`
+	RepositoryMeta       *ScaComponents_200_Items_RepositoryMeta  `json:"repositoryMeta,omitempty"`
+	ResolvedLicense      *ScaComponents_200_Items_ResolvedLicense `json:"resolvedLicense,omitempty"`
+	Scope                *string                                  `json:"scope,omitempty"`
+	Uuid                 string                                   `json:"uuid"`
+	Version              string                                   `json:"version"`
+	AdditionalProperties map[string]interface{}                   `json:"-"`
+}
+type ScaComponents200Status string
+
+// Status returns HTTPResponse.Status
+func (r ScaComponentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ScaComponentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ScaFindingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Items Most severe first, then by component name and vulnerability id.
+		Items []ScaFindings_200_Items_Item `json:"items"`
+
+		// Status `NONE`: Dependency-Track has no project for the Branch.
+		Status ScaFindings200Status `json:"status"`
+
+		// Truncated More findings matched than the 1000 returned.
+		Truncated bool `json:"truncated"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON500 *ErrorINTERNALSERVERERROR
+	JSON502 *ErrorBADGATEWAY
+	JSON503 *ErrorSERVICEUNAVAILABLE
+	JSON504 *ErrorGATEWAYTIMEOUT
+}
+type ScaFindings_200_Items_Analysis struct {
+	IsSuppressed         bool                   `json:"isSuppressed"`
+	State                string                 `json:"state"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaFindings_200_Items_Attribution struct {
+	AlternateIdentifier *string `json:"alternateIdentifier,omitempty"`
+	AnalyzerIdentity    *string `json:"analyzerIdentity,omitempty"`
+
+	// AttributedOn Unix time in milliseconds.
+	AttributedOn         *int                   `json:"attributedOn,omitempty"`
+	ReferenceUrl         *string                `json:"referenceUrl,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaFindings_200_Items_Component struct {
+	Group                *string                `json:"group,omitempty"`
+	LatestVersion        *string                `json:"latestVersion,omitempty"`
+	Name                 string                 `json:"name"`
+	Uuid                 string                 `json:"uuid"`
+	Version              *string                `json:"version,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaFindings_200_Items_Vulnerability_Aliases_Item struct {
+	Source               string                 `json:"source"`
+	VulnId               string                 `json:"vulnId"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaFindings_200_Items_Vulnerability_Cwes_Item struct {
+	CweId                float32                `json:"cweId"`
+	Name                 string                 `json:"name"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaFindings200ItemsVulnerabilitySeverity string
+type ScaFindings_200_Items_Vulnerability struct {
+	Aliases              *[]ScaFindings_200_Items_Vulnerability_Aliases_Item `json:"aliases,omitempty"`
+	CvssV2BaseScore      *float32                                            `json:"cvssV2BaseScore,omitempty"`
+	CvssV3BaseScore      *float32                                            `json:"cvssV3BaseScore,omitempty"`
+	Cwes                 *[]ScaFindings_200_Items_Vulnerability_Cwes_Item    `json:"cwes,omitempty"`
+	EpssPercentile       *float32                                            `json:"epssPercentile,omitempty"`
+	EpssScore            *float32                                            `json:"epssScore,omitempty"`
+	Severity             ScaFindings200ItemsVulnerabilitySeverity            `json:"severity"`
+	SeverityRank         *float32                                            `json:"severityRank,omitempty"`
+	Source               string                                              `json:"source"`
+	VulnId               string                                              `json:"vulnId"`
+	AdditionalProperties map[string]interface{}                              `json:"-"`
+}
+type ScaFindings_200_Items_Item struct {
+	Analysis             ScaFindings_200_Items_Analysis      `json:"analysis"`
+	Attribution          *ScaFindings_200_Items_Attribution  `json:"attribution,omitempty"`
+	Component            ScaFindings_200_Items_Component     `json:"component"`
+	Matrix               *string                             `json:"matrix,omitempty"`
+	Vulnerability        ScaFindings_200_Items_Vulnerability `json:"vulnerability"`
+	AdditionalProperties map[string]interface{}              `json:"-"`
+}
+type ScaFindings200Status string
+
+// Status returns HTTPResponse.Status
+func (r ScaFindingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ScaFindingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type K8sGetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -5707,120 +4747,56 @@ func (r K8sListResponse) StatusCode() int {
 	return 0
 }
 
-type ScaComponentsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *SCAComponentsResponse
-	JSON400      *struct {
-		union json.RawMessage
-	}
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *struct {
-		union json.RawMessage
-	}
-	JSON500 *ErrorINTERNALSERVERERROR
-	JSON502 *ErrorBADGATEWAY
-	JSON503 *ErrorSERVICEUNAVAILABLE
-	JSON504 *ErrorGATEWAYTIMEOUT
-}
-
-// Status returns HTTPResponse.Status
-func (r ScaComponentsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ScaComponentsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type ScaFindingsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *SCAFindingsResponse
-	JSON400      *struct {
-		union json.RawMessage
-	}
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *struct {
-		union json.RawMessage
-	}
-	JSON500 *ErrorINTERNALSERVERERROR
-	JSON502 *ErrorBADGATEWAY
-	JSON503 *ErrorSERVICEUNAVAILABLE
-	JSON504 *ErrorGATEWAYTIMEOUT
-}
-
-// Status returns HTTPResponse.Status
-func (r ScaFindingsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ScaFindingsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type ScaGetResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *SCAGetResponse
-	JSON400      *struct {
-		union json.RawMessage
-	}
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *struct {
-		union json.RawMessage
-	}
-	JSON500 *ErrorINTERNALSERVERERROR
-	JSON502 *ErrorBADGATEWAY
-	JSON503 *ErrorSERVICEUNAVAILABLE
-	JSON504 *ErrorGATEWAYTIMEOUT
-}
-
-// Status returns HTTPResponse.Status
-func (r ScaGetResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ScaGetResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
 type ScaListResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *SCAListResponse
-	JSON400      *struct {
-		union json.RawMessage
+	JSON200      *struct {
+		Items []ScaList_200_Items_Item `json:"items"`
+
+		// TotalCount The projects of all pages.
+		TotalCount int `json:"totalCount"`
 	}
+	JSON400 *ErrorBADREQUEST
 	JSON401 *ErrorUNAUTHORIZED
 	JSON500 *ErrorINTERNALSERVERERROR
 	JSON502 *ErrorBADGATEWAY
 	JSON503 *ErrorSERVICEUNAVAILABLE
 	JSON504 *ErrorGATEWAYTIMEOUT
+}
+type ScaList_200_Items_Metrics struct {
+	Components           *int                   `json:"components,omitempty"`
+	Critical             *int                   `json:"critical,omitempty"`
+	High                 *int                   `json:"high,omitempty"`
+	Low                  *int                   `json:"low,omitempty"`
+	Medium               *int                   `json:"medium,omitempty"`
+	Unassigned           *int                   `json:"unassigned,omitempty"`
+	Vulnerabilities      *int                   `json:"vulnerabilities,omitempty"`
+	VulnerableComponents *int                   `json:"vulnerableComponents,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+type ScaList_200_Items_Item struct {
+	Active     *bool   `json:"active,omitempty"`
+	Classifier *string `json:"classifier,omitempty"`
+	IsLatest   *bool   `json:"isLatest,omitempty"`
+
+	// LastBomImport Unix time in milliseconds.
+	LastBomImport       *int    `json:"lastBomImport,omitempty"`
+	LastBomImportFormat *string `json:"lastBomImportFormat,omitempty"`
+
+	// LastVulnerabilityAnalysis Unix time in milliseconds.
+	LastVulnerabilityAnalysis *int `json:"lastVulnerabilityAnalysis,omitempty"`
+
+	// Metrics Vulnerability counts of a Dependency-Track project.
+	Metrics *ScaList_200_Items_Metrics `json:"metrics,omitempty"`
+
+	// Name The name of the Dependency-Track project. It is the name of the Project.
+	Name      string   `json:"name"`
+	RiskScore *float32 `json:"riskScore,omitempty"`
+	Uuid      string   `json:"uuid"`
+
+	// Version The Git branch name of the Branch.
+	Version              string                 `json:"version"`
+	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // Status returns HTTPResponse.Status
@@ -5839,153 +4815,43 @@ func (r ScaListResponse) StatusCode() int {
 	return 0
 }
 
-type SonarGateResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *SonarGate
-	JSON400      *struct {
-		union json.RawMessage
-	}
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *ErrorNOTFOUND
-	JSON500 *ErrorINTERNALSERVERERROR
-	JSON502 *ErrorBADGATEWAY
-	JSON503 *ErrorSERVICEUNAVAILABLE
-	JSON504 *ErrorGATEWAYTIMEOUT
-}
-
-// Status returns HTTPResponse.Status
-func (r SonarGateResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r SonarGateResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type SonarGetResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *SonarProjectDetail
-	JSON400      *struct {
-		union json.RawMessage
-	}
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *ErrorNOTFOUND
-	JSON500 *ErrorINTERNALSERVERERROR
-	JSON502 *ErrorBADGATEWAY
-	JSON503 *ErrorSERVICEUNAVAILABLE
-	JSON504 *ErrorGATEWAYTIMEOUT
-}
-
-// Status returns HTTPResponse.Status
-func (r SonarGetResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r SonarGetResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type SonarIssuesResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *SonarIssueList
-	JSON400      *struct {
-		union json.RawMessage
-	}
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *ErrorNOTFOUND
-	JSON500 *ErrorINTERNALSERVERERROR
-	JSON502 *ErrorBADGATEWAY
-	JSON503 *ErrorSERVICEUNAVAILABLE
-	JSON504 *ErrorGATEWAYTIMEOUT
-}
-
-// Status returns HTTPResponse.Status
-func (r SonarIssuesResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r SonarIssuesResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type SonarListResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *SonarProjectList
-	JSON400      *struct {
-		union json.RawMessage
-	}
-	JSON401 *ErrorUNAUTHORIZED
-	JSON403 *ErrorFORBIDDEN
-	JSON404 *ErrorNOTFOUND
-	JSON500 *ErrorINTERNALSERVERERROR
-	JSON502 *ErrorBADGATEWAY
-	JSON503 *ErrorSERVICEUNAVAILABLE
-	JSON504 *ErrorGATEWAYTIMEOUT
-}
-
-// Status returns HTTPResponse.Status
-func (r SonarListResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r SonarListResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type TektonResultsGetTaskRunLogsResponse struct {
+type SonarqubeGetProjectsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		Error        nullable.Nullable[string] `json:"error"`
-		HasLogs      bool                      `json:"hasLogs"`
-		Logs         string                    `json:"logs"`
-		StepFiltered *bool                     `json:"stepFiltered,omitempty"`
-		TaskRunName  string                    `json:"taskRunName"`
+		Paging struct {
+			PageIndex float32 `json:"pageIndex"`
+			PageSize  float32 `json:"pageSize"`
+			Total     float32 `json:"total"`
+		} `json:"paging"`
+		Projects []struct {
+			AnalysisDate      *string                                           `json:"analysisDate,omitempty"`
+			Key               string                                            `json:"key"`
+			LastAnalysisDate  *string                                           `json:"lastAnalysisDate,omitempty"`
+			Managed           *bool                                             `json:"managed,omitempty"`
+			Measures          *map[string]string                                `json:"measures,omitempty"`
+			Name              string                                            `json:"name"`
+			Project           *string                                           `json:"project,omitempty"`
+			Qualifier         *string                                           `json:"qualifier,omitempty"`
+			QualityGateStatus *SonarqubeGetProjects200ProjectsQualityGateStatus `json:"qualityGateStatus,omitempty"`
+			Revision          *string                                           `json:"revision,omitempty"`
+			Visibility        *SonarqubeGetProjects200ProjectsVisibility        `json:"visibility,omitempty"`
+		} `json:"projects"`
 	}
 	JSON400 *ErrorBADREQUEST
 	JSON401 *ErrorUNAUTHORIZED
 	JSON403 *ErrorFORBIDDEN
 	JSON404 *ErrorNOTFOUND
 	JSON500 *ErrorINTERNALSERVERERROR
+	JSON502 *ErrorBADGATEWAY
+	JSON503 *ErrorSERVICEUNAVAILABLE
+	JSON504 *ErrorGATEWAYTIMEOUT
 }
+type SonarqubeGetProjects200ProjectsQualityGateStatus string
+type SonarqubeGetProjects200ProjectsVisibility string
 
 // Status returns HTTPResponse.Status
-func (r TektonResultsGetTaskRunLogsResponse) Status() string {
+func (r SonarqubeGetProjectsResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -5993,7 +4859,170 @@ func (r TektonResultsGetTaskRunLogsResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r TektonResultsGetTaskRunLogsResponse) StatusCode() int {
+func (r SonarqubeGetProjectsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SonarqubeGetProjectResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		AnalysisDate      *string                                  `json:"analysisDate,omitempty"`
+		Key               string                                   `json:"key"`
+		LastAnalysisDate  *string                                  `json:"lastAnalysisDate,omitempty"`
+		Managed           *bool                                    `json:"managed,omitempty"`
+		Measures          *map[string]string                       `json:"measures,omitempty"`
+		Name              string                                   `json:"name"`
+		Project           *string                                  `json:"project,omitempty"`
+		Qualifier         *string                                  `json:"qualifier,omitempty"`
+		QualityGateStatus *SonarqubeGetProject200QualityGateStatus `json:"qualityGateStatus,omitempty"`
+		Revision          *string                                  `json:"revision,omitempty"`
+		Visibility        *SonarqubeGetProject200Visibility        `json:"visibility,omitempty"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON500 *ErrorINTERNALSERVERERROR
+	JSON502 *ErrorBADGATEWAY
+	JSON503 *ErrorSERVICEUNAVAILABLE
+	JSON504 *ErrorGATEWAYTIMEOUT
+}
+type SonarqubeGetProject200QualityGateStatus string
+type SonarqubeGetProject200Visibility string
+
+// Status returns HTTPResponse.Status
+func (r SonarqubeGetProjectResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SonarqubeGetProjectResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SonarqubeGetProjectIssuesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Components *[]struct {
+			Enabled   *bool   `json:"enabled,omitempty"`
+			Key       string  `json:"key"`
+			LongName  *string `json:"longName,omitempty"`
+			Name      *string `json:"name,omitempty"`
+			Path      *string `json:"path,omitempty"`
+			Qualifier *string `json:"qualifier,omitempty"`
+		} `json:"components,omitempty"`
+		Issues []struct {
+			Component         string                                     `json:"component"`
+			ComponentLongName *string                                    `json:"componentLongName,omitempty"`
+			CreationDate      string                                     `json:"creationDate"`
+			Debt              *string                                    `json:"debt,omitempty"`
+			Effort            *string                                    `json:"effort,omitempty"`
+			Flows             *[]interface{}                             `json:"flows,omitempty"`
+			Key               string                                     `json:"key"`
+			Line              *float32                                   `json:"line,omitempty"`
+			Message           string                                     `json:"message"`
+			Project           string                                     `json:"project"`
+			Rule              string                                     `json:"rule"`
+			Severity          SonarqubeGetProjectIssues200IssuesSeverity `json:"severity"`
+			Status            SonarqubeGetProjectIssues200IssuesStatus   `json:"status"`
+			Tags              *[]string                                  `json:"tags,omitempty"`
+			Type              SonarqubeGetProjectIssues200IssuesType     `json:"type"`
+			UpdateDate        *string                                    `json:"updateDate,omitempty"`
+		} `json:"issues"`
+		P      float32 `json:"p"`
+		Paging struct {
+			PageIndex float32 `json:"pageIndex"`
+			PageSize  float32 `json:"pageSize"`
+			Total     float32 `json:"total"`
+		} `json:"paging"`
+		Ps    float32 `json:"ps"`
+		Rules *[]struct {
+			Key      string  `json:"key"`
+			Lang     *string `json:"lang,omitempty"`
+			LangName *string `json:"langName,omitempty"`
+			Name     *string `json:"name,omitempty"`
+			Status   *string `json:"status,omitempty"`
+		} `json:"rules,omitempty"`
+		Total float32 `json:"total"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON500 *ErrorINTERNALSERVERERROR
+	JSON502 *ErrorBADGATEWAY
+	JSON503 *ErrorSERVICEUNAVAILABLE
+	JSON504 *ErrorGATEWAYTIMEOUT
+}
+type SonarqubeGetProjectIssues200IssuesSeverity string
+type SonarqubeGetProjectIssues200IssuesStatus string
+type SonarqubeGetProjectIssues200IssuesType string
+
+// Status returns HTTPResponse.Status
+func (r SonarqubeGetProjectIssuesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SonarqubeGetProjectIssuesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SonarqubeGetQualityGateDetailsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		ProjectStatus struct {
+			Conditions *[]struct {
+				ActualValue    *string                                                        `json:"actualValue,omitempty"`
+				Comparator     *string                                                        `json:"comparator,omitempty"`
+				ErrorThreshold *string                                                        `json:"errorThreshold,omitempty"`
+				MetricKey      string                                                         `json:"metricKey"`
+				Status         SonarqubeGetQualityGateDetails200ProjectStatusConditionsStatus `json:"status"`
+			} `json:"conditions,omitempty"`
+			IgnoredConditions *bool                                                `json:"ignoredConditions,omitempty"`
+			Status            SonarqubeGetQualityGateDetails200ProjectStatusStatus `json:"status"`
+		} `json:"projectStatus"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON500 *ErrorINTERNALSERVERERROR
+	JSON502 *ErrorBADGATEWAY
+	JSON503 *ErrorSERVICEUNAVAILABLE
+	JSON504 *ErrorGATEWAYTIMEOUT
+}
+type SonarqubeGetQualityGateDetails200ProjectStatusConditionsStatus string
+type SonarqubeGetQualityGateDetails200ProjectStatusStatus string
+
+// Status returns HTTPResponse.Status
+func (r SonarqubeGetQualityGateDetailsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SonarqubeGetQualityGateDetailsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -6054,42 +5083,6 @@ func (c *ClientWithResponses) EnvironmentGetWithResponse(ctx context.Context, de
 	return ParseEnvironmentGetResponse(rsp)
 }
 
-// TektonResultsGetPipelineRunResultsWithResponse request returning *TektonResultsGetPipelineRunResultsResponse
-func (c *ClientWithResponses) TektonResultsGetPipelineRunResultsWithResponse(ctx context.Context, params *TektonResultsGetPipelineRunResultsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetPipelineRunResultsResponse, error) {
-	rsp, err := c.TektonResultsGetPipelineRunResults(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseTektonResultsGetPipelineRunResultsResponse(rsp)
-}
-
-// TektonResultsGetCustomRunRecordsWithResponse request returning *TektonResultsGetCustomRunRecordsResponse
-func (c *ClientWithResponses) TektonResultsGetCustomRunRecordsWithResponse(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetCustomRunRecordsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetCustomRunRecordsResponse, error) {
-	rsp, err := c.TektonResultsGetCustomRunRecords(ctx, resultUid, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseTektonResultsGetCustomRunRecordsResponse(rsp)
-}
-
-// TektonResultsGetPipelineRunLogsWithResponse request returning *TektonResultsGetPipelineRunLogsResponse
-func (c *ClientWithResponses) TektonResultsGetPipelineRunLogsWithResponse(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetPipelineRunLogsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetPipelineRunLogsResponse, error) {
-	rsp, err := c.TektonResultsGetPipelineRunLogs(ctx, resultUid, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseTektonResultsGetPipelineRunLogsResponse(rsp)
-}
-
-// TektonResultsGetTaskRunRecordsWithResponse request returning *TektonResultsGetTaskRunRecordsResponse
-func (c *ClientWithResponses) TektonResultsGetTaskRunRecordsWithResponse(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunRecordsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetTaskRunRecordsResponse, error) {
-	rsp, err := c.TektonResultsGetTaskRunRecords(ctx, resultUid, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseTektonResultsGetTaskRunRecordsResponse(rsp)
-}
-
 // PipelineRunListWithResponse request returning *PipelineRunListResponse
 func (c *ClientWithResponses) PipelineRunListWithResponse(ctx context.Context, params *PipelineRunListParams, reqEditors ...RequestEditorFn) (*PipelineRunListResponse, error) {
 	rsp, err := c.PipelineRunList(ctx, params, reqEditors...)
@@ -6097,23 +5090,6 @@ func (c *ClientWithResponses) PipelineRunListWithResponse(ctx context.Context, p
 		return nil, err
 	}
 	return ParsePipelineRunListResponse(rsp)
-}
-
-// PipelineRunBuildWithBodyWithResponse request with arbitrary body returning *PipelineRunBuildResponse
-func (c *ClientWithResponses) PipelineRunBuildWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunBuildResponse, error) {
-	rsp, err := c.PipelineRunBuildWithBody(ctx, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParsePipelineRunBuildResponse(rsp)
-}
-
-func (c *ClientWithResponses) PipelineRunBuildWithResponse(ctx context.Context, body PipelineRunBuildJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunBuildResponse, error) {
-	rsp, err := c.PipelineRunBuild(ctx, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParsePipelineRunBuildResponse(rsp)
 }
 
 // PipelineRunStartWithBodyWithResponse request with arbitrary body returning *PipelineRunStartResponse
@@ -6133,23 +5109,6 @@ func (c *ClientWithResponses) PipelineRunStartWithResponse(ctx context.Context, 
 	return ParsePipelineRunStartResponse(rsp)
 }
 
-// PipelineRunStopWithBodyWithResponse request with arbitrary body returning *PipelineRunStopResponse
-func (c *ClientWithResponses) PipelineRunStopWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunStopResponse, error) {
-	rsp, err := c.PipelineRunStopWithBody(ctx, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParsePipelineRunStopResponse(rsp)
-}
-
-func (c *ClientWithResponses) PipelineRunStopWithResponse(ctx context.Context, body PipelineRunStopJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunStopResponse, error) {
-	rsp, err := c.PipelineRunStop(ctx, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParsePipelineRunStopResponse(rsp)
-}
-
 // PipelineRunGetWithResponse request returning *PipelineRunGetResponse
 func (c *ClientWithResponses) PipelineRunGetWithResponse(ctx context.Context, name string, params *PipelineRunGetParams, reqEditors ...RequestEditorFn) (*PipelineRunGetResponse, error) {
 	rsp, err := c.PipelineRunGet(ctx, name, params, reqEditors...)
@@ -6157,6 +5116,23 @@ func (c *ClientWithResponses) PipelineRunGetWithResponse(ctx context.Context, na
 		return nil, err
 	}
 	return ParsePipelineRunGetResponse(rsp)
+}
+
+// PipelineRunUpdateWithBodyWithResponse request with arbitrary body returning *PipelineRunUpdateResponse
+func (c *ClientWithResponses) PipelineRunUpdateWithBodyWithResponse(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunUpdateResponse, error) {
+	rsp, err := c.PipelineRunUpdateWithBody(ctx, name, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineRunUpdateResponse(rsp)
+}
+
+func (c *ClientWithResponses) PipelineRunUpdateWithResponse(ctx context.Context, name string, body PipelineRunUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunUpdateResponse, error) {
+	rsp, err := c.PipelineRunUpdate(ctx, name, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineRunUpdateResponse(rsp)
 }
 
 // PipelineRunLogsWithResponse request returning *PipelineRunLogsResponse
@@ -6204,6 +5180,50 @@ func (c *ClientWithResponses) BranchGetWithResponse(ctx context.Context, project
 	return ParseBranchGetResponse(rsp)
 }
 
+// PipelineRunBuildWithBodyWithResponse request with arbitrary body returning *PipelineRunBuildResponse
+func (c *ClientWithResponses) PipelineRunBuildWithBodyWithResponse(ctx context.Context, project string, branch string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunBuildResponse, error) {
+	rsp, err := c.PipelineRunBuildWithBody(ctx, project, branch, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineRunBuildResponse(rsp)
+}
+
+func (c *ClientWithResponses) PipelineRunBuildWithResponse(ctx context.Context, project string, branch string, body PipelineRunBuildJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunBuildResponse, error) {
+	rsp, err := c.PipelineRunBuild(ctx, project, branch, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineRunBuildResponse(rsp)
+}
+
+// ScaGetWithResponse request returning *ScaGetResponse
+func (c *ClientWithResponses) ScaGetWithResponse(ctx context.Context, project string, branch string, reqEditors ...RequestEditorFn) (*ScaGetResponse, error) {
+	rsp, err := c.ScaGet(ctx, project, branch, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScaGetResponse(rsp)
+}
+
+// ScaComponentsWithResponse request returning *ScaComponentsResponse
+func (c *ClientWithResponses) ScaComponentsWithResponse(ctx context.Context, project string, branch string, params *ScaComponentsParams, reqEditors ...RequestEditorFn) (*ScaComponentsResponse, error) {
+	rsp, err := c.ScaComponents(ctx, project, branch, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScaComponentsResponse(rsp)
+}
+
+// ScaFindingsWithResponse request returning *ScaFindingsResponse
+func (c *ClientWithResponses) ScaFindingsWithResponse(ctx context.Context, project string, branch string, params *ScaFindingsParams, reqEditors ...RequestEditorFn) (*ScaFindingsResponse, error) {
+	rsp, err := c.ScaFindings(ctx, project, branch, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseScaFindingsResponse(rsp)
+}
+
 // K8sGetWithBodyWithResponse request with arbitrary body returning *K8sGetResponse
 func (c *ClientWithResponses) K8sGetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*K8sGetResponse, error) {
 	rsp, err := c.K8sGetWithBody(ctx, contentType, body, reqEditors...)
@@ -6238,33 +5258,6 @@ func (c *ClientWithResponses) K8sListWithResponse(ctx context.Context, body K8sL
 	return ParseK8sListResponse(rsp)
 }
 
-// ScaComponentsWithResponse request returning *ScaComponentsResponse
-func (c *ClientWithResponses) ScaComponentsWithResponse(ctx context.Context, params *ScaComponentsParams, reqEditors ...RequestEditorFn) (*ScaComponentsResponse, error) {
-	rsp, err := c.ScaComponents(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseScaComponentsResponse(rsp)
-}
-
-// ScaFindingsWithResponse request returning *ScaFindingsResponse
-func (c *ClientWithResponses) ScaFindingsWithResponse(ctx context.Context, params *ScaFindingsParams, reqEditors ...RequestEditorFn) (*ScaFindingsResponse, error) {
-	rsp, err := c.ScaFindings(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseScaFindingsResponse(rsp)
-}
-
-// ScaGetWithResponse request returning *ScaGetResponse
-func (c *ClientWithResponses) ScaGetWithResponse(ctx context.Context, params *ScaGetParams, reqEditors ...RequestEditorFn) (*ScaGetResponse, error) {
-	rsp, err := c.ScaGet(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseScaGetResponse(rsp)
-}
-
 // ScaListWithResponse request returning *ScaListResponse
 func (c *ClientWithResponses) ScaListWithResponse(ctx context.Context, params *ScaListParams, reqEditors ...RequestEditorFn) (*ScaListResponse, error) {
 	rsp, err := c.ScaList(ctx, params, reqEditors...)
@@ -6274,49 +5267,40 @@ func (c *ClientWithResponses) ScaListWithResponse(ctx context.Context, params *S
 	return ParseScaListResponse(rsp)
 }
 
-// SonarGateWithResponse request returning *SonarGateResponse
-func (c *ClientWithResponses) SonarGateWithResponse(ctx context.Context, params *SonarGateParams, reqEditors ...RequestEditorFn) (*SonarGateResponse, error) {
-	rsp, err := c.SonarGate(ctx, params, reqEditors...)
+// SonarqubeGetProjectsWithResponse request returning *SonarqubeGetProjectsResponse
+func (c *ClientWithResponses) SonarqubeGetProjectsWithResponse(ctx context.Context, params *SonarqubeGetProjectsParams, reqEditors ...RequestEditorFn) (*SonarqubeGetProjectsResponse, error) {
+	rsp, err := c.SonarqubeGetProjects(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseSonarGateResponse(rsp)
+	return ParseSonarqubeGetProjectsResponse(rsp)
 }
 
-// SonarGetWithResponse request returning *SonarGetResponse
-func (c *ClientWithResponses) SonarGetWithResponse(ctx context.Context, params *SonarGetParams, reqEditors ...RequestEditorFn) (*SonarGetResponse, error) {
-	rsp, err := c.SonarGet(ctx, params, reqEditors...)
+// SonarqubeGetProjectWithResponse request returning *SonarqubeGetProjectResponse
+func (c *ClientWithResponses) SonarqubeGetProjectWithResponse(ctx context.Context, projectKey string, params *SonarqubeGetProjectParams, reqEditors ...RequestEditorFn) (*SonarqubeGetProjectResponse, error) {
+	rsp, err := c.SonarqubeGetProject(ctx, projectKey, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseSonarGetResponse(rsp)
+	return ParseSonarqubeGetProjectResponse(rsp)
 }
 
-// SonarIssuesWithResponse request returning *SonarIssuesResponse
-func (c *ClientWithResponses) SonarIssuesWithResponse(ctx context.Context, params *SonarIssuesParams, reqEditors ...RequestEditorFn) (*SonarIssuesResponse, error) {
-	rsp, err := c.SonarIssues(ctx, params, reqEditors...)
+// SonarqubeGetProjectIssuesWithResponse request returning *SonarqubeGetProjectIssuesResponse
+func (c *ClientWithResponses) SonarqubeGetProjectIssuesWithResponse(ctx context.Context, projectKey string, params *SonarqubeGetProjectIssuesParams, reqEditors ...RequestEditorFn) (*SonarqubeGetProjectIssuesResponse, error) {
+	rsp, err := c.SonarqubeGetProjectIssues(ctx, projectKey, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseSonarIssuesResponse(rsp)
+	return ParseSonarqubeGetProjectIssuesResponse(rsp)
 }
 
-// SonarListWithResponse request returning *SonarListResponse
-func (c *ClientWithResponses) SonarListWithResponse(ctx context.Context, params *SonarListParams, reqEditors ...RequestEditorFn) (*SonarListResponse, error) {
-	rsp, err := c.SonarList(ctx, params, reqEditors...)
+// SonarqubeGetQualityGateDetailsWithResponse request returning *SonarqubeGetQualityGateDetailsResponse
+func (c *ClientWithResponses) SonarqubeGetQualityGateDetailsWithResponse(ctx context.Context, projectKey string, params *SonarqubeGetQualityGateDetailsParams, reqEditors ...RequestEditorFn) (*SonarqubeGetQualityGateDetailsResponse, error) {
+	rsp, err := c.SonarqubeGetQualityGateDetails(ctx, projectKey, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseSonarListResponse(rsp)
-}
-
-// TektonResultsGetTaskRunLogsWithResponse request returning *TektonResultsGetTaskRunLogsResponse
-func (c *ClientWithResponses) TektonResultsGetTaskRunLogsWithResponse(ctx context.Context, resultUid openapi_types.UUID, params *TektonResultsGetTaskRunLogsParams, reqEditors ...RequestEditorFn) (*TektonResultsGetTaskRunLogsResponse, error) {
-	rsp, err := c.TektonResultsGetTaskRunLogs(ctx, resultUid, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseTektonResultsGetTaskRunLogsResponse(rsp)
+	return ParseSonarqubeGetQualityGateDetailsResponse(rsp)
 }
 
 // ParseConfigGetResponse parses an HTTP response from a ConfigGetWithResponse call
@@ -6789,270 +5773,6 @@ func ParseEnvironmentGetResponse(rsp *http.Response) (*EnvironmentGetResponse, e
 	return response, nil
 }
 
-// ParseTektonResultsGetPipelineRunResultsResponse parses an HTTP response from a TektonResultsGetPipelineRunResultsWithResponse call
-func ParseTektonResultsGetPipelineRunResultsResponse(rsp *http.Response) (*TektonResultsGetPipelineRunResultsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &TektonResultsGetPipelineRunResultsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			NextPageToken *string `json:"nextPageToken,omitempty"`
-			Results       []struct {
-				Annotations *map[string]interface{} `json:"annotations,omitempty"`
-				CreateTime  string                  `json:"create_time"`
-				Etag        *string                 `json:"etag,omitempty"`
-				Name        string                  `json:"name"`
-				Summary     nullable.Nullable[struct {
-					Annotations *map[string]interface{}                                   `json:"annotations,omitempty"`
-					EndTime     nullable.Nullable[string]                                 `json:"end_time,omitempty"`
-					Record      string                                                    `json:"record"`
-					StartTime   nullable.Nullable[string]                                 `json:"start_time,omitempty"`
-					Status      TektonResultsGetPipelineRunResults200ResultsSummaryStatus `json:"status"`
-					Type        string                                                    `json:"type"`
-				}] `json:"summary,omitempty"`
-				Uid        string `json:"uid"`
-				UpdateTime string `json:"update_time"`
-			} `json:"results"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorBADREQUEST
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseTektonResultsGetCustomRunRecordsResponse parses an HTTP response from a TektonResultsGetCustomRunRecordsWithResponse call
-func ParseTektonResultsGetCustomRunRecordsResponse(rsp *http.Response) (*TektonResultsGetCustomRunRecordsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &TektonResultsGetCustomRunRecordsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest CustomRunRecordsResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorBADREQUEST
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseTektonResultsGetPipelineRunLogsResponse parses an HTTP response from a TektonResultsGetPipelineRunLogsWithResponse call
-func ParseTektonResultsGetPipelineRunLogsResponse(rsp *http.Response) (*TektonResultsGetPipelineRunLogsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &TektonResultsGetPipelineRunLogsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Logs string `json:"logs"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorBADREQUEST
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseTektonResultsGetTaskRunRecordsResponse parses an HTTP response from a TektonResultsGetTaskRunRecordsWithResponse call
-func ParseTektonResultsGetTaskRunRecordsResponse(rsp *http.Response) (*TektonResultsGetTaskRunRecordsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &TektonResultsGetTaskRunRecordsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest TaskRunRecordsResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorBADREQUEST
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
 // ParsePipelineRunListResponse parses an HTTP response from a PipelineRunListWithResponse call
 func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -7164,76 +5884,6 @@ func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse,
 	return response, nil
 }
 
-// ParsePipelineRunBuildResponse parses an HTTP response from a PipelineRunBuildWithResponse call
-func ParsePipelineRunBuildResponse(rsp *http.Response) (*PipelineRunBuildResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &PipelineRunBuildResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorBADREQUEST
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest ErrorCONFLICT
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON409 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
 // ParsePipelineRunStartResponse parses an HTTP response from a PipelineRunStartWithResponse call
 func ParsePipelineRunStartResponse(rsp *http.Response) (*PipelineRunStartResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -7248,14 +5898,14 @@ func ParsePipelineRunStartResponse(rsp *http.Response) (*PipelineRunStartRespons
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
 		var dest struct {
 			union json.RawMessage
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
-		response.JSON200 = &dest
+		response.JSON201 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ErrorBADREQUEST
@@ -7284,65 +5934,6 @@ func ParsePipelineRunStartResponse(rsp *http.Response) (*PipelineRunStartRespons
 			return nil, err
 		}
 		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParsePipelineRunStopResponse parses an HTTP response from a PipelineRunStopWithResponse call
-func ParsePipelineRunStopResponse(rsp *http.Response) (*PipelineRunStopResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &PipelineRunStopResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Results []struct {
-				Name      string                           `json:"name"`
-				Namespace string                           `json:"namespace"`
-				Reason    *PipelineRunStop200ResultsReason `json:"reason,omitempty"`
-				Result    PipelineRunStop200ResultsResult  `json:"result"`
-			} `json:"results"`
-			Summary struct {
-				Failed   int `json:"failed"`
-				Skipped  int `json:"skipped"`
-				Stopping int `json:"stopping"`
-			} `json:"summary"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorBADREQUEST
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ErrorINTERNALSERVERERROR
@@ -7489,6 +6080,58 @@ func ParsePipelineRunGetResponse(rsp *http.Response) (*PipelineRunGetResponse, e
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePipelineRunUpdateResponse parses an HTTP response from a PipelineRunUpdateWithResponse call
+func ParsePipelineRunUpdateResponse(rsp *http.Response) (*PipelineRunUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PipelineRunUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Name      string                      `json:"name"`
+			Namespace string                      `json:"namespace"`
+			Reason    *PipelineRunUpdate200Reason `json:"reason,omitempty"`
+			Result    PipelineRunUpdate200Result  `json:"result"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
 
 	}
 
@@ -7945,6 +6588,309 @@ func ParseBranchGetResponse(rsp *http.Response) (*BranchGetResponse, error) {
 	return response, nil
 }
 
+// ParsePipelineRunBuildResponse parses an HTTP response from a PipelineRunBuildWithResponse call
+func ParsePipelineRunBuildResponse(rsp *http.Response) (*PipelineRunBuildResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PipelineRunBuildResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			union json.RawMessage
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorCONFLICT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseScaGetResponse parses an HTTP response from a ScaGetWithResponse call
+func ParseScaGetResponse(rsp *http.Response) (*ScaGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ScaGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Metrics The latest snapshot of the project metrics. Absent with the status `NONE`, or with no snapshot.
+			Metrics *ScaGet_200_Metrics `json:"metrics,omitempty"`
+
+			// Project Absent with the status `NONE`.
+			Project *ScaGet_200_Project `json:"project,omitempty"`
+
+			// Status `NONE`: Dependency-Track has no project for the Branch.
+			Status ScaGet200Status `json:"status"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest ErrorBADGATEWAY
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorSERVICEUNAVAILABLE
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorGATEWAYTIMEOUT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseScaComponentsResponse parses an HTTP response from a ScaComponentsWithResponse call
+func ParseScaComponentsResponse(rsp *http.Response) (*ScaComponentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ScaComponentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []ScaComponents_200_Items_Item `json:"items"`
+
+			// Status `NONE`: Dependency-Track has no project for the Branch.
+			Status ScaComponents200Status `json:"status"`
+
+			// TotalCount The components of all pages, after the filters.
+			TotalCount int `json:"totalCount"`
+
+			// Truncated The severity scan stopped at its page limit: more components are left upstream.
+			Truncated bool `json:"truncated"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest ErrorBADGATEWAY
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorSERVICEUNAVAILABLE
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorGATEWAYTIMEOUT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseScaFindingsResponse parses an HTTP response from a ScaFindingsWithResponse call
+func ParseScaFindingsResponse(rsp *http.Response) (*ScaFindingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ScaFindingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Items Most severe first, then by component name and vulnerability id.
+			Items []ScaFindings_200_Items_Item `json:"items"`
+
+			// Status `NONE`: Dependency-Track has no project for the Branch.
+			Status ScaFindings200Status `json:"status"`
+
+			// Truncated More findings matched than the 1000 returned.
+			Truncated bool `json:"truncated"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest ErrorBADGATEWAY
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorSERVICEUNAVAILABLE
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorGATEWAYTIMEOUT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseK8sGetResponse parses an HTTP response from a K8sGetWithResponse call
 func ParseK8sGetResponse(rsp *http.Response) (*K8sGetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -8065,264 +7011,6 @@ func ParseK8sListResponse(rsp *http.Response) (*K8sListResponse, error) {
 	return response, nil
 }
 
-// ParseScaComponentsResponse parses an HTTP response from a ScaComponentsWithResponse call
-func ParseScaComponentsResponse(rsp *http.Response) (*ScaComponentsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ScaComponentsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SCAComponentsResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
-		var dest ErrorBADGATEWAY
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON502 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest ErrorSERVICEUNAVAILABLE
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
-		var dest ErrorGATEWAYTIMEOUT
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON504 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseScaFindingsResponse parses an HTTP response from a ScaFindingsWithResponse call
-func ParseScaFindingsResponse(rsp *http.Response) (*ScaFindingsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ScaFindingsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SCAFindingsResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
-		var dest ErrorBADGATEWAY
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON502 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest ErrorSERVICEUNAVAILABLE
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
-		var dest ErrorGATEWAYTIMEOUT
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON504 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseScaGetResponse parses an HTTP response from a ScaGetWithResponse call
-func ParseScaGetResponse(rsp *http.Response) (*ScaGetResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ScaGetResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SCAGetResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
-		var dest ErrorBADGATEWAY
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON502 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest ErrorSERVICEUNAVAILABLE
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
-		var dest ErrorGATEWAYTIMEOUT
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON504 = &dest
-
-	}
-
-	return response, nil
-}
-
 // ParseScaListResponse parses an HTTP response from a ScaListWithResponse call
 func ParseScaListResponse(rsp *http.Response) (*ScaListResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -8338,16 +7026,19 @@ func ParseScaListResponse(rsp *http.Response) (*ScaListResponse, error) {
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SCAListResponse
+		var dest struct {
+			Items []ScaList_200_Items_Item `json:"items"`
+
+			// TotalCount The projects of all pages.
+			TotalCount int `json:"totalCount"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
+		var dest ErrorBADREQUEST
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8393,351 +7084,15 @@ func ParseScaListResponse(rsp *http.Response) (*ScaListResponse, error) {
 	return response, nil
 }
 
-// ParseSonarGateResponse parses an HTTP response from a SonarGateWithResponse call
-func ParseSonarGateResponse(rsp *http.Response) (*SonarGateResponse, error) {
+// ParseSonarqubeGetProjectsResponse parses an HTTP response from a SonarqubeGetProjectsWithResponse call
+func ParseSonarqubeGetProjectsResponse(rsp *http.Response) (*SonarqubeGetProjectsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &SonarGateResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SonarGate
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
-		var dest ErrorBADGATEWAY
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON502 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest ErrorSERVICEUNAVAILABLE
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
-		var dest ErrorGATEWAYTIMEOUT
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON504 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseSonarGetResponse parses an HTTP response from a SonarGetWithResponse call
-func ParseSonarGetResponse(rsp *http.Response) (*SonarGetResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &SonarGetResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SonarProjectDetail
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
-		var dest ErrorBADGATEWAY
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON502 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest ErrorSERVICEUNAVAILABLE
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
-		var dest ErrorGATEWAYTIMEOUT
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON504 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseSonarIssuesResponse parses an HTTP response from a SonarIssuesWithResponse call
-func ParseSonarIssuesResponse(rsp *http.Response) (*SonarIssuesResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &SonarIssuesResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SonarIssueList
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
-		var dest ErrorBADGATEWAY
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON502 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest ErrorSERVICEUNAVAILABLE
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
-		var dest ErrorGATEWAYTIMEOUT
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON504 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseSonarListResponse parses an HTTP response from a SonarListWithResponse call
-func ParseSonarListResponse(rsp *http.Response) (*SonarListResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &SonarListResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SonarProjectList
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest ErrorUNAUTHORIZED
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorFORBIDDEN
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorNOTFOUND
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorINTERNALSERVERERROR
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
-		var dest ErrorBADGATEWAY
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON502 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest ErrorSERVICEUNAVAILABLE
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
-		var dest ErrorGATEWAYTIMEOUT
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON504 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseTektonResultsGetTaskRunLogsResponse parses an HTTP response from a TektonResultsGetTaskRunLogsWithResponse call
-func ParseTektonResultsGetTaskRunLogsResponse(rsp *http.Response) (*TektonResultsGetTaskRunLogsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &TektonResultsGetTaskRunLogsResponse{
+	response := &SonarqubeGetProjectsResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -8745,11 +7100,24 @@ func ParseTektonResultsGetTaskRunLogsResponse(rsp *http.Response) (*TektonResult
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Error        nullable.Nullable[string] `json:"error"`
-			HasLogs      bool                      `json:"hasLogs"`
-			Logs         string                    `json:"logs"`
-			StepFiltered *bool                     `json:"stepFiltered,omitempty"`
-			TaskRunName  string                    `json:"taskRunName"`
+			Paging struct {
+				PageIndex float32 `json:"pageIndex"`
+				PageSize  float32 `json:"pageSize"`
+				Total     float32 `json:"total"`
+			} `json:"paging"`
+			Projects []struct {
+				AnalysisDate      *string                                           `json:"analysisDate,omitempty"`
+				Key               string                                            `json:"key"`
+				LastAnalysisDate  *string                                           `json:"lastAnalysisDate,omitempty"`
+				Managed           *bool                                             `json:"managed,omitempty"`
+				Measures          *map[string]string                                `json:"measures,omitempty"`
+				Name              string                                            `json:"name"`
+				Project           *string                                           `json:"project,omitempty"`
+				Qualifier         *string                                           `json:"qualifier,omitempty"`
+				QualityGateStatus *SonarqubeGetProjects200ProjectsQualityGateStatus `json:"qualityGateStatus,omitempty"`
+				Revision          *string                                           `json:"revision,omitempty"`
+				Visibility        *SonarqubeGetProjects200ProjectsVisibility        `json:"visibility,omitempty"`
+			} `json:"projects"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -8790,6 +7158,339 @@ func ParseTektonResultsGetTaskRunLogsResponse(rsp *http.Response) (*TektonResult
 			return nil, err
 		}
 		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest ErrorBADGATEWAY
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorSERVICEUNAVAILABLE
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorGATEWAYTIMEOUT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSonarqubeGetProjectResponse parses an HTTP response from a SonarqubeGetProjectWithResponse call
+func ParseSonarqubeGetProjectResponse(rsp *http.Response) (*SonarqubeGetProjectResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SonarqubeGetProjectResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			AnalysisDate      *string                                  `json:"analysisDate,omitempty"`
+			Key               string                                   `json:"key"`
+			LastAnalysisDate  *string                                  `json:"lastAnalysisDate,omitempty"`
+			Managed           *bool                                    `json:"managed,omitempty"`
+			Measures          *map[string]string                       `json:"measures,omitempty"`
+			Name              string                                   `json:"name"`
+			Project           *string                                  `json:"project,omitempty"`
+			Qualifier         *string                                  `json:"qualifier,omitempty"`
+			QualityGateStatus *SonarqubeGetProject200QualityGateStatus `json:"qualityGateStatus,omitempty"`
+			Revision          *string                                  `json:"revision,omitempty"`
+			Visibility        *SonarqubeGetProject200Visibility        `json:"visibility,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest ErrorBADGATEWAY
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorSERVICEUNAVAILABLE
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorGATEWAYTIMEOUT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSonarqubeGetProjectIssuesResponse parses an HTTP response from a SonarqubeGetProjectIssuesWithResponse call
+func ParseSonarqubeGetProjectIssuesResponse(rsp *http.Response) (*SonarqubeGetProjectIssuesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SonarqubeGetProjectIssuesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Components *[]struct {
+				Enabled   *bool   `json:"enabled,omitempty"`
+				Key       string  `json:"key"`
+				LongName  *string `json:"longName,omitempty"`
+				Name      *string `json:"name,omitempty"`
+				Path      *string `json:"path,omitempty"`
+				Qualifier *string `json:"qualifier,omitempty"`
+			} `json:"components,omitempty"`
+			Issues []struct {
+				Component         string                                     `json:"component"`
+				ComponentLongName *string                                    `json:"componentLongName,omitempty"`
+				CreationDate      string                                     `json:"creationDate"`
+				Debt              *string                                    `json:"debt,omitempty"`
+				Effort            *string                                    `json:"effort,omitempty"`
+				Flows             *[]interface{}                             `json:"flows,omitempty"`
+				Key               string                                     `json:"key"`
+				Line              *float32                                   `json:"line,omitempty"`
+				Message           string                                     `json:"message"`
+				Project           string                                     `json:"project"`
+				Rule              string                                     `json:"rule"`
+				Severity          SonarqubeGetProjectIssues200IssuesSeverity `json:"severity"`
+				Status            SonarqubeGetProjectIssues200IssuesStatus   `json:"status"`
+				Tags              *[]string                                  `json:"tags,omitempty"`
+				Type              SonarqubeGetProjectIssues200IssuesType     `json:"type"`
+				UpdateDate        *string                                    `json:"updateDate,omitempty"`
+			} `json:"issues"`
+			P      float32 `json:"p"`
+			Paging struct {
+				PageIndex float32 `json:"pageIndex"`
+				PageSize  float32 `json:"pageSize"`
+				Total     float32 `json:"total"`
+			} `json:"paging"`
+			Ps    float32 `json:"ps"`
+			Rules *[]struct {
+				Key      string  `json:"key"`
+				Lang     *string `json:"lang,omitempty"`
+				LangName *string `json:"langName,omitempty"`
+				Name     *string `json:"name,omitempty"`
+				Status   *string `json:"status,omitempty"`
+			} `json:"rules,omitempty"`
+			Total float32 `json:"total"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest ErrorBADGATEWAY
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorSERVICEUNAVAILABLE
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorGATEWAYTIMEOUT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSonarqubeGetQualityGateDetailsResponse parses an HTTP response from a SonarqubeGetQualityGateDetailsWithResponse call
+func ParseSonarqubeGetQualityGateDetailsResponse(rsp *http.Response) (*SonarqubeGetQualityGateDetailsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SonarqubeGetQualityGateDetailsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			ProjectStatus struct {
+				Conditions *[]struct {
+					ActualValue    *string                                                        `json:"actualValue,omitempty"`
+					Comparator     *string                                                        `json:"comparator,omitempty"`
+					ErrorThreshold *string                                                        `json:"errorThreshold,omitempty"`
+					MetricKey      string                                                         `json:"metricKey"`
+					Status         SonarqubeGetQualityGateDetails200ProjectStatusConditionsStatus `json:"status"`
+				} `json:"conditions,omitempty"`
+				IgnoredConditions *bool                                                `json:"ignoredConditions,omitempty"`
+				Status            SonarqubeGetQualityGateDetails200ProjectStatusStatus `json:"status"`
+			} `json:"projectStatus"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest ErrorBADGATEWAY
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorSERVICEUNAVAILABLE
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest ErrorGATEWAYTIMEOUT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
 
 	}
 

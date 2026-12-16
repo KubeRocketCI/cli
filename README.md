@@ -138,7 +138,7 @@ Check the installation with `krci version` (on Windows, in a new terminal).
 
 ## Portal version
 
-krci uses API contract 2.6.0: KubeRocketCI 3.17 or later (krci-portal 0.11.0
+krci uses API contract 3.0.0: KubeRocketCI 3.17 or later (krci-portal 0.11.0
 or later). KubeRocketCI 3.15.0, 3.16.0 and 3.16.1 run krci-portal 0.8.0, 0.9.0
 and 0.10.0: API contract 1.0.0, no `contractVersion` in the Portal config.
 This section does not cover releases before 3.15.0.
@@ -158,7 +158,7 @@ The others fail, exit `1`:
 | `pipelinerun stop` | 3.15.0 | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/stop not found); upgrade the portal` |
 | `project build`, also with `--dry-run` | 3.16.0, 3.16.1 | `platform rejected request: Bad Request`: the Portal refuses the request body of krci |
 | `pipelinerun start` without `--dry-run` | 3.15.0 to 3.16.1 | The run is created, then `unexpected pipelinerun start response: kind "created"`. A retry creates another run |
-| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 2.6.0 needs a portal with API contract 2.x; upgrade the portal` |
+| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 3.0.0 needs a portal with API contract 3.x; upgrade the portal` |
 
 ## 30-second tour
 
