@@ -57,6 +57,37 @@ func TestValidateCodebaseCommand_RejectsEmptyBranchWhenSupplied(t *testing.T) {
 	}
 }
 
+func TestValidateCodebaseCommand_RejectsDotBranchSegment(t *testing.T) {
+	t.Parallel()
+
+	for _, branch := range []string{".", ".."} {
+		cmd := &cobra.Command{}
+		cmd.Flags().String("branch", "", "")
+		if err := cmd.Flags().Set("branch", branch); err != nil {
+			t.Fatalf("set: %v", err)
+		}
+
+		err := ValidateCodebaseCommand(cmd, "", "svc", branch)
+		if err == nil || !strings.Contains(err.Error(), `--branch must not be "." or ".."`) {
+			t.Errorf("branch %q: want dot-segment error, got %v", branch, err)
+		}
+	}
+}
+
+func TestValidateCodebaseCommand_AcceptsSlashBranch(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{}
+	cmd.Flags().String("branch", "", "")
+	if err := cmd.Flags().Set("branch", "release/1.0"); err != nil {
+		t.Fatalf("set: %v", err)
+	}
+
+	if err := ValidateCodebaseCommand(cmd, "", "svc", "release/1.0"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
 func TestValidateSeverityCSV(t *testing.T) {
 	t.Parallel()
 

@@ -63,6 +63,8 @@ every commit of a tag; this guide lists what a script or a user must change.
 - Changed: `--namespace` sets the namespace of that Project read.
 - Changed: without `--branch`, a Project with no `spec.defaultBranch` fails with
   `project my-app has no spec.defaultBranch configured — pass --branch explicitly`.
+- Changed: `--branch .` and `--branch ..` fail before any call:
+  `--branch must not be "." or ".."`.
 - Unchanged: the JSON output and the not-found message.
 
 ### `sca list`, `sonar list`, `sonar get`, `sonar gate`, `sonar issues`

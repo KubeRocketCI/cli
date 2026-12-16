@@ -31,7 +31,8 @@ Every per-codebase verb takes a positional `<codebase>` and an optional
 (`GET /rest/v1/projects/<codebase>`) and uses its `spec.defaultBranch` as the
 Dep-Track project "version": two Portal calls. With `--branch`, krci makes one
 call and does not read the Project. You can supply an explicit branch name or
-release tag.
+release tag. `--branch ""`, `--branch .` and `--branch ..` fail before any call:
+`--branch requires a non-empty value`, `--branch must not be "." or ".."`.
 
 ### Severity filter (inclusive, server-side)
 
