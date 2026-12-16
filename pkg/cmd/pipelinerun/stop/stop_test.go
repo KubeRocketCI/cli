@@ -2,6 +2,8 @@ package stop
 
 import (
 	"net/http"
+	"path"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -17,8 +19,9 @@ func TestStop_InputValidation(t *testing.T) {
 	}{
 		"no name":        {nil, "requires at least one pipeline run name"},
 		"empty name":     {[]string{"run-a", ""}, `<name> "" must not be empty`},
-		"name with dot":  {[]string{"run-a", "run.b"}, `<name> "run.b" must be a valid DNS-1123 name`},
+		"uppercase name": {[]string{"run-a", "Run_B"}, `<name> "Run_B" must be a valid DNS-1123 name: lowercase alphanumeric, '-' and '.'`},
 		"long name":      {[]string{strings.Repeat("r", 254)}, "must be at most 253 characters"},
+		"too many names": {manyNames(101), "at most 100 pipeline run names, got 101"},
 		"unknown format": {[]string{"run-a", "-o", "yaml"}, "unknown output format: yaml"},
 	}
 
@@ -38,6 +41,25 @@ func TestStop_InputValidation(t *testing.T) {
 	}
 }
 
+func manyNames(n int) []string {
+	names := make([]string, n)
+	for i := range names {
+		names[i] = "run-" + strconv.Itoa(i)
+	}
+
+	return names
+}
+
+func TestStop_TakesDottedNamesAndAHundredNames(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range [][]string{{"run.a"}, manyNames(100)} {
+		if _, err := cmdtest.RunCmd(t, NewCmdStop, args); err != nil {
+			t.Errorf("%d names: %v", len(args), err)
+		}
+	}
+}
+
 func TestStop_TakesEachNameInOrder(t *testing.T) {
 	t.Parallel()
 
@@ -51,32 +73,66 @@ func TestStop_TakesEachNameInOrder(t *testing.T) {
 	}
 }
 
+// stopReplies answers the PATCH of each run with the result results gives; a
+// result that starts with a digit is that HTTP status with no body.
+func stopReplies(results map[string]string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := path.Base(r.URL.Path)
+
+		if status, err := strconv.Atoi(results[name]); err == nil {
+			w.WriteHeader(status)
+
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"namespace":"ns","name":"` + name + `",` + results[name] + `}`))
+	})
+}
+
 func TestStop_TableHasOneRowForEachRunAndFailsWhenARunFailed(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string]struct {
-		body    string
+		names   []string
+		results map[string]string
 		wantOut []string
 		wantErr string
 	}{
 		"stopping and skipped": {
-			body: `{"results":[{"namespace":"ns","name":"run-a","result":"stopping"},` +
-				`{"namespace":"ns","name":"run-b","result":"skipped","reason":"already_done"}],` +
-				`"summary":{"stopping":1,"skipped":1,"failed":0}}`,
+			results: map[string]string{
+				"run-a": `"result":"stopping"`,
+				"run-b": `"result":"skipped","reason":"already_done"`,
+			},
 			wantOut: []string{"NAME", "REASON", "run-a", "stopping", "run-b", "skipped", "already_done"},
 		},
 		"failed": {
-			body: `{"results":[{"namespace":"ns","name":"run-a","result":"failed","reason":"forbidden"},` +
-				`{"namespace":"ns","name":"run-b","result":"stopping"}],` +
-				`"summary":{"stopping":1,"skipped":0,"failed":1}}`,
+			results: map[string]string{
+				"run-a": `"result":"failed","reason":"forbidden"`,
+				"run-b": `"result":"stopping"`,
+			},
 			wantOut: []string{"run-a", "failed", "forbidden", "run-b", "stopping"},
 			wantErr: "1 of 2 pipeline runs failed to stop",
 		},
-		"failed result, no summary": {
-			body: `{"results":[{"namespace":"ns","name":"run-a","result":"failed","reason":"error"},` +
-				`{"namespace":"ns","name":"run-b","result":"skipped","reason":"not_found"}]}`,
-			wantOut: []string{"run-a", "failed", "error", "run-b", "skipped", "not_found"},
-			wantErr: "1 of 2 pipeline runs failed to stop",
+		"second of three failed": {
+			names: []string{"run-a", "run-b", "run-c"},
+			results: map[string]string{
+				"run-a": `"result":"stopping"`,
+				"run-b": `"result":"failed","reason":"error"`,
+				"run-c": `"result":"skipped","reason":"already_done"`,
+			},
+			wantOut: []string{"run-a", "stopping", "run-b", "failed", "error", "run-c", "skipped", "already_done"},
+			wantErr: "1 of 3 pipeline runs failed to stop",
+		},
+		"second of three answers 500": {
+			names: []string{"run-a", "run-b", "run-c"},
+			results: map[string]string{
+				"run-a": `"result":"stopping"`,
+				"run-b": "500",
+				"run-c": `"result":"stopping"`,
+			},
+			wantOut: []string{"run-a", "stopping", "run-b", "failed", "error", "run-c"},
+			wantErr: "1 of 3 pipeline runs failed to stop",
 		},
 	}
 
@@ -84,9 +140,14 @@ func TestStop_TableHasOneRowForEachRunAndFailsWhenARunFailed(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK, tc.body))
+			names := tc.names
+			if names == nil {
+				names = []string{"run-a", "run-b"}
+			}
 
-			err := cmdtest.Execute(NewCmdStop, f, []string{"run-a", "run-b"})
+			f, out := cmdtest.NewPortalFactory(t, stopReplies(tc.results))
+
+			err := cmdtest.Execute(NewCmdStop, f, names)
 			if tc.wantErr == "" && err != nil {
 				t.Fatalf("Execute: %v", err)
 			}
@@ -96,8 +157,14 @@ func TestStop_TableHasOneRowForEachRunAndFailsWhenARunFailed(t *testing.T) {
 			}
 
 			lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-			if len(lines) != 3 {
-				t.Errorf("want a header and 2 rows, got:\n%s", out.String())
+			if len(lines) != len(names)+1 {
+				t.Fatalf("want a header and %d rows, got:\n%s", len(names), out.String())
+			}
+
+			for i, name := range names {
+				if !strings.HasPrefix(lines[i+1], name+" ") {
+					t.Errorf("row %d is not %s:\n%s", i+1, name, out.String())
+				}
 			}
 
 			for _, want := range tc.wantOut {
@@ -106,5 +173,24 @@ func TestStop_TableHasOneRowForEachRunAndFailsWhenARunFailed(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestStop_UnauthorizedOnTheSecondNameEndsTheCommand(t *testing.T) {
+	t.Parallel()
+
+	f, out := cmdtest.NewPortalFactory(t, stopReplies(map[string]string{
+		"run-a": `"result":"stopping"`,
+		"run-b": "401",
+		"run-c": `"result":"stopping"`,
+	}))
+
+	err := cmdtest.Execute(NewCmdStop, f, []string{"run-a", "run-b", "run-c"})
+	if err == nil || !strings.Contains(err.Error(), "krci auth login") {
+		t.Fatalf("want the auth error, got %v", err)
+	}
+
+	if out.Len() != 0 {
+		t.Errorf("want no output, got:\n%s", out.String())
 	}
 }

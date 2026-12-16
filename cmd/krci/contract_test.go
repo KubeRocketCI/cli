@@ -74,7 +74,7 @@ const (
 	cmdPipelineRunStop = "pipelinerun stop"
 	stopRunA           = "build-my-app-main-r1n2g"
 	stopRunB           = "review-my-app-main-r3n4g"
-	pathStop           = pathRuns + "/stop"
+	stopRunDotted      = "my.run"
 
 	nameUnauthorized        = "unauthorized"
 	nameUnknownFormat       = "unknown-format"
@@ -117,8 +117,6 @@ const (
 	pathList      = pathResources + "list"
 	pathGet       = pathResources + "get"
 	pathRuns      = "/rest/v1/pipelineruns"
-	pathStart     = pathRuns + "/start"
-	pathBuild     = pathRuns + "/build"
 	pathConfig    = "/rest/v1/config"
 
 	pathSonarList     = "/rest/v1/sonar/list"
@@ -215,7 +213,6 @@ var reasonRows = []reasonRow{
 	{cmdProjectBuild, "project_not_found", http.StatusNotFound},
 	{cmdProjectBuild, "branch_not_found", http.StatusNotFound},
 	{cmdProjectBuild, "branch_ambiguous", http.StatusConflict},
-	{cmdProjectBuild, "branch_not_specified", http.StatusBadRequest},
 	{cmdProjectBuild, "branch_not_ready", http.StatusConflict},
 	{cmdProjectBuild, "build_pipeline_not_configured", http.StatusBadRequest},
 	{cmdProjectBuild, "git_server_not_found", http.StatusNotFound},
@@ -234,7 +231,7 @@ func reasonContractRows(rows []reasonRow) []contractRow {
 	out := make([]contractRow, 0, 2*len(rows))
 
 	for _, r := range rows {
-		args := []string{buildProject}
+		args := []string{buildProject, "--branch", "main"}
 		if r.cmd == cmdPipelineRunStart {
 			args = []string{startPipeline}
 		}
@@ -318,10 +315,20 @@ var verbRows = []contractRow{
 		name: "created"},
 	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", "main", "--namespace", selectedNamespace},
 		format: formatJSON, fixture: "build-namespace", name: nameNamespaceFlag},
-	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-401", wantExit: 1,
-		name: nameUnauthorized},
-	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-404-unknown-reason",
-		wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", "main"}, format: formatJSON, fixture: "build-401",
+		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", "main"}, format: formatJSON,
+		fixture: "build-404-unknown-reason", wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-default-branch",
+		name: "default-branch"},
+	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-no-default-branch",
+		wantExit: 1, name: "no-default-branch"},
+	{cmd: cmdProjectBuild, args: []string{buildProject}, format: formatJSON, fixture: "build-project-404",
+		wantExit: 1, name: "default-branch-project-not-found"},
+	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", branchRelease}, format: formatJSON,
+		fixture: "build-release", name: nameBranchSlash},
+	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", ".."}, format: formatJSON, fixture: "none",
+		wantExit: 1, name: "dot-segment-branch"},
 
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "detail"},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON,
@@ -539,8 +546,12 @@ var verbRows = []contractRow{
 		name: "skipped"},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop-failed",
 		wantExit: 1, name: "failed"},
-	{cmd: cmdPipelineRunStop, args: stopTooMany, format: formatJSON, fixture: "stop-too-many", wantExit: 1,
+	{cmd: cmdPipelineRunStop, args: stopTooMany, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "too-many-runs"},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB, stopRunA}, format: formatJSON, fixture: "stop",
+		name: "repeated-name"},
+	{cmd: cmdPipelineRunStop, args: []string{stopRunDotted}, format: formatJSON, fixture: "stop-dotted",
+		name: "dotted-name"},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA, "-n", selectedNamespace}, format: formatJSON,
 		fixture: "stop-namespace", name: nameNamespaceFlag},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop-403",
@@ -548,7 +559,7 @@ var verbRows = []contractRow{
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA, stopRunB}, format: formatJSON, fixture: "stop-401",
 		wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdPipelineRunStop, format: formatJSON, fixture: "none", wantExit: 1, name: "no-names"},
-	{cmd: cmdPipelineRunStop, args: []string{stopRunA, "my.run"}, format: formatJSON, fixture: "none", wantExit: 1,
+	{cmd: cmdPipelineRunStop, args: []string{stopRunA, "My_Run"}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "invalid-name"},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA}, format: formatUnknown, fixture: "none", wantExit: 1,
 		name: nameUnknownFormat},
@@ -721,7 +732,7 @@ var (
 	inSelectedConfig = "namespace: " + selectedNamespace + "\n"
 )
 
-// stopTooMany is one name over the 100 that one stop call takes.
+// stopTooMany is one name over the 100 that one stop takes.
 var stopTooMany = func() []string {
 	names := make([]string, 101)
 	for i := range names {
@@ -880,10 +891,17 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	logsNoMatch := typed(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"contains": {"panic"}}),
 		"logs-no-match")
 	logsLint := typed(pathRuns+"/"+runFailed+"/logs", logsQuery(url.Values{"task": {"lint"}}), "logs-not-ready")
-	start := at(http.MethodPost, pathStart, "start-created")
+	start := at(http.MethodPost, pathRuns, "start-created")
+	start.status = http.StatusCreated
 	start.bodyContains = []string{`"pipeline":"` + startPipeline + `"`}
-	build := at(http.MethodPost, pathBuild, "build-created")
-	build.bodyContains = []string{`"project":"` + buildProject + `"`}
+	buildOf := func(branch, escaped string) route {
+		rt := at(http.MethodPost, pathProjects+"/"+buildProject+"/branches/"+branch+"/builds", "build-created")
+		rt.escapedPath = pathProjects + "/" + buildProject + "/branches/" + escaped + "/builds"
+		rt.status = http.StatusCreated
+
+		return rt
+	}
+	build := buildOf("main", "main")
 	cfgRoute := at(http.MethodGet, pathConfig, "config").in("")
 
 	pipeline := at(http.MethodPost, pathGet, "env-cdpipeline")
@@ -944,23 +962,16 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	startParam := start
 	startParam.bodyContains = slices.Concat(start.bodyContains, []string{`"git-revision":"main"`})
 	buildBranch := build
-	buildBranch.bodyContains = slices.Concat(build.bodyContains, []string{`"branch":"main"`})
 
-	// stop answers a body that is exactly runs. The namespace of the stop
-	// route is in each run, not at the top level.
-	stop := func(runs, body string) route {
-		rt := at(http.MethodPost, pathStop, body).in("")
-		rt.bodyContains = []string{`{"runs":[` + runs + `]}`}
+	// stop is the PATCH of one run that answers body.
+	stop := func(name, body string) route {
+		rt := at(http.MethodPatch, pathRuns+"/"+name, body)
+		rt.bodyContains = []string{`"state":"stopped"`}
 
 		return rt
 	}
-	stopRun := func(name, ns string) string { return `{"name":"` + name + `","namespace":"` + ns + `"}` }
-	stopAB := stopRun(stopRunA, baseNamespace) + "," + stopRun(stopRunB, baseNamespace)
-	stopTooManyRuns := make([]string, 0, len(stopTooMany))
-
-	for _, name := range stopTooMany {
-		stopTooManyRuns = append(stopTooManyRuns, stopRun(name, baseNamespace))
-	}
+	stopA := stop(stopRunA, "stop-a-stopping")
+	stopB := stop(stopRunB, "stop-b-stopping")
 
 	environments := typed(pathEnvironments, url.Values{}, "environments-page")
 	environmentsEmpty := typed(pathEnvironments, url.Values{}, "environments-empty")
@@ -1028,6 +1039,10 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"build":                    {buildBranch},
 		"build-401":                {deny(build)},
 		"build-404-unknown-reason": {fail(build, http.StatusNotFound, unknownReason)},
+		"build-default-branch":     {projectRead, build},
+		"build-no-default-branch":  {typed(pathProjects+"/"+projectName, url.Values{}, "project-no-default-branch")},
+		"build-project-404":        {fail(projectRead, http.StatusNotFound, file("project-not-found"))},
+		"build-release":            {buildOf(branchRelease, "release%2F1.0")},
 		"env":                      env,
 		"env-applications-401":     append([]route{deny(apps)}, env...),
 		"env-pods-401":             append([]route{deny(pods)}, env...),
@@ -1052,16 +1067,13 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"sca-503":          {fail(scaList, http.StatusServiceUnavailable, file("sca-unavailable"))},
 		"sca-504":          {fail(scaList, http.StatusGatewayTimeout, file("sca-gateway-timeout"))},
 
-		"stop": {stop(stopAB, "stop-stopping")},
-		"stop-skipped": {stop(stopRun(stopRunA, baseNamespace)+","+stopRun(runSucceeded, baseNamespace),
-			"stop-skipped")},
-		"stop-failed": {stop(stopAB, "stop-failed")},
-		"stop-too-many": {fail(stop(strings.Join(stopTooManyRuns, ","), "stop-stopping"),
-			http.StatusBadRequest, file("stop-too-many"))},
-		"stop-namespace": {stop(stopRun(stopRunA, selectedNamespace), "stop-namespace")},
-		"stop-403": {fail(stop(stopAB, "stop-stopping"), http.StatusForbidden,
-			file("stop-permission-denied"))},
-		"stop-401": {deny(stop(stopAB, "stop-stopping"))},
+		"stop":           {stopA, stopB},
+		"stop-skipped":   {stopA, stop(runSucceeded, "stop-succeeded-skipped")},
+		"stop-failed":    {stopA, stop(stopRunB, "stop-b-failed")},
+		"stop-namespace": {inSelectedNamespace(stop(stopRunA, "stop-a-namespace"))},
+		"stop-dotted":    {stop(stopRunDotted, "stop-dotted-skipped")},
+		"stop-403":       {stopA, fail(stopB, http.StatusForbidden, file("stop-permission-denied"))},
+		"stop-401":       {deny(stopA), deny(stopB)},
 
 		"env-projects-namespace": {
 			inSelectedNamespace(stages), inSelectedNamespace(pipeline), inSelectedNamespace(apps),
@@ -1334,6 +1346,54 @@ func runContractRow(t *testing.T, row contractRow) {
 	if rawAnswerVerbs[row.cmd] && res.stdout != "" && assert.Len(t, res.served, 1) {
 		assert.JSONEq(t, res.served[0], res.stdout, "the %s JSON output is the API answer", row.cmd)
 	}
+
+	if row.cmd == cmdProjectBuild && slices.Contains(row.args, "--branch") {
+		assert.LessOrEqual(t, len(res.served), 1, "build with --branch sends one API call")
+	}
+
+	if row.cmd == cmdPipelineRunStop && res.stdout != "" {
+		assertStopResultsAreTheAnswers(t, res)
+	}
+}
+
+// assertStopResultsAreTheAnswers: stop sends one call per run in name order.
+// Each result is the API answer of its call, unknown fields included; a call
+// with an error answer has the result failed with reason error.
+func assertStopResultsAreTheAnswers(t *testing.T, res stubResult) {
+	t.Helper()
+
+	var out struct {
+		Results []json.RawMessage `json:"results"`
+	}
+
+	require.NoError(t, json.Unmarshal([]byte(res.stdout), &out))
+	require.Len(t, res.served, len(out.Results), "stop sends one call per run")
+
+	compact := func(raw string) string {
+		var b bytes.Buffer
+
+		require.NoError(t, json.Compact(&b, []byte(raw)))
+
+		return b.String()
+	}
+
+	for i, r := range out.Results {
+		var served struct {
+			Error json.RawMessage `json:"error"`
+		}
+
+		if json.Unmarshal([]byte(res.served[i]), &served) == nil && served.Error != nil {
+			var got struct{ Result, Reason string }
+
+			require.NoError(t, json.Unmarshal(r, &got))
+			assert.Equal(t, struct{ Result, Reason string }{"failed", "error"}, got,
+				"result %d: an error answer is a failed result with reason error", i)
+
+			continue
+		}
+
+		assert.Equal(t, compact(res.served[i]), compact(string(r)), "result %d is the API answer of call %d", i, i)
+	}
 }
 
 // oneCallVerbs send one call of the KubeRocketCI API for each run; a --wait
@@ -1342,8 +1402,6 @@ var oneCallVerbs = map[string]bool{
 	cmdPipelineRunList: true,
 	cmdPipelineRunGet:  true,
 	cmdPipelineRunLogs: true,
-	cmdProjectBuild:    true,
-	cmdPipelineRunStop: true,
 	cmdEnvList:         true,
 	cmdEnvGet:          true,
 	cmdProjectList:     true,
@@ -1355,11 +1413,9 @@ var oneCallVerbs = map[string]bool{
 }
 
 // rawAnswerVerbs print the API answer unchanged, unknown fields included,
-// whenever they print one: on success, and for stop also with a run that
-// failed to stop.
+// whenever they print one.
 var rawAnswerVerbs = map[string]bool{
 	cmdPipelineRunLogs: true,
-	cmdPipelineRunStop: true,
 	cmdEnvList:         true,
 	cmdEnvGet:          true,
 	cmdProjectList:     true,

@@ -7,7 +7,8 @@ import (
 	"testing"
 )
 
-const fastifyRouteMissing = `{"message":"Route POST:/rest/v1/pipelineruns/build not found","error":"Not Found","statusCode":404}`
+const fastifyRouteMissing = `{"message":"Route POST:/rest/v1/projects/my-app/branches/feat%2Fx/builds not found",` +
+	`"error":"Not Found","statusCode":404}`
 
 func TestCheckResponse_ReasonWithStatusPhraseIsUntagged(t *testing.T) {
 	t.Parallel()
@@ -62,7 +63,7 @@ func TestRouteMissingError(t *testing.T) {
 		t.Fatalf("expected ErrPortalUnsupported, got %v", err)
 	}
 
-	if !strings.Contains(err.Error(), "Route POST:/rest/v1/pipelineruns/build not found") ||
+	if !strings.Contains(err.Error(), "Route POST:/rest/v1/projects/my-app/branches/feat%2Fx/builds not found") ||
 		!strings.Contains(err.Error(), "upgrade the portal") {
 		t.Fatalf("message should name the route and the remedy: %q", err.Error())
 	}

@@ -46,7 +46,8 @@ func NewCmdBuild(f *cmdutil.Factory, runF func(*BuildOptions) error) *cobra.Comm
 
 The build pipeline, its params, labels and service account are resolved from
 the project and the branch — you never name the pipeline, the CodebaseBranch,
-or the TriggerTemplate. --branch defaults to the project's default branch.
+or the TriggerTemplate. --branch defaults to the default branch of the
+project: krci reads the project first.
 
 Params derived from the project and branch cannot be overridden:
 %s
@@ -128,14 +129,18 @@ func (opts *BuildOptions) validate() error {
 	return nil
 }
 
-// validateBranch mirrors the portal's branch bound. An empty value means the
-// server resolves codebase.spec.defaultBranch.
+// validateBranch mirrors the portal's branch bound. An empty value is the
+// default branch of the project.
 func (opts *BuildOptions) validateBranch() error {
+	if opts.Branch == "" {
+		return nil
+	}
+
 	if len(opts.Branch) > portal.MaxBranchLength {
 		return fmt.Errorf("--branch must be at most %d characters", portal.MaxBranchLength)
 	}
 
-	return nil
+	return cmdutil.ValidatePathSegment("--branch", opts.Branch)
 }
 
 // buildRun starts the build; under -o json an error also reaches stdout as

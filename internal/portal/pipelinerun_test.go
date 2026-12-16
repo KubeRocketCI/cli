@@ -564,7 +564,13 @@ func specNode(t *testing.T, root any, keys ...string) any {
 func response200(t *testing.T, spec map[string]any, path, method string) map[string]any {
 	t.Helper()
 
-	node := specNode(t, spec, "paths", path, method, "responses", "200", "content", "application/json", "schema")
+	return responseSchema(t, spec, path, method, "200")
+}
+
+func responseSchema(t *testing.T, spec map[string]any, path, method, status string) map[string]any {
+	t.Helper()
+
+	node := specNode(t, spec, "paths", path, method, "responses", status, "content", "application/json", "schema")
 
 	return node.(map[string]any)
 }
@@ -665,8 +671,11 @@ func TestTypes_MatchTheContractCopy(t *testing.T) {
 	assertFieldsMatch(t, reflect.TypeFor[PipelineRunLogs](),
 		response200(t, spec, "/v1/pipelineruns/{name}/logs", "get"), "logs")
 
-	for _, call := range []string{"build", "start"} {
-		answer := response200(t, spec, "/v1/pipelineruns/"+call, "post")
+	for call, path := range map[string]string{
+		"build": "/v1/projects/{project}/branches/{branch}/builds",
+		"start": "/v1/pipelineruns",
+	} {
+		answer := responseSchema(t, spec, path, "post", "201")
 		created := answer["oneOf"].([]any)[0].(map[string]any)
 		assertFieldsMatch(t, reflect.TypeFor[PipelineRun](),
 			specNode(t, created, "properties", "pipelineRun").(map[string]any), call+".pipelineRun")

@@ -15,15 +15,14 @@ deploy, release), live and archived, and read the log of a task or a step.
 | `pipelinerun start <pipeline>` | Create a new run from a Tekton pipeline name              |
 | `pipelinerun stop <name>...`   | Stop 1 to 100 runs that are in progress                   |
 
-`list`, `get`, `logs` and `stop` each send one call of the KubeRocketCI API,
-and their `-o json` output has the field names of the API. `-o` takes `table` (default)
+`list`, `get` and `logs` each send one call of the KubeRocketCI API, `stop`
+one call for each run; their `-o json` output has the field names of the API. `-o` takes `table` (default)
 or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
 `-o`) — see below.
 
-`list`, `get`, `logs`, `start` without `--dry-run` and `project build` need
-KubeRocketCI 3.17 or later (krci-portal 0.11.0 or later, API contract 3.0.0);
-`stop` needs 3.16.0 or later. What KubeRocketCI 3.15 and 3.16 answer:
-[Portal version](../README.md#portal-version).
+`list`, `get`, `logs`, `start`, `stop` and `project build` need KubeRocketCI
+3.17 or later (krci-portal 0.11.0 or later, API contract 3.0.0). What
+KubeRocketCI 3.15 and 3.16 answer: [Portal version](../README.md#portal-version).
 
 ## Namespace
 
@@ -38,8 +37,9 @@ krci pipelinerun get build-my-app-main-r2b3c -n team-b
 
 An error answer of the API with a reason tag shows the message of the API as
 is on stderr, also for a tag that this krci release does not know; the exit
-code is `1`. `list`, `get`, `logs` and `stop` print nothing on stdout then;
-`start` also prints the message in its `-o json` error envelope.
+code is `1`. `list`, `get` and `logs` print nothing on stdout then; `start`
+also prints the message in its `-o json` error envelope; `stop` gives that run
+`failed` with reason `error`, see below.
 
 A run is **live** while the cluster holds it, and **archived** once the run
 history (Tekton Results) holds it. `list` and `get` give the same fields for
@@ -370,8 +370,9 @@ text: `pipeline 'foo-build' not found`,
 
 ## `pipelinerun stop`
 
-Stop 1 to 100 runs with one call of the KubeRocketCI API. All names are in the
-namespace of the command.
+Stop 1 to 100 runs with one call of the KubeRocketCI API for each run, one call
+at a time in the order of the names; a `failed` run does not stop the next
+call. All names are in the namespace of the command; a name may have dots.
 
 ```bash
 krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-s1a2b
@@ -393,9 +394,15 @@ The output is printed first; with one or more `failed` results the command
 then prints `Error: <n> of <m> pipeline runs failed to stop` on stderr and
 exits `1`. A wrong name, or a run in another namespace than the one sent,
 gives `skipped` with `not_found` and exits `0`; a script reads `results`. A
-repeated name gives one result. More than 100 names is an error of the API:
-``The input is not valid. `runs` must have 100 or fewer items.`` Other errors
-print nothing on stdout.
+repeated name gives one result and one call. More than 100 names fails before
+any call: `at most 100 pipeline run names, got <n>`.
+
+An error of the call of one run (an error answer such as `500` or `403`, or a
+network error) gives that run `failed` with reason `error` and the namespace of
+the command; the next call goes on and the command exits `1`. A rejected token
+(`401`) or an interrupt ends the command with that error and prints nothing on
+stdout; no later name is sent, and the runs of the calls before may be
+stopping.
 
 ```bash
 # Stop the Review runs of a change: up to 50 of the newest; an ended run gives skipped
@@ -403,7 +410,8 @@ krci run list --project my-app --pr 42 --type review --limit 50 -o json \
   | jq -r '.items[].name' | xargs -r krci run stop
 ```
 
-`-o json` prints the answer of the API with no envelope
+`-o json` prints `results`, the answer of the API for each run in the order of
+the names, and `summary`, the counts of the results, with no envelope
 ([schema](json-schemas.md#krci-pipelinerun-stop-name)).
 
 ## JSON output (`list` / `get` / `logs`)

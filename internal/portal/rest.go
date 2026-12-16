@@ -93,10 +93,11 @@ func (r reasonError) apiErr(message string, args ...any) error {
 // status is not part of the key.
 type reasonTable map[string]reasonError
 
-// checkReasonedResponse maps a response from an endpoint whose error bodies
-// carry `error.reason`. args feed every reasonError format and hint.
+// checkReasonedResponse maps a response from a create endpoint whose error
+// bodies carry `error.reason`; 201 is success. args feed every reasonError
+// format and hint.
 func checkReasonedResponse(statusCode int, body []byte, reasons reasonTable, notFound reasonError, args ...any) error {
-	if statusCode == http.StatusOK {
+	if statusCode == http.StatusCreated {
 		return nil
 	}
 

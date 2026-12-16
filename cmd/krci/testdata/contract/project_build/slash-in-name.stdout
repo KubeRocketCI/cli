@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1",
+  "data": {
+    "name": "build-my-app-main-x9k2p",
+    "namespace": "ns",
+    "project": "my-app",
+    "branch": "main",
+    "sourceBranch": null,
+    "changeNumber": null,
+    "changeUrl": null,
+    "author": null,
+    "type": "build",
+    "pipeline": "my-app-build-semver",
+    "deployment": null,
+    "environment": null,
+    "status": "Pending",
+    "message": null,
+    "startTime": null,
+    "completionTime": null,
+    "commitSha": null,
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-x9k2p"
+  }
+}

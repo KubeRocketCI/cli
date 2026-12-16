@@ -1,1 +1,1 @@
-Error: a build is already running for the default branch of project 'my-app'; check: krci pipelinerun list --project my-app --status running
+Error: a build is already running for branch 'main' of project 'my-app'; check: krci pipelinerun list --project my-app --status running

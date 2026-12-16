@@ -1,1 +1,1 @@
-Error: <name> "my.run" must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots
+Error: <name> "My_Run" must be a valid DNS-1123 name: lowercase alphanumeric, '-' and '.'

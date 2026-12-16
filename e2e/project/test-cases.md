@@ -17,9 +17,9 @@ or `null` values (JSON, with `deployed: false`).
 
 `krci project build <name>` starts the build pipeline of a project branch,
 resolving the pipeline, params, labels, and service account from the project
-and the branch. `--branch` defaults to the project's default branch, the
-project-derived params are reserved, and `--dry-run` renders the manifest
-without creating anything.
+and the branch. `--branch` defaults to the default branch of the project,
+which krci reads first; the project-derived params are reserved, and
+`--dry-run` renders the manifest without creating anything.
 
 `krci project versions <project>` lists the image versions the build
 pipeline pushed, one row per branch (`PROJ-V-NN`); `--branch` lists every
@@ -137,6 +137,7 @@ binary. `--label` must stay absent: `build` resolves labels itself.
 | PROJ-B-05  | `krci project build my-app --dry-run -o table`              | offline | —     | `exit=1; stderr~/--dry-run cannot use -o table/`                                                                                         |
 | PROJ-B-06  | `krci project build my-app -o yaml`                         | offline | —     | `exit=1; stderr~/-o yaml requires --dry-run/`                                                                                            |
 | PROJ-B-16  | `krci project build My.App -o json`                         | offline | —     | `exit=1; stdout_empty; stderr~/lowercase alphanumeric/` _(a rejected argument prints no envelope)_                                        |
+| PROJ-B-17  | `krci project build my-app --branch ..`                     | offline | —     | `exit=1; stderr~/--branch must not be "\." or "\.\."/`                                                                                     |
 
 ## 8. `project build` (env: `portal`)
 

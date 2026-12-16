@@ -24,7 +24,7 @@ func TestStartService_Start_Success(t *testing.T) {
 	t.Parallel()
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/rest/v1/pipelineruns/start" {
+		if r.URL.Path != "/rest/v1/pipelineruns" {
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
 
@@ -42,7 +42,7 @@ func TestStartService_Start_Success(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
+		w.WriteHeader(http.StatusCreated)
 
 		_, _ = w.Write([]byte(`{"kind": "created", "pipelineRun": ` + createdRunJSON("foo-build-run-x9k2p") + `}`))
 	}
@@ -72,7 +72,7 @@ func TestStartService_Start_Success(t *testing.T) {
 	}
 }
 
-// createdRunJSON is the `pipelineRun` of a start answer of contract 2.
+// createdRunJSON is the `pipelineRun` of a start answer.
 func createdRunJSON(name string) string {
 	return `{
 		"name": "` + name + `",
@@ -102,6 +102,7 @@ func TestStartService_Start_CreatedWithoutPipelineRunIsAnError(t *testing.T) {
 
 	handler := func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(`{"kind": "created", "row": {"name": "foo-build-run-x9k2p", "status": "Pending"}}`))
 	}
 
@@ -138,6 +139,7 @@ func TestStartService_Start_ParamsAndLabels_InBody(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(`{"kind": "created", "pipelineRun": ` + createdRunJSON("foo-build-run-abcde") + `}`))
 	}
 
@@ -175,6 +177,7 @@ func TestStartService_Start_DryRun(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
 
 		payload := map[string]any{
 			"kind":     "dryRun",

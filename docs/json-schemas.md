@@ -885,6 +885,8 @@ Rules:
   carry the Git tag (`VCS_TAG`).
 - With `--dry-run`, `data` is the rendered `PipelineRun`, as for
   `pipelinerun start`.
+- Without `--branch`, krci reads the project first
+  (`GET /rest/v1/projects/{project}`) and builds its `defaultBranch`.
 - Errors print the error envelope; the messages are listed in
   [project.md](project.md#build-errors). Rejected flags (`-o`, `--param`, `--branch`)
   are reported on stderr only.
@@ -1248,10 +1250,10 @@ Common messages:
 | Portal rejects the token (401)               | `authentication required: [<context>: ]unauthorized: please run 'krci auth login'` |
 | RBAC denied (403) with no reason             | `permission denied`                                                                      |
 | Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
-| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `project build` and `pipelinerun stop` on KubeRocketCI 3.15.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
+| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop` and `project build` on a Portal before API contract 3.0.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <body>`; a long body is cut and ends with `...`            |
-| Portal answers 200 with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP 200 with Content-Type "<type>", not JSON` |
+| Portal answers 200, or 201 for `pipelinerun start` and `project build`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
 | Portal response body over 64 MiB (1 MiB for the config calls of `auth login`) | the verb's context, then `portal response too large: more than <n> bytes`                |
 | Network failure                              | the verb's context, then the transport error                                             |
 | Portal redirects to another host or port (an omitted port is the scheme's default), or from `https` to `http` | the verb's context, then `Get "<location>": redirect refused from <url> to <target>`; the target is not requested |
@@ -1570,9 +1572,11 @@ Rejected flags (`--param` / `--label` errors, `-o` errors) are reported on stder
 
 ## `krci pipelinerun stop <name>...`
 
-Bare object, no envelope: the answer of the stop call of the KubeRocketCI API
-(`POST /rest/v1/pipelineruns/stop`) unchanged, unknown fields included. One
-call for all names; each name is sent with the namespace of the command.
+Bare object, no envelope. krci sends one stop call of the KubeRocketCI API
+(`PATCH /rest/v1/pipelineruns/{name}`, state `stopped`) for each name, with
+the namespace of the command. `results` holds the answer of each call
+unchanged, unknown fields included, in the order of the names; krci counts
+`summary`.
 
 ```json
 {
@@ -1606,21 +1610,26 @@ call for all names; each name is sent with the namespace of the command.
 
 Rules:
 
-- The exit code is `1` when `summary.failed`, or the count of `failed`
-  results, is more than `0`: stdout has the answer, stderr
+- The exit code is `1` when `summary.failed` is more than `0`: stdout has the
+  answer, stderr
   `Error: <n> of <m> pipeline runs failed to stop`. `stopping` and `skipped`
   exit `0`.
 - A run that ended, a run in the run history only and a run that does not
   exist give `skipped`. A wrong name or namespace thus exits `0` with reason
   `not_found`.
-- A repeated name gives one result.
+- A repeated name gives one result and one call.
 - No permission to stop a run gives `failed` with reason `forbidden` in a `200`
-  answer. The route declares no `403`; a `403` answer, from the Portal or a
-  proxy, shows its message.
-- 1 to 100 names. The API checks the count: more than 100 names is an error
-  with the message of the API, e.g. ``The input is not valid. `runs` must have
-  100 or fewer items.``
-- Each name is checked before the call: lowercase letters, digits and `-`, at
-  most 253 characters.
-- Errors are reported on stderr only, with the message of the API.
+  answer.
+- 1 to 100 names; more than 100 fail before any call:
+  `at most 100 pipeline run names, got <n>`.
+- Each name is checked before the calls: a DNS-1123 subdomain, lowercase
+  letters, digits, `-` and `.`, at most 253 characters.
+- The calls go one at a time, in the order of the names; a `failed` result
+  does not stop the next call.
+- Any other error of the call of one run (an error answer such as `400`, `403`
+  or `500`, a network error, a `200` that is not JSON) gives that run
+  `{"namespace": "<namespace of the command>", "name": "<name>", "result":
+  "failed", "reason": "error"}`; the next call goes on.
+- A `401` or an interrupt ends the command: stdout is empty, stderr has the
+  error, no later name is sent. The runs of the calls before may be stopping.
 

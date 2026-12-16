@@ -414,16 +414,16 @@ Run the rows in order.
 |----------|---------------------------------------------------------------------|---------|---------------------------|------------------------------------------------------------------------------------------|
 | PR-ST-01 | `krci pipelinerun stop --help`                                      | offline | —                         | `exit=0; stdout~/^\s+krci pipelinerun stop <name>\.\.\. \[flags\]$/; stdout~/-o, --output string/; stdout~/exits 1 when one or more runs/` |
 | PR-ST-02 | `krci pipelinerun stop`                                             | offline | —                         | `exit=1; stderr~/requires at least one pipeline run name/; stderr~/Hint: to find run names: krci pipelinerun list/` |
-| PR-ST-03 | `krci pipelinerun stop some-run my.run -o json`                     | offline | —                         | `exit=1; stdout_empty; stderr~/<name> "my\.run" must be a valid DNS-1123 name/` _(rejected before the call)_ |
+| PR-ST-03 | `krci pipelinerun stop some-run My_Run -o json`                     | offline | —                         | `exit=1; stdout_empty; stderr~/<name> "My_Run" must be a valid DNS-1123 name/` _(rejected before the call)_ |
 | PR-ST-04 | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun stop some-run -o xml` | offline | — | `exit=1; stderr~/unknown output format: xml/; stderr!~/invalid\.example\.invalid/` |
 | PR-ST-05 | `krci pipelinerun stop {{STOP_RUN_NAME}} -o json`                  | portal  | run in progress           | `exit=0; stdout_json.results.0.name={{STOP_RUN_NAME}}; stdout_json.results.0.result=stopping; stdout_json.summary.stopping=1; stdout_json.summary.failed=0` |
 | PR-ST-06 | `krci run stop {{STOP_RUN_NAME}} {{SUCCEEDED_RUN_NAME}} nonexistent-run-{{NONCE}}` | portal | after PR-ST-05, table mode | `exit=0; stdout~/NAME\s+NAMESPACE\s+RESULT\s+REASON/; stdout~/{{SUCCEEDED_RUN_NAME}}\s+\S+\s+skipped\s+already_done/; stdout~/nonexistent-run-{{NONCE}}\s+\S+\s+skipped\s+not_found/` |
-| PR-ST-07 | `krci pipelinerun stop $(seq -f 'run-%g' 101) -o json`              | portal  | —                         | `exit=1; stdout_empty; stderr~/must have 100 or fewer items/` _(the API checks the count)_ |
+| PR-ST-07 | `krci pipelinerun stop $(seq -f 'run-%g' 101) -o json`              | offline | —                         | `exit=1; stdout_empty; stderr~/at most 100 pipeline run names, got 101/` _(rejected before the call)_ |
 | PR-ST-08 | `KRCI_TOKEN=not-a-token krci pipelinerun stop some-run`            | portal  | the portal rejects the token | `exit=1; stderr~/authentication required/; stderr~/krci auth login/`                 |
 
 Not in e2e, covered by the contract test (`cmd/krci/contract_test.go`) and the
 testbed: a `failed` result (a token with no permission to patch runs) and its
 exit `1`.
 
-- [x] `stop` help, no names, a name with a dot, unknown `-o`
+- [x] `stop` help, no names, a name that is not a DNS-1123 subdomain, unknown `-o`
 - [x] `stop`: `stopping`, `skipped` (`already_done`, `not_found`), more than 100 names, rejected token

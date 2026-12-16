@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1",
   "error": {
-    "message": "the default branch of project 'my-app' not found"
+    "message": "branch 'main' of project 'my-app' not found"
   }
 }

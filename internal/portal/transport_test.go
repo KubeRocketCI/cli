@@ -341,6 +341,10 @@ func TestDoer_ResponseContract(t *testing.T) {
 		{name: "200 without Content-Type", status: http.StatusOK, wantErr: ErrUnexpectedResponse},
 		{name: "200 long Content-Type", status: http.StatusOK, contentType: strings.Repeat("t", 1000),
 			wantErr: ErrUnexpectedResponse, wantErrMsg: `Content-Type "` + strings.Repeat("t", maxErrorBodyLen) + `...", not JSON`},
+		{name: "201 JSON", status: http.StatusCreated, contentType: "application/json; charset=utf-8",
+			wantCT: "application/json; charset=utf-8"},
+		{name: "201 web page", status: http.StatusCreated, contentType: "text/html; charset=utf-8",
+			wantErr: ErrUnexpectedResponse, wantErrMsg: `HTTP 201 with Content-Type "text/html; charset=utf-8", not JSON`},
 		{name: "401 JSON keeps the body raw", status: http.StatusUnauthorized, contentType: "application/json"},
 		{name: "502 page keeps the body raw", status: http.StatusBadGateway, contentType: "text/html"},
 	}
