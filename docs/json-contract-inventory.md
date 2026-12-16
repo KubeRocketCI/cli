@@ -502,17 +502,21 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-create-project-name)
 | slash-in-name | `krci branch create my-app release/0.4.3 -o json` | 0 | bare | empty |
 | two-slashes-in-name | `krci branch create my-app feature/team/x -o json` | 0 | bare | empty |
 | namespace-flag | `krci branch create my-app feature/login -n team-b -o json` | 0 | bare | empty |
-| branch-exists | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login` |
-| branch-exists-status-phrase | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: branch 'feature/login' of project 'my-app' already exists` |
-| project-not-found | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: The namespace ns has no Project my-app.` |
-| not-found-no-reason | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: project 'my-app' not found` |
-| permission-denied | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: The Caller has no permission to create Branches in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
-| invalid-input | `krci branch create my-app feature/login -o json` | 1 | empty | `` Error: The input is not valid. `name` must not end with a dot. `` |
-| unknown-reason | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: The Project my-app is frozen. A platform administrator unfreezes it.` |
-| unknown-reason-status-phrase | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: platform rejected request: Conflict` |
-| unauthorized | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
-| route-missing | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: portal has no endpoint for this command (Route POST:/rest/v1/projects/my-app/branches not found); upgrade the portal` |
-| page-not-json | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: creating branch: unexpected portal response: HTTP 201 with Content-Type "text/html; charset=utf-8", not JSON` |
+| branch-exists | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login` |
+| branch-exists-status-phrase | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: branch 'feature/login' of project 'my-app' already exists` |
+| no-request-id | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login` |
+| request-id-with-space | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login` |
+| request-id-too-long | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login` |
+| server-error-status-phrase | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: upstream service unavailable: {"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}` |
+| project-not-found | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
+| not-found-no-reason | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: project 'my-app' not found` |
+| permission-denied | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The Caller has no permission to create Branches in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| invalid-input | `krci branch create my-app feature/login -o json` | 1 | error envelope | `` Error: The input is not valid. `name` must not end with a dot. `` |
+| unknown-reason | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The Project my-app is frozen. A platform administrator unfreezes it.` |
+| unknown-reason-status-phrase | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: platform rejected request: Conflict` |
+| unauthorized | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| route-missing | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: portal has no endpoint for this command (Route POST:/rest/v1/projects/my-app/branches not found); upgrade the portal` |
+| page-not-json | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: creating branch: unexpected portal response: HTTP 201 with Content-Type "text/html; charset=utf-8", not JSON` |
 | no-name | `krci branch create my-app -o json` | 1 | empty | `Error: requires a project name and a Git branch name\n\nUsage: krci branch create <project> <name> [flags]\n\nHint: to list projects: krci project list` |
 | invalid-project | `krci branch create My_App feature/login -o json` | 1 | empty | `Error: <project> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
 | dot-segment | `krci branch create my-app .. -o json` | 1 | empty | `Error: <name> must not be "." or ".."` |

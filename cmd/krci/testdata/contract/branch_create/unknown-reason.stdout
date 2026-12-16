@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Project my-app is frozen. A platform administrator unfreezes it.",
+    "requestId": "0f8fad5b-d9cb-469f-a165-70867728950e"
+  }
+}

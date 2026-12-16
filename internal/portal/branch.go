@@ -56,10 +56,41 @@ var branchCreateReasons = reasonTable{
 	},
 }
 
+// branchCreateTags are the x-krci-reasons of the error answers of the route in
+// the contract copy.
+var branchCreateTags = map[string]bool{
+	"archive_not_configured":           true,
+	"archive_unreachable":              true,
+	"branch_ambiguous":                 true,
+	"branch_exists":                    true,
+	"branch_not_found":                 true,
+	"branch_not_ready":                 true,
+	"branch_stale":                     true,
+	"build_in_progress":                true,
+	"build_pipeline_not_configured":    true,
+	"build_template_misconfigured":     true,
+	"deployment_not_found":             true,
+	"environment_not_found":            true,
+	"git_server_not_found":             true,
+	"gitlab_ci_not_supported":          true,
+	"invalid_input":                    true,
+	"list_truncated":                   true,
+	"malformed_trigger_template_label": true,
+	"managed_param_override":           true,
+	"permission_denied":                true,
+	"pipeline_not_found":               true,
+	"pipelinerun_not_found":            true,
+	"project_not_found":                true,
+	"task_not_found":                   true,
+	"trigger_template_not_found":       true,
+	"unauthenticated":                  true,
+}
+
 // Create calls `POST /rest/v1/projects/{project}/branches` and returns the
 // created Branch. The Branch is not available at once; the call does not
 // wait. Errors: branchCreateReasons by reason tag; a 404 without a reason is
-// ErrProjectNotFound; the rest per checkReasonedResponse.
+// ErrProjectNotFound; the rest per checkReasonedResponse. An error answer is
+// an AnswerError over branchCreateTags.
 func (s *BranchService) Create(ctx context.Context, project string, in BranchCreateInput) (*Branch, error) {
 	resp, err := s.client.BranchCreateWithResponse(ctx, project, restapi.BranchCreateJSONRequestBody{
 		Name:           in.Name,
@@ -73,7 +104,7 @@ func (s *BranchService) Create(ctx context.Context, project string, in BranchCre
 	}
 
 	if err := checkBranchCreateResponse(resp.StatusCode(), resp.Body, project, in.Name); err != nil {
-		return nil, err
+		return nil, answerError(err, resp.HTTPResponse.Header, resp.Body, branchCreateTags)
 	}
 
 	return decodeBody[Branch](resp.Body, "branch create")

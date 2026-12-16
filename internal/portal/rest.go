@@ -13,6 +13,34 @@ import (
 // to the user. Keeps stderr readable and avoids dumping long HTML error pages.
 const maxErrorBodyLen = 200
 
+const maxRequestIDLen = 128
+
+func answerError(err error, header http.Header, body []byte, tags map[string]bool) error {
+	reason, _ := parseErrorEnvelope(body)
+	if !tags[reason] {
+		reason = ""
+	}
+
+	return &AnswerError{Err: err, Reason: reason, RequestID: requestID(header)}
+}
+
+// requestID drops a value that is not short visible ASCII: the value is shown
+// to the user.
+func requestID(header http.Header) string {
+	id := header.Get("X-Request-Id")
+	if len(id) > maxRequestIDLen {
+		return ""
+	}
+
+	for i := range len(id) {
+		if id[i] < '!' || id[i] > '~' {
+			return ""
+		}
+	}
+
+	return id
+}
+
 // checkResponse returns nil only for HTTP 200: on a client from NewRestClient
 // the response's JSON200 is then set, and callers read it without a nil check.
 func checkResponse(statusCode int, body []byte) error {

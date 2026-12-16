@@ -16,10 +16,15 @@ every commit of a tag; this guide lists what a script or a user must change.
 - Added: `branch create <project> <name>` (flags `--from-commit`,
   `--build-pipeline`, `--review-pipeline`): one call of
   `POST /rest/v1/projects/{project}/branches`. `-o json` prints the API answer
-  unchanged, the Branch object of `branch get`; an error prints nothing on
-  stdout. The command does not wait: read the branch with `branch get` until
-  `available` is `true`. A second create of one name exits `1` with the
-  message of `branch_exists`. See [branch.md](branch.md#branch-create).
+  unchanged, the Branch object of `branch get`; an error after the flags and
+  arguments are validated prints the error envelope
+  `{"schemaVersion":"1","error":{"message":…,"reason":…,"requestId":…}}` on
+  stdout, `reason` and `requestId` only when the Portal answer gives them. A
+  rejected flag or argument prints nothing on stdout. The command does not
+  wait: read the branch with `branch get` until `available` is `true`. A second
+  create of one name exits `1` with `reason` `branch_exists`. See
+  [branch.md](branch.md#branch-create) and
+  [Error envelope](json-schemas.md#error-envelope).
 
 ## v0.24.0
 

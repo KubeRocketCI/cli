@@ -17,7 +17,9 @@ On error they print the error envelope on stdout:
 The error envelope is printed for an error met after the flags and arguments
 are validated: no portal configured, no valid session, a Portal error.
 
-**Bare verbs** print the payload itself and never print an error envelope; on
+**Bare verbs** print the payload itself. `branch create` is the one bare verb
+that prints the [error envelope](#error-envelope) on error under `-o json`, as
+the envelope verbs do. The other bare verbs never print an error envelope; on
 error stdout is empty, except `pipelinerun get --wait` for a run that did not
 succeed, which prints the run and then exits `1`, and `pipelinerun stop` with
 a run that failed to stop, which prints the answer and then exits `1`. The bare
@@ -1226,8 +1228,8 @@ Rules:
 
 ## `krci branch create <project> <name>`
 
-Bare object, no envelope: the answer of the create call of the KubeRocketCI
-API (`POST /rest/v1/projects/{project}/branches`) as is, the
+On success, a bare object, no envelope: the answer of the create call of the
+KubeRocketCI API (`POST /rest/v1/projects/{project}/branches`) as is, the
 [Branch object](#branch-object) of the new branch. The body of the call has
 `name` (`<name>`, a slash included, as one field), `namespace`, and
 `fromCommit`, `buildPipeline` and `reviewPipeline` for each flag that is set.
@@ -1257,7 +1259,12 @@ Rules:
   `available` is `false` in the answer. Read the branch with
   `krci branch get <project> <name>` until `available` is `true`.
 - Not idempotent: a second create of one name fails with `branch_exists`.
-- Errors are reported on stderr only, with the message of the API:
+- Under `-o json`, an error met after the flags and arguments are validated
+  prints the [error envelope](#error-envelope) on stdout, with `reason` and
+  `requestId` when the Portal answer gives them; then `Error: <message>` on
+  stderr, exit `1`. A rejected flag or argument is reported on stderr only.
+  Table output prints nothing on stdout on error.
+- Error messages are the message of the API:
   `branch_exists` (409; krci appends
   `Check: krci branch get <project> <name>`), `project_not_found` (404),
   `permission_denied` (403), `invalid_input` (400, e.g. a name that is not a
@@ -1280,10 +1287,33 @@ Rules:
 }
 ```
 
-The same message follows `Error: ` on stderr. The bare verbs print only the
-stderr line. A message can carry the verb's context, e.g. `listing stages: `,
-before the cause. Messages are pinned per verb in
-[json-contract-inventory.md](json-contract-inventory.md).
+The same message follows `Error: ` on stderr. The bare verbs but
+`branch create` print only the stderr line. A message can carry the verb's
+context, e.g. `listing stages: `, before the cause. Messages are pinned per
+verb in [json-contract-inventory.md](json-contract-inventory.md).
+
+`branch create` adds two optional fields to `error`:
+
+```json
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "branch 'feature/login' of project 'my-app' already exists",
+    "reason": "branch_exists",
+    "requestId": "0f8fad5b-d9cb-469f-a165-70867728950e"
+  }
+}
+```
+
+| Field       | Set when                                                                                                       |
+| ----------- | -------------------------------------------------------------------------------------------------------------- |
+| `reason`    | The Portal error answer has an `error.reason` tag that the API contract of krci documents for the route; another tag, or none: omitted |
+| `requestId` | The Portal error answer, any status, has an `x-request-id` header of 1 to 128 visible ASCII characters (`!` to `~`); absent or another value: omitted |
+
+Both are omitted for an error with no Portal error answer: no portal
+configured, no valid session, a network failure, a `201` that is not JSON.
+`reason` is the tag to key on, not `message`. The envelope verbs print neither
+field.
 
 Common messages:
 

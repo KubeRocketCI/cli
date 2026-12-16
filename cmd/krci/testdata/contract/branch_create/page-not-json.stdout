@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "creating branch: unexpected portal response: HTTP 201 with Content-Type \"text/html; charset=utf-8\", not JSON"
+  }
+}

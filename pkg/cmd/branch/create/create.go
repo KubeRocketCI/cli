@@ -131,10 +131,12 @@ func (opts *CreateOptions) validate() error {
 	return render.ValidateJSONOrTable(opts.OutputFormat)
 }
 
+// createRun prints the error envelope under -o json, unlike the other bare
+// verbs: scripts read error.reason.
 func createRun(ctx context.Context, opts *CreateOptions) error {
 	services, err := opts.Services()
 	if err != nil {
-		return err
+		return render.HandleError(opts.IO, opts.OutputFormat, err)
 	}
 
 	b, err := services.Branch().Create(ctx, opts.Project, portal.BranchCreateInput{
@@ -144,7 +146,7 @@ func createRun(ctx context.Context, opts *CreateOptions) error {
 		ReviewPipeline: opts.ReviewPipeline,
 	})
 	if err != nil {
-		return render.HandleAuthError(err)
+		return render.HandleError(opts.IO, opts.OutputFormat, err)
 	}
 
 	return branch.PresentBranch(opts.IO, opts.OutputFormat, b)

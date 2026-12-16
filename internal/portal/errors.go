@@ -104,6 +104,26 @@ type APIError struct {
 func (e *APIError) Error() string { return e.Message }
 func (e *APIError) Unwrap() error { return statusSentinel(e.Status) }
 
+// AnswerError keeps the text and sentinels of Err. Reason is empty for a tag
+// that the route does not document.
+type AnswerError struct {
+	Err       error
+	Reason    string
+	RequestID string
+}
+
+func (e *AnswerError) Error() string { return e.Err.Error() }
+func (e *AnswerError) Unwrap() error { return e.Err }
+
+func AnswerOf(err error) *AnswerError {
+	var answer *AnswerError
+	if errors.As(err, &answer) {
+		return answer
+	}
+
+	return nil
+}
+
 // ProjectReadError is an error of the Project read that gives the default
 // Branch of an sca command. Its text is that of Err.
 type ProjectReadError struct{ Err error }
