@@ -137,9 +137,23 @@ krci branch create my-app feature/login
   failure, e.g. a `--from-commit` that the Git repository does not have.
 - Not idempotent: a second create of one name fails with `branch_exists`.
 
+A script that creates a branch and waits for it: a krci failure ends it, and it
+reads the branch at most 60 times, 5 seconds apart.
+
 ```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
 krci branch create my-app release/1.0 --from-commit 4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28 -o json
-until krci branch get my-app release/1.0 -o json | jq -e '.available or .status == "failed"' >/dev/null; do sleep 5; done
+for try in $(seq 60); do
+  branch=$(krci branch get my-app release/1.0 -o json)
+  jq -e '.available or .status == "failed"' <<<"$branch" >/dev/null && break
+  if [ "$try" -eq 60 ]; then
+    echo "release/1.0 is not ready after 60 reads" >&2
+    exit 1
+  fi
+  sleep 5
+done
 krci branch get my-app release/1.0
 ```
 
