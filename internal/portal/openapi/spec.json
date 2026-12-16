@@ -3,7 +3,7 @@
   "info": {
     "title": "KubeRocketCI Portal API",
     "description": "Contract rule: a client ignores unknown response fields and accepts an unknown enum value in a response.",
-    "version": "3.0.0"
+    "version": "3.1.0"
   },
   "servers": [
     {
@@ -2785,6 +2785,230 @@
       }
     },
     "/v1/projects/{project}/branches": {
+      "post": {
+        "operationId": "branch-create",
+        "summary": "Create a Branch of a Project",
+        "description": "Answers 201 with the Branch object. The Branch is not available at once: read it until `available` is true. The call does not wait. A Git branch name that no Branch of the Project has is created, also when the Git repository already has the Git branch. For a Git branch that exists in the Git server, the operator keeps the Git branch as it is and still fails the Branch when `fromCommit` does not resolve. The Branch takes the values of the create form of the Portal for each field that the request leaves out: the start source, the Build, Review and Security pipelines and the version come from the Default Branch of the Project. The Git server and the Project give a Build or Review pipeline name that the Default Branch has not. A Build or Review pipeline name that no source gives is a 400 that names each such field. The Security pipeline has no input and comes from the Default Branch only: when the Default Branch has none, the Branch has no Security pipeline. For the versioning types `edp` and `semver`, the version is the version of the Default Branch with the Git branch name before its postfix: `0.1.0-SNAPSHOT` gives `0.1.0-<name>-SNAPSHOT`. For other versioning types, the Branch has no version. The check for a Branch with the same Git branch name and the create are two steps: two simultaneous creates of one name can both create a Branch. When the codebase operator refuses the second, the answer is 409 `branch_exists`.",
+        "tags": [
+          "branch"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "The Git branch name of the new Branch."
+                  },
+                  "fromCommit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "A Git branch name or a commit hash to start from. The call sends it to the codebase operator unchanged and checks no reference: an unknown reference shows in `status` and `message` of the Branch. Default: the Git branch name of the Default Branch."
+                  },
+                  "buildPipeline": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "Default: the Build pipeline of the Default Branch, or the name derived from the Git server and the Project. The call does not check that the Pipeline exists."
+                  },
+                  "reviewPipeline": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "Default: the Review pipeline of the Default Branch, or the name derived from the Git server and the Project. The call does not check that the Pipeline exists."
+                  },
+                  "namespace": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "Default: the default namespace of the Portal."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The Git branch name. It identifies the Branch in its Project."
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "default": {
+                      "type": "boolean",
+                      "description": "True when the name is equal to the `defaultBranch` of the Project."
+                    },
+                    "release": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Null when the versioning type of the Project gives a Branch no version."
+                    },
+                    "buildPipeline": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reviewPipeline": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "securityPipeline": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "lastSuccessfulBuild": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Build number. Null before the first successful build."
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition."
+                    },
+                    "available": {
+                      "type": "boolean",
+                      "description": "True when the status is `created` and the Branch is not stale. The build call starts a build only then."
+                    },
+                    "stale": {
+                      "type": "boolean",
+                      "description": "True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it."
+                    },
+                    "portalUrl": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "project",
+                    "default",
+                    "release",
+                    "version",
+                    "buildPipeline",
+                    "reviewPipeline",
+                    "securityPipeline",
+                    "lastSuccessfulBuild",
+                    "status",
+                    "message",
+                    "available",
+                    "stale",
+                    "portalUrl"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.CONFLICT"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "operationId": "branch-list",
         "summary": "List the Branches of a Project, sorted by the Git branch name",
@@ -6017,6 +6241,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6082,6 +6307,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6147,6 +6373,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6212,6 +6439,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6277,6 +6505,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6342,6 +6571,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6407,6 +6637,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6472,6 +6703,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6537,6 +6769,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6602,6 +6835,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6667,6 +6901,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6732,6 +6967,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6797,6 +7033,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6862,6 +7099,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6927,6 +7165,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -6992,6 +7231,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -7057,6 +7297,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -7122,6 +7363,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -7187,6 +7429,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -7252,6 +7495,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
@@ -7317,6 +7561,7 @@
                   "archive_not_configured",
                   "archive_unreachable",
                   "branch_ambiguous",
+                  "branch_exists",
                   "branch_not_found",
                   "branch_not_ready",
                   "branch_stale",
