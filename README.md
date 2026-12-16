@@ -145,7 +145,7 @@ This section does not cover releases before 3.15.0.
 
 On 3.15 and 3.16 these work: `auth login`, `auth logout`, `auth status` with a
 stored session, `project deployments`, `project versions`, `env projects`,
-`env pods`, `env events`, `sonar` and `sca`.
+`env pods` and `env events`.
 
 The others fail, exit `1`:
 
@@ -155,7 +155,9 @@ The others fail, exit `1`:
 | `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get` | 3.16.1 | A not-found message, also for an object that exists: the Portal has no route for the command. `project get`, `branch list`, `branch get`, `deployment get`, `env list` and `env get` name the object, e.g. `project "my-app" not found`; the others print `resource not found` |
 | `pipelinerun start`, `pipelinerun stop`, `project build --branch`, also with `--dry-run` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; a route-not-found answer gives `portal has no endpoint for this command (Route <METHOD>:<path> not found); upgrade the portal`. Nothing is created or stopped |
 | `project build` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
-| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 3.0.0 needs a portal with API contract 3.x; upgrade the portal` |
+| `sca get`, `sca components`, `sca findings` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
+| `sonar list`, `sonar get`, `sonar gate`, `sonar issues`, `sca list`, `sca get`, `sca components`, `sca findings` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; the answer is the one of the `GET` commands in the first two rows, per release |
+| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 3.0.0 needs a portal with API contract 3.x (KubeRocketCI 3.17 or later, krci-portal 0.11.0 or later); upgrade the portal` |
 
 ## 30-second tour
 

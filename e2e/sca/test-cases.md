@@ -109,7 +109,7 @@ has fewer than 1000 raw rows.
 
 ## 7. Default-branch resolution (env: `portal`)
 
-When `--branch` is omitted, the Portal reads `Codebase.spec.defaultBranch`.
+When `--branch` is omitted, krci reads the Project and uses its `spec.defaultBranch`.
 
 | ID         | Command                                                          | Env    | Setup                                        | Expect                                                                                       |
 |------------|-------------------------------------------------------------------|--------|----------------------------------------------|----------------------------------------------------------------------------------------------|

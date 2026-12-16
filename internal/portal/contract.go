@@ -43,6 +43,20 @@ func contractMajor(v string) (major int, ok bool) {
 	return major, err == nil
 }
 
+// portalReleases maps an API contract major version to the first portal releases that serve it.
+var portalReleases = map[int]string{
+	3: "KubeRocketCI 3.17 or later, krci-portal 0.11.0 or later",
+}
+
+// contractLabel returns "API contract <major>.x", followed by the portal releases when known.
+func contractLabel(major int) string {
+	if releases, ok := portalReleases[major]; ok {
+		return fmt.Sprintf("API contract %d.x (%s)", major, releases)
+	}
+
+	return fmt.Sprintf("API contract %d.x", major)
+}
+
 // checkContractVersion does not echo a portal value that is not major.minor.patch.
 func checkContractVersion(own, portal string) error {
 	ownMajor, ok := contractMajor(own)
@@ -50,7 +64,7 @@ func checkContractVersion(own, portal string) error {
 		return newRichErr(fmt.Sprintf("krci has no valid API contract version %q", own), ErrContractVersion)
 	}
 
-	need := fmt.Sprintf("krci API contract %s needs a portal with API contract %d.x", own, ownMajor)
+	need := fmt.Sprintf("krci API contract %s needs a portal with %s", own, contractLabel(ownMajor))
 
 	if portal == "" {
 		return newRichErr("portal reports no API contract version; "+need+"; upgrade the portal",
@@ -66,8 +80,8 @@ func checkContractVersion(own, portal string) error {
 	case portalMajor < ownMajor:
 		return newRichErr(fmt.Sprintf(
 			"portal API contract %s does not match krci API contract %s; "+
-				"upgrade the portal to API contract %d.x, or use a krci release for API contract %d.x",
-			portal, own, ownMajor, portalMajor), ErrContractVersion)
+				"upgrade the portal to %s, or use a krci release for API contract %d.x",
+			portal, own, contractLabel(ownMajor), portalMajor), ErrContractVersion)
 	case portalMajor > ownMajor:
 		return newRichErr(fmt.Sprintf(
 			"portal API contract %s does not match krci API contract %s; "+

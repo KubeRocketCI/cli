@@ -102,8 +102,7 @@ func printDetail(w io.Writer, codebase, requestedBranch string, d *portal.SCAPro
 
 	project := d.Project
 
-	// Header line shows which branch was queried; when --branch was omitted,
-	// the Portal fills in the resolved default and returns it verbatim.
+	// The header shows the version of the Dependency-Track project, the branch queried.
 	name, version := output.SingleLine(project.Name), output.SingleLine(project.Version)
 	if _, err := fmt.Fprintf(w, "%s @ %s\n\n", name, version); err != nil {
 		return err
