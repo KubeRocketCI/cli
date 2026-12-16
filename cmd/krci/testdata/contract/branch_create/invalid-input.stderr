@@ -1,1 +1,1 @@
-Error: The input is not valid. `name` must not end with a dot.
+Error: The input is not valid. `name` cannot end with a slash, a dot or a dash.

@@ -2,6 +2,6 @@
   "error": {
     "code": "BAD_REQUEST",
     "reason": "invalid_input",
-    "message": "The input is not valid. `name` must not end with a dot."
+    "message": "The input is not valid. `name` cannot end with a slash, a dot or a dash."
   }
 }

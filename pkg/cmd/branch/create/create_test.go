@@ -180,9 +180,10 @@ func TestCreate_ErrorsPrintTheEnvelopeUnderJSONOnly(t *testing.T) {
 		"400 invalid_input": {
 			http.StatusBadRequest,
 			"{\"error\":{\"code\":\"BAD_REQUEST\",\"reason\":\"invalid_input\"," +
-				"\"message\":\"The input is not valid. `name` must be a valid Git branch name.\"}}",
+				"\"message\":\"The input is not valid. `name` cannot end with a slash, a dot or a dash.\"}}",
 			render.ErrorBody{
-				Message: "The input is not valid. `name` must be a valid Git branch name.", Reason: "invalid_input",
+				Message: "The input is not valid. `name` cannot end with a slash, a dot or a dash.",
+				Reason:  "invalid_input",
 			},
 		},
 		"409 unknown reason": {

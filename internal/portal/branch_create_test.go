@@ -132,7 +132,7 @@ func TestBranchService_Create_Errors(t *testing.T) {
 			"A create needs a Git branch name that no Branch of the Project has."
 		deniedMessage = "The Caller has no permission to create Branches in the namespace edp. " +
 			"A platform administrator gives this permission. A call with the same token fails."
-		invalidMessage = "The input is not valid. `name` must be a valid Git branch name."
+		invalidMessage = "The input is not valid. `name` cannot end with a slash, a dot or a dash."
 	)
 
 	tests := map[string]struct {
