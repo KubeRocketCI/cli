@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1",
   "error": {
-    "message": "The input is not valid. `name` must not end with a dot.",
+    "message": "The input is not valid. `name` cannot end with a slash, a dot or a dash.",
     "reason": "invalid_input",
     "requestId": "0f8fad5b-d9cb-469f-a165-70867728950e"
   }

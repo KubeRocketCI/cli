@@ -154,7 +154,7 @@ Errors, besides the table of [Errors](#errors):
 | `branch_exists` | 409 | `The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login` |
 | `project_not_found` | 404 | `The namespace krci has no Project my-app.` |
 | `permission_denied` | 403 | `The Caller has no permission to create Branches in the namespace krci. ...` |
-| `invalid_input` | 400 | ``The input is not valid. `name` must not end with a dot.`` |
+| `invalid_input` | 400 | ``The input is not valid. `name` cannot end with a slash, a dot or a dash.`` |
 
 krci appends `Check: krci branch get <project> <name>` to the message of
 `branch_exists`: `<message> Check: krci branch get my-app feature/login`. A

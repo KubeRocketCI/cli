@@ -511,7 +511,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-create-project-name)
 | project-not-found | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
 | not-found-no-reason | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: project 'my-app' not found` |
 | permission-denied | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The Caller has no permission to create Branches in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
-| invalid-input | `krci branch create my-app feature/login -o json` | 1 | error envelope | `` Error: The input is not valid. `name` must not end with a dot. `` |
+| invalid-input | `krci branch create my-app feature/login. -o json` | 1 | error envelope | `` Error: The input is not valid. `name` cannot end with a slash, a dot or a dash. `` |
 | unknown-reason | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: The Project my-app is frozen. A platform administrator unfreezes it.` |
 | unknown-reason-status-phrase | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: platform rejected request: Conflict` |
 | unauthorized | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
