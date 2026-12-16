@@ -327,12 +327,31 @@ func mapSCAProjectList(resp *restapi.ScaListResponse) *SCAProjectList {
 		TotalCount: src.TotalCount,
 	}
 	for i := range src.Items {
-		out.Items = append(out.Items, mapSCAProject(&src.Items[i]))
+		out.Items = append(out.Items,
+			mapSCAProject(scaProjectOf[restapi.ScaList_200_Items_Metrics](src.Items[i])))
 	}
 	return out
 }
 
-func mapSCAProject(src *restapi.ScaList_200_Items_Item) SCAProject {
+// scaProjectOf has the fields of the generated project types of list and get,
+// which differ only in the type of Metrics. A conversion from either type
+// fails to compile when the fields drift.
+type scaProjectOf[M scaMetricsSource] struct {
+	Active                    *bool
+	Classifier                *string
+	IsLatest                  *bool
+	LastBomImport             *int
+	LastBomImportFormat       *string
+	LastVulnerabilityAnalysis *int
+	Metrics                   *M
+	Name                      string
+	RiskScore                 *float32
+	Uuid                      string
+	Version                   string
+	AdditionalProperties      map[string]any
+}
+
+func mapSCAProject[M scaMetricsSource](src scaProjectOf[M]) SCAProject {
 	return SCAProject{
 		UUID:                      src.Uuid,
 		Name:                      src.Name,
@@ -354,19 +373,8 @@ func mapSCAProjectDetail(resp *restapi.ScaGetResponse) *SCAProjectDetail {
 		Status: SCAStatus(src.Status),
 	}
 	if p := src.Project; p != nil {
-		out.Project = &SCAProject{
-			UUID:                      p.Uuid,
-			Name:                      p.Name,
-			Version:                   p.Version,
-			Classifier:                ptr.Deref(p.Classifier, ""),
-			Active:                    ptr.Deref(p.Active, false),
-			IsLatest:                  ptr.Deref(p.IsLatest, false),
-			LastBomImport:             int64(ptr.Deref(p.LastBomImport, 0)),
-			LastBomImportFormat:       ptr.Deref(p.LastBomImportFormat, ""),
-			LastVulnerabilityAnalysis: int64(ptr.Deref(p.LastVulnerabilityAnalysis, 0)),
-			RiskScore:                 ptr.Deref(p.RiskScore, 0),
-			Metrics:                   mapSCAMetrics(p.Metrics),
-		}
+		project := mapSCAProject(scaProjectOf[restapi.ScaGet_200_Project_Metrics](*p))
+		out.Project = &project
 	}
 	out.Metrics = mapSCAMetrics(src.Metrics)
 	return out
@@ -411,8 +419,8 @@ func mapSCAComponentList(resp *restapi.ScaComponentsResponse) *SCAComponentList 
 	return out
 }
 
-// mapSCAComponent leaves LatestVersion, Outdated and RiskScore unset, as the
-// 2.x Portal output has none of them.
+// mapSCAComponent does not map repositoryMeta.latestVersion or
+// lastInheritedRiskScore: LatestVersion, Outdated and RiskScore stay empty.
 func mapSCAComponent(src *restapi.ScaComponents_200_Items_Item) SCAComponent {
 	return SCAComponent{
 		UUID:       src.Uuid,
