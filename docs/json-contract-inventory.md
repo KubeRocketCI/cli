@@ -490,3 +490,35 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-get-project-branch)
 | long-branch-name | `krci branch get my-app bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -o json` | 1 | empty | `` Error: The input is not valid. `branch` must have 253 or fewer characters. `` |
 | unknown-format | `krci branch get my-app main -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | env-namespace | `KRCI_NAMESPACE=team-b krci branch get my-app main -o json` | 0 | bare | empty |
+
+## `krci branch create`
+
+Schema: [json-schemas.md](json-schemas.md#krci-branch-create-project-name)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| created | `krci branch create my-app feature/login -o json` | 0 | bare | empty |
+| every-flag | `krci branch create my-app feature/login --from-commit a1b2c3d --build-pipeline my-build --review-pipeline my-review -o json` | 0 | bare | empty |
+| slash-in-name | `krci branch create my-app release/0.4.3 -o json` | 0 | bare | empty |
+| two-slashes-in-name | `krci branch create my-app feature/team/x -o json` | 0 | bare | empty |
+| namespace-flag | `krci branch create my-app feature/login -n team-b -o json` | 0 | bare | empty |
+| branch-exists | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login` |
+| branch-exists-status-phrase | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: branch 'feature/login' of project 'my-app' already exists` |
+| project-not-found | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: The namespace ns has no Project my-app.` |
+| not-found-no-reason | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: project 'my-app' not found` |
+| permission-denied | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: The Caller has no permission to create Branches in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| invalid-input | `krci branch create my-app feature/login -o json` | 1 | empty | `` Error: The input is not valid. `name` must not end with a dot. `` |
+| unknown-reason | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: The Project my-app is frozen. A platform administrator unfreezes it.` |
+| unknown-reason-status-phrase | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: platform rejected request: Conflict` |
+| unauthorized | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| route-missing | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: portal has no endpoint for this command (Route POST:/rest/v1/projects/my-app/branches not found); upgrade the portal` |
+| page-not-json | `krci branch create my-app feature/login -o json` | 1 | empty | `Error: creating branch: unexpected portal response: HTTP 201 with Content-Type "text/html; charset=utf-8", not JSON` |
+| no-name | `krci branch create my-app -o json` | 1 | empty | `Error: requires a project name and a Git branch name\n\nUsage: krci branch create <project> <name> [flags]\n\nHint: to list projects: krci project list` |
+| invalid-project | `krci branch create My_App feature/login -o json` | 1 | empty | `Error: <project> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
+| dot-segment | `krci branch create my-app .. -o json` | 1 | empty | `Error: <name> must not be "." or ".."` |
+| empty-from-commit | `krci branch create my-app feature/login --from-commit= -o json` | 1 | empty | `Error: --from-commit requires a non-empty value` |
+| invalid-build-pipeline | `krci branch create my-app feature/login --build-pipeline My_Build -o json` | 1 | empty | `Error: --build-pipeline must be a valid DNS-1123 name: lowercase alphanumeric, '-' and '.'` |
+| from-commit-swallows-a-flag | `krci branch create my-app feature/login --from-commit --review-pipeline r -o json` | 1 | empty | `Error: flag needs an argument: --from-commit` |
+| unknown-format | `krci branch create my-app feature/login -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci branch create my-app feature/login -o json` | 0 | bare | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci branch create my-app feature/login -o json)` | 0 | bare | empty |

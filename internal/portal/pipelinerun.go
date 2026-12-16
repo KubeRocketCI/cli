@@ -131,6 +131,10 @@ func decodeTagged[T any](statusCode int, body []byte, what string) (*T, error) {
 		return nil, err
 	}
 
+	return decodeBody[T](body, what)
+}
+
+func decodeBody[T any](body []byte, what string) (*T, error) {
 	var v T
 	if err := json.Unmarshal(body, &v); err != nil {
 		return nil, fmt.Errorf("decoding %s response: %w", what, err)

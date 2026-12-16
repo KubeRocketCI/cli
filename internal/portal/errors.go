@@ -66,6 +66,10 @@ var (
 	// of the project carries the requested git branch.
 	ErrBranchNotFound = fmt.Errorf("branch %w", ErrNotFound)
 
+	// ErrBranchExists is returned by `branch create` when a Branch of the
+	// project has the Git branch name.
+	ErrBranchExists = errors.New("branch already exists")
+
 	// ErrBranchNotReady is returned by `project build` when the CodebaseBranch
 	// status is not 'created'.
 	ErrBranchNotReady = errors.New("branch not ready")

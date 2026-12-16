@@ -1,0 +1,5 @@
+Error: requires a project name and a Git branch name
+
+Usage: krci branch create <project> <name> [flags]
+
+Hint: to list projects: krci project list

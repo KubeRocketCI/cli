@@ -150,6 +150,13 @@ const (
 	nameBranchSlash   = "slash-in-name"
 	nameBranch403     = "permission-denied"
 	nameBranchMissing = "project-not-found"
+
+	cmdBranchCreate   = "branch create"
+	branchNew         = "feature/login"
+	branchNewRelease  = "release/0.4.3"
+	fromCommit        = "a1b2c3d"
+	buildPipelineName = "my-build"
+	reviewPipeline    = "my-review"
 )
 
 // longBranch is one character over the 253 of a Git branch name of the API.
@@ -669,6 +676,56 @@ var verbRows = []contractRow{
 	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatUnknown, fixture: "none", wantExit: 1,
 		name: nameUnknownFormat},
 
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, fixture: "branch-create",
+		name: "created"},
+	{cmd: cmdBranchCreate, args: []string{
+		projectName, branchNew, "--from-commit", fromCommit, "--build-pipeline", buildPipelineName,
+		"--review-pipeline", reviewPipeline,
+	}, format: formatJSON, fixture: "branch-create-every-flag", name: "every-flag"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNewRelease}, format: formatJSON,
+		fixture: "branch-create-release", name: nameBranchSlash},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchTwoSlashes}, format: formatJSON,
+		fixture: "branch-create-two-slashes", name: "two-slashes-in-name"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "branch-create-namespace", name: nameNamespaceFlag},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, fixture: "branch-create-409",
+		wantExit: 1, name: "branch-exists"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-409-status-phrase", wantExit: 1, name: "branch-exists" + statusPhraseSuffix},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-project-404", wantExit: 1, name: nameBranchMissing},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-404-no-reason", wantExit: 1, name: nameNotFoundNoReason},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, fixture: "branch-create-403",
+		wantExit: 1, name: nameBranch403},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, fixture: "branch-create-400",
+		wantExit: 1, name: "invalid-input"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-unknown-reason", wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-unknown-reason-status-phrase", wantExit: 1,
+		name: nameUnknownReason + statusPhraseSuffix},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, fixture: "branch-create-401",
+		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-route-missing", wantExit: 1, name: "route-missing"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-html", wantExit: 1, name: "page-not-json"},
+	{cmd: cmdBranchCreate, args: []string{projectName}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "no-name"},
+	{cmd: cmdBranchCreate, args: []string{invalidProjectName, branchNew}, format: formatJSON, fixture: "none",
+		wantExit: 1, name: "invalid-project"},
+	{cmd: cmdBranchCreate, args: []string{projectName, ".."}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "dot-segment"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew, "--from-commit="}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: "empty-from-commit"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew, "--build-pipeline", "My_Build"},
+		format: formatJSON, fixture: "none", wantExit: 1, name: "invalid-build-pipeline"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew, "--from-commit", "--review-pipeline", "r"},
+		format: formatJSON, fixture: "none", wantExit: 1, name: "from-commit-swallows-a-flag"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatUnknown, fixture: "none",
+		wantExit: 1, name: nameUnknownFormat},
+
 	{cmd: cmdPipelineRunList, format: formatJSON, env: inSelectedEnv, fixture: "runs-namespace",
 		name: nameEnvNamespace},
 	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, env: inSelectedEnv,
@@ -689,6 +746,8 @@ var verbRows = []contractRow{
 		fixture: "branches-namespace", name: nameEnvNamespace},
 	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, env: inSelectedEnv,
 		fixture: "branch-namespace", name: nameEnvNamespace},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, env: inSelectedEnv,
+		fixture: "branch-create-namespace", name: nameEnvNamespace},
 	{cmd: cmdDeploymentList, format: formatJSON, env: inSelectedEnv, fixture: "deployments-namespace",
 		name: nameEnvNamespace},
 	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, env: inSelectedEnv,
@@ -718,6 +777,8 @@ var verbRows = []contractRow{
 		fixture: "projects-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdBranchList, args: []string{projectName}, format: formatJSON, env: noEnvNamespace,
 		config: inSelectedConfig, fixture: "branches-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, env: noEnvNamespace,
+		config: inSelectedConfig, fixture: "branch-create-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdDeploymentList, format: formatJSON, env: noEnvNamespace, config: inSelectedConfig,
 		fixture: "deployments-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, env: noEnvNamespace,
@@ -829,7 +890,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 	deny := func(rt route) route { return fail(rt, http.StatusUnauthorized, unauthorized) }
-	// A proxy or SPA fallback answering 200 with a web page.
+	// A proxy or SPA fallback answering with a web page.
 	page := func(rt route) route {
 		rt.body, rt.contentType = "<!doctype html><html></html>", "text/html; charset=utf-8"
 
@@ -1020,6 +1081,16 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	}
 	branchMain := branchRead("main", "main", "branch-main")
 	branchReleaseRead := branchRead(branchRelease, "release%2F1.0", "branch-release")
+	branchCreateOf := func(name, body string, fields ...string) route {
+		rt := at(http.MethodPost, pathBranches, body)
+		rt.status = http.StatusCreated
+		rt.bodyContains = append([]string{`"name":` + strconv.Quote(name)}, fields...)
+
+		return rt
+	}
+	branchCreate := branchCreateOf(branchNew, "branch-created")
+	branchExists := file("branch-exists")
+	branchCreateUnknown := file("branch-create-unknown-reason")
 
 	deployments := typed(pathDeployments, url.Values{}, "deployments-page")
 	deploymentsEmpty := typed(pathDeployments, url.Values{}, "deployments-empty")
@@ -1183,6 +1254,29 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"branch-400": {fail(branchRead(longBranch, longBranch, "branch-main"), http.StatusBadRequest,
 			file("branch-invalid-name"))},
 		"branches-404-unknown-reason": {fail(branchList, http.StatusNotFound, unknownReason)},
+
+		"branch-create": {branchCreate},
+		"branch-create-every-flag": {branchCreateOf(branchNew, "branch-created-every-flag",
+			`"fromCommit":"`+fromCommit+`"`, `"buildPipeline":"`+buildPipelineName+`"`,
+			`"reviewPipeline":"`+reviewPipeline+`"`)},
+		"branch-create-release":     {branchCreateOf(branchNewRelease, "branch-created-release")},
+		"branch-create-two-slashes": {branchCreateOf(branchTwoSlashes, "branch-created-two-slashes")},
+		"branch-create-namespace":   {inSelectedNamespace(branchCreate)},
+		"branch-create-409":         {fail(branchCreate, http.StatusConflict, branchExists)},
+		"branch-create-409-status-phrase": {fail(branchCreate, http.StatusConflict,
+			withStatusPhrase(t, branchExists, http.StatusConflict))},
+		"branch-create-project-404":   {fail(branchCreate, http.StatusNotFound, file("branch-project-not-found"))},
+		"branch-create-404-no-reason": {missing(branchCreate)},
+		"branch-create-403": {fail(branchCreate, http.StatusForbidden,
+			file("branch-create-permission-denied"))},
+		"branch-create-400":            {fail(branchCreate, http.StatusBadRequest, file("branch-create-invalid-input"))},
+		"branch-create-unknown-reason": {fail(branchCreate, http.StatusConflict, branchCreateUnknown)},
+		"branch-create-unknown-reason-status-phrase": {fail(branchCreate, http.StatusConflict,
+			withStatusPhrase(t, branchCreateUnknown, http.StatusConflict))},
+		"branch-create-401": {fail(branchCreate, http.StatusUnauthorized, file("unauthenticated"))},
+		"branch-create-route-missing": {fail(branchCreate, http.StatusNotFound,
+			file("branch-create-route-missing"))},
+		"branch-create-html": {page(branchCreate)},
 
 		"deployments":                   {deployments},
 		"deployments-empty":             {deploymentsEmpty},
@@ -1431,6 +1525,7 @@ var oneCallVerbs = map[string]bool{
 	cmdProjectGet:      true,
 	cmdBranchList:      true,
 	cmdBranchGet:       true,
+	cmdBranchCreate:    true,
 	cmdDeploymentList:  true,
 	cmdDeploymentGet:   true,
 }
@@ -1454,6 +1549,7 @@ var rawAnswerVerbs = map[string]bool{
 	cmdProjectGet:      true,
 	cmdBranchList:      true,
 	cmdBranchGet:       true,
+	cmdBranchCreate:    true,
 	cmdDeploymentList:  true,
 	cmdDeploymentGet:   true,
 }

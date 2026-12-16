@@ -87,7 +87,7 @@ stable enough to treat `krci` as a first-class agent tool.
 |---------------|----------------------------------------------------------------------------------|-------------------------------------------|
 | Authentication | OIDC + PKCE browser flow, AES-256-GCM token storage, OS keyring integration      | [`docs/auth.md`](docs/auth.md)            |
 | Projects       | List and inspect projects, list their built image versions, build a branch      | [`docs/project.md`](docs/project.md)      |
-| Branches       | List the branches of a project, read one by its Git branch name                 | [`docs/branch.md`](docs/branch.md)        |
+| Branches       | List the branches of a project, read one by its Git branch name, create one     | [`docs/branch.md`](docs/branch.md)        |
 | Deployments    | List and inspect deployments, their projects, and their environments in order    | [`docs/deployment.md`](docs/deployment.md)|
 | Environments   | List the envs of a deployment; targets, gates, deployed projects, pods, events   | [`docs/env.md`](docs/env.md)              |
 | Pipeline runs  | Find, follow, and diagnose Tekton runs; read task and step logs                  | [`docs/pipelinerun.md`](docs/pipelinerun.md) |
@@ -153,7 +153,7 @@ The others fail, exit `1`:
 |---|---|---|
 | `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get` | 3.15.0, 3.16.0 | The verb's context, then `unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON`: the Portal answers with its web page |
 | `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get` | 3.16.1 | A not-found message, also for an object that exists: the Portal has no route for the command. `project get`, `branch list`, `branch get`, `deployment get`, `env list` and `env get` name the object, e.g. `project "my-app" not found`; the others print `resource not found` |
-| `pipelinerun start`, `pipelinerun stop`, `project build --branch`, also with `--dry-run` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; a route-not-found answer gives `portal has no endpoint for this command (Route <METHOD>:<path> not found); upgrade the portal`. Nothing is created or stopped |
+| `pipelinerun start`, `pipelinerun stop`, `project build --branch`, also with `--dry-run`, `branch create` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; a route-not-found answer gives `portal has no endpoint for this command (Route <METHOD>:<path> not found); upgrade the portal`. Nothing is created or stopped |
 | `project build` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
 | `sca get`, `sca components`, `sca findings` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
 | `sonar list`, `sonar get`, `sonar gate`, `sonar issues`, `sca list`, `sca get`, `sca components`, `sca findings` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; the answer is the one of the `GET` commands in the first two rows, per release |

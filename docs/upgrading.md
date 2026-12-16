@@ -11,6 +11,16 @@ every commit of a tag; this guide lists what a script or a user must change.
   3.0.0 serves every command but `branch create`. The `auth status` messages
   name `krci API contract 3.1.0`.
 
+### `branch create`
+
+- Added: `branch create <project> <name>` (flags `--from-commit`,
+  `--build-pipeline`, `--review-pipeline`): one call of
+  `POST /rest/v1/projects/{project}/branches`. `-o json` prints the API answer
+  unchanged, the Branch object of `branch get`; an error prints nothing on
+  stdout. The command does not wait: read the branch with `branch get` until
+  `available` is `true`. A second create of one name exits `1` with the
+  message of `branch_exists`. See [branch.md](branch.md#branch-create).
+
 ## v0.24.0
 
 ### All commands

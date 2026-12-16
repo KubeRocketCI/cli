@@ -30,6 +30,7 @@ verbs are
 [`project get`](#krci-project-get-name),
 [`branch list`](#krci-branch-list-project),
 [`branch get`](#krci-branch-get-project-branch),
+[`branch create`](#krci-branch-create-project-name),
 [`deployment list`](#krci-deployment-list),
 [`deployment get`](#krci-deployment-get-name),
 [`env list`](#krci-env-list-deployment), and
@@ -1169,7 +1170,8 @@ know included.
 ### Branch object
 
 Each item of `items`, and the output of
-[`branch get`](#krci-branch-get-project-branch). Every field is always
+[`branch get`](#krci-branch-get-project-branch) and
+[`branch create`](#krci-branch-create-project-name). Every field is always
 present; a value that the Branch does not have is `null`.
 
 | Field | Value |
@@ -1222,6 +1224,53 @@ Rules:
   letters, digits and `-` is refused before the call: `<project> must be a
   valid DNS-1123 name: …`.
 
+## `krci branch create <project> <name>`
+
+Bare object, no envelope: the answer of the create call of the KubeRocketCI
+API (`POST /rest/v1/projects/{project}/branches`) as is, the
+[Branch object](#branch-object) of the new branch. The body of the call has
+`name` (`<name>`, a slash included, as one field), `namespace`, and
+`fromCommit`, `buildPipeline` and `reviewPipeline` for each flag that is set.
+
+```json
+{
+  "name": "feature/login",
+  "project": "my-app",
+  "default": false,
+  "release": false,
+  "version": "0.1.0-feature/login-SNAPSHOT",
+  "buildPipeline": "github-go-gin-app-build-default",
+  "reviewPipeline": "github-go-gin-app-review",
+  "securityPipeline": null,
+  "lastSuccessfulBuild": null,
+  "status": null,
+  "message": null,
+  "available": false,
+  "stale": false,
+  "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app?tab=branches"
+}
+```
+
+Rules:
+
+- One call of the API, answered `201`. The command does not wait:
+  `available` is `false` in the answer. Read the branch with
+  `krci branch get <project> <name>` until `available` is `true`.
+- Not idempotent: a second create of one name fails with `branch_exists`.
+- Errors are reported on stderr only, with the message of the API:
+  `branch_exists` (409; krci appends
+  `Check: krci branch get <project> <name>`), `project_not_found` (404),
+  `permission_denied` (403), `invalid_input` (400, e.g. a name that is not a
+  valid Git branch name). A tag that krci does not know shows its message as
+  is; with only the HTTP status phrase, a 409 or a 400 prints
+  `platform rejected request: <status phrase>`. `branch_exists` with only the
+  status phrase prints `branch '<name>' of project '<project>' already
+  exists`. A 404 with no reason: `project '<project>' not found`.
+- Refused before the call, exit `1`: `<name>` empty, `.` or `..`; a
+  `<project>` that is not lowercase letters, digits and `-`; an empty
+  `--from-commit`; a `--build-pipeline` or `--review-pipeline` that is not a
+  DNS-1123 name (lowercase letters, digits, `-` and `.`).
+
 ## Error envelope
 
 ```json
@@ -1251,10 +1300,10 @@ Common messages:
 | Portal rejects the token (401)               | `authentication required: [<context>: ]unauthorized: please run 'krci auth login'` |
 | RBAC denied (403) with no reason             | `permission denied`                                                                      |
 | Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
-| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
+| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <body>`; a long body is cut and ends with `...`            |
-| Portal answers 200, or 201 for `pipelinerun start` and `project build`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
+| Portal answers 200, or 201 for `pipelinerun start`, `project build` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
 | Portal response body over 64 MiB (1 MiB for the config calls of `auth login`) | the verb's context, then `portal response too large: more than <n> bytes`                |
 | Network failure                              | the verb's context, then the transport error                                             |
 | Portal redirects to another host or port (an omitted port is the scheme's default), or from `https` to `http` | the verb's context, then `Get "<location>": redirect refused from <url> to <target>`; the target is not requested |

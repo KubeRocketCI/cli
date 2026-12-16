@@ -1,0 +1,16 @@
+{
+  "name": "release/0.4.3",
+  "project": "my-app",
+  "default": false,
+  "release": false,
+  "version": "0.1.0-release/0.4.3-SNAPSHOT",
+  "buildPipeline": "github-go-gin-app-build-default",
+  "reviewPipeline": "github-go-gin-app-review",
+  "securityPipeline": null,
+  "lastSuccessfulBuild": null,
+  "status": null,
+  "message": null,
+  "available": false,
+  "stale": false,
+  "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app?tab=branches"
+}
