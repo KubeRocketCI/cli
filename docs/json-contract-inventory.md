@@ -91,35 +91,38 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-build-name)
 |---|---|---|---|---|
 | created | `krci project build my-app --branch main -o json` | 0 | envelope | empty |
 | namespace-flag | `krci project build my-app --branch main --namespace team-b -o json` | 0 | envelope | empty |
-| unauthorized | `krci project build my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
-| unknown-reason | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| unauthorized | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| unknown-reason | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| default-branch | `krci project build my-app -o json` | 0 | envelope | empty |
+| no-default-branch | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' has no default branch; pass --branch` |
+| default-branch-project-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
+| slash-in-name | `krci project build my-app --branch release/1.0 -o json` | 0 | envelope | empty |
+| dot-segment-branch | `krci project build my-app --branch .. -o json` | 1 | empty | `Error: --branch must not be "." or ".."` |
 | env-namespace | `KRCI_NAMESPACE=team-b krci project build my-app --branch main -o json` | 0 | envelope | empty |
-| project-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
-| project-not-found-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' not found` |
-| branch-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The Project my-app has no Branch main.` |
-| branch-not-found-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: the default branch of project 'my-app' not found` |
-| branch-ambiguous | `krci project build my-app -o json` | 1 | error envelope | `Error: More than one Branch resource of the Project my-app has the Git branch main. A platform administrator removes the duplicate.` |
-| branch-ambiguous-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: the default branch of project 'my-app' matches more than one CodebaseBranch` |
-| branch-not-specified | `krci project build my-app -o json` | 1 | error envelope | `Error: The Project my-app has no default Branch. Give the Branch in the request. Pass --branch.` |
-| branch-not-specified-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' has no default branch; pass --branch` |
-| branch-not-ready | `krci project build my-app -o json` | 1 | error envelope | `Error: The Branch main of the Project my-app is not ready. A build can start when the status of the Branch is created. Check: krci project get my-app` |
-| branch-not-ready-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: the default branch of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app` |
-| build-pipeline-not-configured | `krci project build my-app -o json` | 1 | error envelope | `Error: The Branch main of the Project my-app has no build pipeline. Set the build pipeline of the Branch, then call again.` |
-| build-pipeline-not-configured-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: the default branch of project 'my-app' has no build pipeline configured` |
-| git-server-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The Git server github of the Project my-app does not exist. A platform administrator adds the Git server.` |
-| git-server-not-found-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' references a git server that does not exist` |
-| gitlab-ci-not-supported | `krci project build my-app -o json` | 1 | error envelope | `Error: The Project my-app uses GitLab CI. This call starts Tekton builds only. Start the build from the Portal.` |
-| gitlab-ci-not-supported-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: project 'my-app' builds via GitLab CI; 'krci project build' does not support it yet, trigger it from the portal` |
-| managed-param-override | `krci project build my-app -o json` | 1 | error envelope | `Error: The parameter commitAuthor comes from the Project and the Branch. Remove it from the request. krci pipelinerun start sets any parameter.` |
-| managed-param-override-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: a parameter is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides` |
-| trigger-template-not-found | `krci project build my-app -o json` | 1 | error envelope | `Error: The namespace ns has no TriggerTemplate github-build-template. A platform administrator adds the TriggerTemplate.` |
-| trigger-template-not-found-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)` |
-| build-template-misconfigured | `krci project build my-app -o json` | 1 | error envelope | `Error: The build TriggerTemplate github-build-template has no resource template. A platform administrator corrects the TriggerTemplate.` |
-| build-template-misconfigured-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)` |
-| build-in-progress | `krci project build my-app -o json` | 1 | error envelope | `Error: A build of this Branch is in progress: the PipelineRun build-my-app-main-q1w2e in the namespace ns. Start a new build after this PipelineRun ends. Check: krci pipelinerun list --project my-app --status running` |
-| build-in-progress-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: a build is already running for the default branch of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
-| list-truncated | `krci project build my-app -o json` | 1 | error envelope | `Error: The Kubernetes API returned a part of the CodebaseBranch list in the namespace ns. Call again.` |
-| list-truncated-status-phrase | `krci project build my-app -o json` | 1 | error envelope | `Error: portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
+| project-not-found | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
+| project-not-found-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: project 'my-app' not found` |
+| branch-not-found | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The Project my-app has no Branch main.` |
+| branch-not-found-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: branch 'main' of project 'my-app' not found` |
+| branch-ambiguous | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: More than one Branch resource of the Project my-app has the Git branch main. A platform administrator removes the duplicate.` |
+| branch-ambiguous-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: branch 'main' of project 'my-app' matches more than one CodebaseBranch` |
+| branch-not-ready | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The Branch main of the Project my-app is not ready. A build can start when the status of the Branch is created. Check: krci project get my-app` |
+| branch-not-ready-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: branch 'main' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app` |
+| build-pipeline-not-configured | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The Branch main of the Project my-app has no build pipeline. Set the build pipeline of the Branch, then call again.` |
+| build-pipeline-not-configured-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: branch 'main' of project 'my-app' has no build pipeline configured` |
+| git-server-not-found | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The Git server github of the Project my-app does not exist. A platform administrator adds the Git server.` |
+| git-server-not-found-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: project 'my-app' references a git server that does not exist` |
+| gitlab-ci-not-supported | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The Project my-app uses GitLab CI. This call starts Tekton builds only. Start the build from the Portal.` |
+| gitlab-ci-not-supported-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: project 'my-app' builds via GitLab CI; 'krci project build' does not support it yet, trigger it from the portal` |
+| managed-param-override | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The parameter commitAuthor comes from the Project and the Branch. Remove it from the request. krci pipelinerun start sets any parameter.` |
+| managed-param-override-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: a parameter is set from the project and branch by 'project build'; use 'krci pipelinerun start' for raw overrides` |
+| trigger-template-not-found | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The namespace ns has no TriggerTemplate github-build-template. A platform administrator adds the TriggerTemplate.` |
+| trigger-template-not-found-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)` |
+| build-template-misconfigured | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The build TriggerTemplate github-build-template has no resource template. A platform administrator corrects the TriggerTemplate.` |
+| build-template-misconfigured-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: no usable build TriggerTemplate for project 'my-app' (platform misconfiguration)` |
+| build-in-progress | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: A build of this Branch is in progress: the PipelineRun build-my-app-main-q1w2e in the namespace ns. Start a new build after this PipelineRun ends. Check: krci pipelinerun list --project my-app --status running` |
+| build-in-progress-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: a build is already running for branch 'main' of project 'my-app'; check: krci pipelinerun list --project my-app --status running` |
+| list-truncated | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: The Kubernetes API returned a part of the CodebaseBranch list in the namespace ns. Call again.` |
+| list-truncated-status-phrase | `krci project build my-app --branch main -o json` | 1 | error envelope | `Error: portal could not safely evaluate the build state for project 'my-app' (resource list truncated); retry or contact an operator` |
 
 ## `krci env projects`
 
@@ -399,12 +402,14 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-stop-name)
 | stopping | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 0 | bare | empty |
 | skipped | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-s1a2b -o json` | 0 | bare | empty |
 | failed | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | bare | `Error: 1 of 2 pipeline runs failed to stop` |
-| too-many-runs | `krci pipelinerun stop run-1 run-2 run-3 run-4 run-5 run-6 run-7 run-8 run-9 run-10 run-11 run-12 run-13 run-14 run-15 run-16 run-17 run-18 run-19 run-20 run-21 run-22 run-23 run-24 run-25 run-26 run-27 run-28 run-29 run-30 run-31 run-32 run-33 run-34 run-35 run-36 run-37 run-38 run-39 run-40 run-41 run-42 run-43 run-44 run-45 run-46 run-47 run-48 run-49 run-50 run-51 run-52 run-53 run-54 run-55 run-56 run-57 run-58 run-59 run-60 run-61 run-62 run-63 run-64 run-65 run-66 run-67 run-68 run-69 run-70 run-71 run-72 run-73 run-74 run-75 run-76 run-77 run-78 run-79 run-80 run-81 run-82 run-83 run-84 run-85 run-86 run-87 run-88 run-89 run-90 run-91 run-92 run-93 run-94 run-95 run-96 run-97 run-98 run-99 run-100 run-101 -o json` | 1 | empty | `` Error: The input is not valid. `runs` must have 100 or fewer items. `` |
+| too-many-runs | `krci pipelinerun stop run-1 run-2 run-3 run-4 run-5 run-6 run-7 run-8 run-9 run-10 run-11 run-12 run-13 run-14 run-15 run-16 run-17 run-18 run-19 run-20 run-21 run-22 run-23 run-24 run-25 run-26 run-27 run-28 run-29 run-30 run-31 run-32 run-33 run-34 run-35 run-36 run-37 run-38 run-39 run-40 run-41 run-42 run-43 run-44 run-45 run-46 run-47 run-48 run-49 run-50 run-51 run-52 run-53 run-54 run-55 run-56 run-57 run-58 run-59 run-60 run-61 run-62 run-63 run-64 run-65 run-66 run-67 run-68 run-69 run-70 run-71 run-72 run-73 run-74 run-75 run-76 run-77 run-78 run-79 run-80 run-81 run-82 run-83 run-84 run-85 run-86 run-87 run-88 run-89 run-90 run-91 run-92 run-93 run-94 run-95 run-96 run-97 run-98 run-99 run-100 run-101 -o json` | 1 | empty | `Error: at most 100 pipeline run names, got 101` |
+| repeated-name | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g build-my-app-main-r1n2g -o json` | 0 | bare | empty |
+| dotted-name | `krci pipelinerun stop my.run -o json` | 0 | bare | empty |
 | namespace-flag | `krci pipelinerun stop build-my-app-main-r1n2g -n team-b -o json` | 0 | bare | empty |
-| permission-denied | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | empty | `Error: The Caller has no permission to patch PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| permission-denied | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | bare | `Error: 1 of 2 pipeline runs failed to stop` |
 | unauthorized | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | no-names | `krci pipelinerun stop -o json` | 1 | empty | `Error: requires at least one pipeline run name\n\nUsage: krci pipelinerun stop <name>... [flags]\n\nHint: to find run names: krci pipelinerun list` |
-| invalid-name | `krci pipelinerun stop build-my-app-main-r1n2g my.run -o json` | 1 | empty | `Error: <name> "my.run" must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
+| invalid-name | `krci pipelinerun stop build-my-app-main-r1n2g My_Run -o json` | 1 | empty | `Error: <name> "My_Run" must be a valid DNS-1123 name: lowercase alphanumeric, '-' and '.'` |
 | unknown-format | `krci pipelinerun stop build-my-app-main-r1n2g -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | env-namespace | `KRCI_NAMESPACE=team-b krci pipelinerun stop build-my-app-main-r1n2g -o json` | 0 | bare | empty |
 | config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci pipelinerun stop build-my-app-main-r1n2g -o json)` | 0 | bare | empty |

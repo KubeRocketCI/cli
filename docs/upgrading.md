@@ -3,6 +3,51 @@
 Changes of `krci` that a user or a script sees, by release. `CHANGELOG.md` lists
 every commit of a tag; this guide lists what a script or a user must change.
 
+## v0.24.0
+
+### All commands
+
+- Changed: krci pins KubeRocketCI API contract 3.0.0. A Portal of API contract
+  2.x has no route for `pipelinerun start`, `pipelinerun stop` and
+  `project build`: `portal has no endpoint for this command (...); upgrade the portal`.
+
+### `pipelinerun start`
+
+- Changed: one call of `POST /rest/v1/pipelineruns`, answered `201`. The JSON
+  output is unchanged.
+
+### `pipelinerun stop`
+
+- Changed: one call of `PATCH /rest/v1/pipelineruns/{name}` for each name, a
+  repeated name once, one call at a time in the order of the names. A `failed`
+  run does not stop the others. `results` holds the answer of each call in the
+  order of the names; krci counts `summary`. The JSON shape is unchanged.
+- Changed: a name may have dots (a DNS-1123 subdomain). Before:
+  `<name> "my.run" must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots`.
+- Changed: more than 100 names fails before any call with
+  `at most 100 pipeline run names, got <n>`. Before: the API message
+  ``The input is not valid. `runs` must have 100 or fewer items.``
+- Changed: an error of the call of one run (an error answer such as `500` or
+  `403`, a network error) gives that run `failed` with reason `error`, and the
+  next call goes on; the command exits `1`. Before: one call for all names, and
+  an error answer printed nothing. A `401` still ends the command with no
+  output.
+
+### `project build`
+
+- Changed: one call of `POST /rest/v1/projects/{project}/branches/{branch}/builds`.
+  Without `--branch`, krci reads the project first and builds its
+  `defaultBranch`: two calls.
+- Changed: without `--branch`, a project with no default branch fails with
+  `project 'my-app' has no default branch; pass --branch`, and a missing
+  project with the message of `project get`. Before: the reason
+  `branch_not_specified` of the Portal.
+- Changed: the krci text of a branch reason names the branch, also without
+  `--branch`: `branch 'main' of project 'my-app' not found`. Before:
+  `the default branch of project 'my-app' not found`.
+- Changed: `--branch .` and `--branch ..` fail before any call:
+  `--branch must not be "." or ".."`.
+
 ## v0.23.0
 
 ### `project build`

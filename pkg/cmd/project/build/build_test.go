@@ -25,6 +25,8 @@ func TestBuild_RejectsInvalidInput(t *testing.T) {
 	}{
 		{"missing positional", nil, "requires a project name"},
 		{"overlong branch", []string{"my-app", "--branch", strings.Repeat("b", 254)}, "--branch must be at most 253 characters"},
+		{"dot branch", []string{"my-app", "--branch", "."}, `--branch must not be "." or ".."`},
+		{"dot-dot branch", []string{"my-app", "--branch", ".."}, `--branch must not be "." or ".."`},
 		{"dry-run with table", []string{"my-app", "--dry-run", "-o", "table"}, "--dry-run cannot use -o table"},
 		{"yaml without dry-run", []string{"my-app", "-o", "yaml"}, "-o yaml requires --dry-run"},
 		{"unknown output format", []string{"my-app", "-o", "xml"}, "unknown output format"},
@@ -157,7 +159,7 @@ func TestBuild_Defaults(t *testing.T) {
 	}
 
 	if opts.Branch != "" {
-		t.Errorf("branch default must be empty (server resolves it), got %q", opts.Branch)
+		t.Errorf("branch default must be empty (the default branch of the project), got %q", opts.Branch)
 	}
 
 	if opts.DryRun {
@@ -213,9 +215,9 @@ func TestBuild_HelpListsManagedParamsAndFlags(t *testing.T) {
 	}
 }
 
-// TestBuildInput_MatchSpec pins the local mirror of POST /v1/pipelineruns/build
-// to the vendored OpenAPI document: the managed-param set, the codebase name
-// rule, and the branch bounds.
+// TestBuildInput_MatchSpec pins the local mirror of
+// POST /v1/projects/{project}/branches/{branch}/builds to the vendored OpenAPI
+// document: the managed-param set, the project length and the branch bounds.
 func TestBuildInput_MatchSpec(t *testing.T) {
 	t.Parallel()
 
@@ -224,21 +226,23 @@ func TestBuildInput_MatchSpec(t *testing.T) {
 		t.Fatalf("read spec: %v", err)
 	}
 
+	type bounds struct {
+		MinLength int `json:"minLength"`
+		MaxLength int `json:"maxLength"`
+	}
+
 	var doc struct {
 		Paths map[string]struct {
 			Post struct {
+				Parameters []struct {
+					Name   string `json:"name"`
+					In     string `json:"in"`
+					Schema bounds `json:"schema"`
+				} `json:"parameters"`
 				RequestBody struct {
 					Content map[string]struct {
 						Schema struct {
 							Properties struct {
-								Codebase struct {
-									Pattern   string `json:"pattern"`
-									MaxLength int    `json:"maxLength"`
-								} `json:"codebase"`
-								Branch struct {
-									MinLength int `json:"minLength"`
-									MaxLength int `json:"maxLength"`
-								} `json:"branch"`
 								Params struct {
 									Managed []string `json:"x-krci-managed-params"`
 								} `json:"params"`
@@ -254,7 +258,8 @@ func TestBuildInput_MatchSpec(t *testing.T) {
 		t.Fatalf("parse spec: %v", err)
 	}
 
-	props := doc.Paths["/v1/pipelineruns/build"].Post.RequestBody.Content["application/json"].Schema.Properties
+	post := doc.Paths["/v1/projects/{project}/branches/{branch}/builds"].Post
+	props := post.RequestBody.Content["application/json"].Schema.Properties
 
 	if len(props.Params.Managed) == 0 {
 		t.Fatal("x-krci-managed-params missing from the vendored spec")
@@ -269,17 +274,21 @@ func TestBuildInput_MatchSpec(t *testing.T) {
 		t.Errorf("BuildManagedParams drifted from the spec:\n go   %v\n spec %v", got, want)
 	}
 
-	if props.Codebase.Pattern != cmdutil.K8sNamePattern {
-		t.Errorf("codebase pattern: spec %q, cmdutil %q", props.Codebase.Pattern, cmdutil.K8sNamePattern)
+	params := map[string]bounds{}
+
+	for _, p := range post.Parameters {
+		if p.In == "path" {
+			params[p.Name] = p.Schema
+		}
 	}
 
-	if props.Codebase.MaxLength != cmdutil.DNS1123SubdomainMaxLength {
-		t.Errorf("codebase maxLength: spec %d, cmdutil %d", props.Codebase.MaxLength, cmdutil.DNS1123SubdomainMaxLength)
+	if params["project"].MaxLength != cmdutil.DNS1123SubdomainMaxLength {
+		t.Errorf("project maxLength: spec %d, cmdutil %d", params["project"].MaxLength, cmdutil.DNS1123SubdomainMaxLength)
 	}
 
-	if props.Branch.MinLength != 1 || props.Branch.MaxLength != portal.MaxBranchLength {
+	if params["branch"].MinLength != 1 || params["branch"].MaxLength != portal.MaxBranchLength {
 		t.Errorf("branch bounds: spec [%d, %d], portal [1, %d]",
-			props.Branch.MinLength, props.Branch.MaxLength, portal.MaxBranchLength)
+			params["branch"].MinLength, params["branch"].MaxLength, portal.MaxBranchLength)
 	}
 }
 
@@ -304,7 +313,7 @@ func TestBuild_ErrorOutput(t *testing.T) {
 	cmdtest.CheckErrorOutput(t, NewCmdBuild, branchNotReady, []string{"my-app", "--branch", "feat/x"},
 		"branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app")
 
-	emptyManifest := cmdtest.PortalReply(http.StatusOK, `{"kind":"dryRun","manifest":null}`)
-	cmdtest.CheckErrorOutput(t, NewCmdBuild, emptyManifest, []string{"my-app", "--dry-run"},
+	emptyManifest := cmdtest.PortalReply(http.StatusCreated, `{"kind":"dryRun","manifest":null}`)
+	cmdtest.CheckErrorOutput(t, NewCmdBuild, emptyManifest, []string{"my-app", "--branch", "main", "--dry-run"},
 		"portal returned empty dry-run manifest")
 }

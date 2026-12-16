@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -85,28 +86,12 @@ func TestCheckBuildResponse_Reasons(t *testing.T) {
 			wantMsg:  "project 'my-app' builds via GitLab CI; 'krci project build' does not support it yet, trigger it from the portal",
 		},
 		{
-			name:     "branch not specified",
-			status:   http.StatusBadRequest,
-			body:     errorBody("BAD_REQUEST", "branch_not_specified"),
-			in:       BuildInput{Project: buildProject},
-			sentinel: ErrPlatformReject,
-			wantMsg:  "project 'my-app' has no default branch; pass --branch",
-		},
-		{
 			name:     "branch not found with --branch",
 			status:   http.StatusNotFound,
 			body:     errorBody("NOT_FOUND", "branch_not_found"),
 			in:       BuildInput{Project: buildProject, Branch: buildBranch},
 			sentinel: ErrBranchNotFound,
 			wantMsg:  "branch 'feat/x' of project 'my-app' not found",
-		},
-		{
-			name:     "branch not found without --branch",
-			status:   http.StatusNotFound,
-			body:     errorBody("NOT_FOUND", "branch_not_found"),
-			in:       BuildInput{Project: buildProject},
-			sentinel: ErrBranchNotFound,
-			wantMsg:  "the default branch of project 'my-app' not found",
 		},
 		{
 			name:     "branch ambiguous with --branch",
@@ -117,28 +102,12 @@ func TestCheckBuildResponse_Reasons(t *testing.T) {
 			wantMsg:  "branch 'feat/x' of project 'my-app' matches more than one CodebaseBranch",
 		},
 		{
-			name:     "branch ambiguous without --branch",
-			status:   http.StatusConflict,
-			body:     errorBody("CONFLICT", "branch_ambiguous"),
-			in:       BuildInput{Project: buildProject},
-			sentinel: ErrPlatformReject,
-			wantMsg:  "the default branch of project 'my-app' matches more than one CodebaseBranch",
-		},
-		{
 			name:     "build pipeline not configured with --branch",
 			status:   http.StatusBadRequest,
 			body:     errorBody("BAD_REQUEST", "build_pipeline_not_configured"),
 			in:       BuildInput{Project: buildProject, Branch: buildBranch},
 			sentinel: ErrPlatformReject,
 			wantMsg:  "branch 'feat/x' of project 'my-app' has no build pipeline configured",
-		},
-		{
-			name:     "build pipeline not configured without --branch",
-			status:   http.StatusBadRequest,
-			body:     errorBody("BAD_REQUEST", "build_pipeline_not_configured"),
-			in:       BuildInput{Project: buildProject},
-			sentinel: ErrPlatformReject,
-			wantMsg:  "the default branch of project 'my-app' has no build pipeline configured",
 		},
 		{
 			name:     "git server not found",
@@ -173,28 +142,12 @@ func TestCheckBuildResponse_Reasons(t *testing.T) {
 			wantMsg:  "branch 'feat/x' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app",
 		},
 		{
-			name:     "branch not ready without --branch",
-			status:   http.StatusConflict,
-			body:     errorBody("CONFLICT", "branch_not_ready"),
-			in:       BuildInput{Project: buildProject},
-			sentinel: ErrBranchNotReady,
-			wantMsg:  "the default branch of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app",
-		},
-		{
 			name:     "build in progress with --branch",
 			status:   http.StatusConflict,
 			body:     errorBody("CONFLICT", "build_in_progress"),
 			in:       BuildInput{Project: buildProject, Branch: buildBranch},
 			sentinel: ErrBuildInProgress,
 			wantMsg:  "a build is already running for branch 'feat/x' of project 'my-app'; check: krci pipelinerun list --project my-app --status running",
-		},
-		{
-			name:     "build in progress without --branch",
-			status:   http.StatusConflict,
-			body:     errorBody("CONFLICT", "build_in_progress"),
-			in:       BuildInput{Project: buildProject},
-			sentinel: ErrBuildInProgress,
-			wantMsg:  "a build is already running for the default branch of project 'my-app'; check: krci pipelinerun list --project my-app --status running",
 		},
 		{
 			name:     "list truncated",
@@ -242,13 +195,6 @@ func TestCheckBuildResponse_PortalMessage(t *testing.T) {
 			message:  "The namespace edp has no Project my-app.",
 			sentinel: ErrProjectNotFound,
 			want:     "The namespace edp has no Project my-app.",
-		},
-		{
-			reason:   "branch_not_specified",
-			code:     "BAD_REQUEST",
-			message:  "The Project my-app has no default Branch. Give the Branch in the request.",
-			sentinel: ErrPlatformReject,
-			want:     "The Project my-app has no default Branch. Give the Branch in the request. Pass --branch.",
 		},
 		{
 			reason:   "branch_not_found",
@@ -473,7 +419,7 @@ func TestCheckBuildResponse_AuthStatuses(t *testing.T) {
 		status   int
 		sentinel error
 	}{
-		{http.StatusOK, nil},
+		{http.StatusCreated, nil},
 		{http.StatusUnauthorized, ErrUnauthorized},
 		{http.StatusForbidden, ErrPermissionDenied},
 	}
@@ -498,107 +444,212 @@ func TestCheckBuildResponse_AuthStatuses(t *testing.T) {
 	}
 }
 
-func TestBuildService_Build_RequestBody(t *testing.T) {
+const (
+	pathBuildProject = "/rest/v1/projects/" + buildProject
+	buildCreatedBody = `{"kind":"created","pipelineRun":{"name":"build-my-app-main-x9k2p","namespace":"edp",` +
+		`"project":"my-app","branch":"main","sourceBranch":null,"changeNumber":null,"changeUrl":null,` +
+		`"author":null,"type":"build","pipeline":"my-app-build","deployment":null,"environment":null,` +
+		`"status":"Pending","message":null,"startTime":null,"completionTime":null,"commitSha":null,` +
+		`"origin":"live","portalUrl":null}}`
+)
+
+// buildRequest is one request a build sends.
+type buildRequest struct {
+	method, escapedPath, query, body string
+}
+
+// buildServer answers GET of the project with project and POST of a build
+// with status and body. It records each request.
+func buildServer(t *testing.T, project string, status int, body string) (*ProjectBuildService, *[]buildRequest) {
+	t.Helper()
+
+	var requests []buildRequest
+
+	handler := func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		requests = append(requests, buildRequest{r.Method, r.URL.EscapedPath(), r.URL.RawQuery, string(raw)})
+
+		if r.Method == http.MethodGet {
+			writeJSON(w, http.StatusOK, project)
+
+			return
+		}
+
+		writeJSON(w, status, body)
+	}
+
+	svc, closer := newBuildService(t, handler)
+	t.Cleanup(closer)
+
+	return svc, &requests
+}
+
+func projectBody(defaultBranch string) string {
+	return `{"name":"my-app","namespace":"edp","defaultBranch":` + defaultBranch + `,"available":true}`
+}
+
+func TestBuildService_Build_PostsToTheBranchRoute(t *testing.T) {
 	t.Parallel()
 
-	type request struct {
-		Namespace string            `json:"namespace"`
-		Project   string            `json:"project"`
-		Codebase  *string           `json:"codebase"`
-		Branch    *string           `json:"branch"`
-		Params    map[string]string `json:"params"`
-		DryRun    *bool             `json:"dryRun"`
-	}
-
-	cases := []struct {
-		name   string
-		in     BuildInput
-		assert func(t *testing.T, got request)
+	tests := map[string]struct {
+		in       BuildInput
+		wantPath string
+		wantBody string
 	}{
-		{
-			name: "branch omitted",
-			in:   BuildInput{Project: buildProject},
-			assert: func(t *testing.T, got request) {
-				t.Helper()
-
-				if got.Branch != nil {
-					t.Errorf("branch must be omitted, got %q", *got.Branch)
-				}
-
-				if got.Params != nil {
-					t.Errorf("params must be omitted when empty, got %v", got.Params)
-				}
-
-				if got.DryRun != nil {
-					t.Errorf("dryRun must be omitted when false, got %v", *got.DryRun)
-				}
-			},
+		"branch with a slash": {
+			in:       BuildInput{Project: buildProject, Branch: buildBranch},
+			wantPath: pathBuildProject + "/branches/feat%2Fx/builds",
+			wantBody: `{"namespace":"edp"}`,
 		},
-		{
-			name: "branch, params and dry-run supplied",
+		"params and dry run": {
 			in: BuildInput{
-				Project: buildProject,
-				Branch:  buildBranch,
-				Params:  map[string]string{"COMMIT_MESSAGE": "hello"},
-				DryRun:  true,
+				Project: buildProject, Branch: "main",
+				Params: map[string]string{"COMMIT_MESSAGE": "hello"}, DryRun: true,
 			},
-			assert: func(t *testing.T, got request) {
-				t.Helper()
-
-				if got.Branch == nil || *got.Branch != buildBranch {
-					t.Errorf("branch not forwarded: %v", got.Branch)
-				}
-
-				if got.Params["COMMIT_MESSAGE"] != "hello" {
-					t.Errorf("params not forwarded: %v", got.Params)
-				}
-
-				if got.DryRun == nil || !*got.DryRun {
-					t.Errorf("dryRun not forwarded: %v", got.DryRun)
-				}
-			},
+			wantPath: pathBuildProject + "/branches/main/builds",
+			wantBody: `{"namespace":"edp","params":{"COMMIT_MESSAGE":"hello"},"dryRun":true}`,
 		},
 	}
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
+			svc, requests := buildServer(t, "", http.StatusCreated, buildCreatedBody)
+
+			_, err := svc.Build(context.Background(), tt.in)
+			if err != nil {
+				t.Fatalf("Build: %v", err)
+			}
+
+			if len(*requests) != 1 {
+				t.Fatalf("want one request, got %+v", *requests)
+			}
+
+			got := (*requests)[0]
+			if got.method != http.MethodPost || got.escapedPath != tt.wantPath {
+				t.Errorf("got %s %s, want POST %s", got.method, got.escapedPath, tt.wantPath)
+			}
+
+			var gotBody, wantBody any
+
+			_ = json.Unmarshal([]byte(got.body), &gotBody)
+			_ = json.Unmarshal([]byte(tt.wantBody), &wantBody)
+
+			if !reflect.DeepEqual(gotBody, wantBody) {
+				t.Errorf("body %s, want %s", got.body, tt.wantBody)
+			}
+		})
+	}
+}
+
+func TestBuildService_Build_WithoutBranchBuildsTheDefaultBranch(t *testing.T) {
+	t.Parallel()
+
+	svc, requests := buildServer(t, projectBody(`"release/1.0"`), http.StatusCreated, buildCreatedBody)
+
+	if _, err := svc.Build(context.Background(), BuildInput{Project: buildProject}); err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	want := []buildRequest{
+		{http.MethodGet, pathBuildProject, "namespace=edp", ""},
+		{http.MethodPost, pathBuildProject + "/branches/release%2F1.0/builds", "", `{"namespace":"edp"}`},
+	}
+
+	if !reflect.DeepEqual(*requests, want) {
+		t.Fatalf("requests:\n got  %+v\n want %+v", *requests, want)
+	}
+}
+
+func TestBuildService_Build_ReasonsNameTheDefaultBranch(t *testing.T) {
+	t.Parallel()
+
+	svc, _ := buildServer(t, projectBody(`"main"`), http.StatusConflict, errorBody("CONFLICT", "branch_not_ready"))
+
+	_, err := svc.Build(context.Background(), BuildInput{Project: buildProject})
+	if !errors.Is(err, ErrBranchNotReady) {
+		t.Fatalf("want ErrBranchNotReady, got %v", err)
+	}
+
+	want := "branch 'main' of project 'my-app' is not ready (status must be 'created'); check: krci project get my-app"
+	if err.Error() != want {
+		t.Fatalf("message:\n got  %q\n want %q", err.Error(), want)
+	}
+}
+
+func TestBuildService_Build_NoDefaultBranch(t *testing.T) {
+	t.Parallel()
+
+	for _, defaultBranch := range []string{`null`, `""`} {
+		t.Run(defaultBranch, func(t *testing.T) {
+			t.Parallel()
+
+			svc, requests := buildServer(t, projectBody(defaultBranch), http.StatusCreated, buildCreatedBody)
+
+			_, err := svc.Build(context.Background(), BuildInput{Project: buildProject})
+			if !errors.Is(err, ErrPlatformReject) {
+				t.Fatalf("want ErrPlatformReject, got %v", err)
+			}
+
+			if want := "project 'my-app' has no default branch; pass --branch"; err.Error() != want {
+				t.Fatalf("message:\n got  %q\n want %q", err.Error(), want)
+			}
+
+			if len(*requests) != 1 {
+				t.Fatalf("want only the project read, got %+v", *requests)
+			}
+		})
+	}
+}
+
+func TestBuildService_Build_ProjectReadErrors(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		status   int
+		body     string
+		sentinel error
+		want     string
+	}{
+		"project not found with a Portal message": {
+			http.StatusNotFound,
+			portalErrorBody("NOT_FOUND", "project_not_found", "The namespace edp has no Project my-app."),
+			ErrNotFound, "The namespace edp has no Project my-app.",
+		},
+		"404 with no reason": {http.StatusNotFound, "not found", ErrProjectNotFound, "project 'my-app' not found"},
+		"route missing":      {http.StatusNotFound, fastifyRouteMissing, ErrPortalUnsupported, ""},
+		"unauthorized":       {http.StatusUnauthorized, "", ErrUnauthorized, ""},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var posts int
+
 			handler := func(w http.ResponseWriter, r *http.Request) {
-				if r.URL.Path != "/rest/v1/pipelineruns/build" {
-					t.Errorf("unexpected path: %s", r.URL.Path)
+				if r.Method != http.MethodGet {
+					posts++
 				}
 
-				if r.Method != http.MethodPost {
-					t.Errorf("unexpected method: %s", r.Method)
-				}
-
-				raw, _ := io.ReadAll(r.Body)
-
-				var got request
-				if err := json.Unmarshal(raw, &got); err != nil {
-					t.Fatalf("unmarshal request: %v", err)
-				}
-
-				if got.Namespace != "edp" || got.Project != buildProject {
-					t.Errorf("identity fields not forwarded: %+v", got)
-				}
-
-				if got.Codebase != nil {
-					t.Errorf("the deprecated codebase field must not be sent, got %q", *got.Codebase)
-				}
-
-				tc.assert(t, got)
-
-				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write([]byte(`{"kind":"dryRun","manifest":{"kind":"PipelineRun"}}`))
+				writeJSON(w, tt.status, tt.body)
 			}
 
 			svc, closer := newBuildService(t, handler)
 			defer closer()
 
-			if _, err := svc.Build(context.Background(), tc.in); err != nil {
-				t.Fatalf("Build: %v", err)
+			_, err := svc.Build(context.Background(), BuildInput{Project: buildProject})
+			if !errors.Is(err, tt.sentinel) {
+				t.Fatalf("want %v, got %v", tt.sentinel, err)
+			}
+
+			if tt.want != "" && err.Error() != tt.want {
+				t.Fatalf("message:\n got  %q\n want %q", err.Error(), tt.want)
+			}
+
+			if posts != 0 {
+				t.Fatalf("no build call after a failed project read, got %d", posts)
 			}
 		})
 	}
@@ -607,25 +658,9 @@ func TestBuildService_Build_RequestBody(t *testing.T) {
 func TestBuildService_Build_DecodesThePipelineRun(t *testing.T) {
 	t.Parallel()
 
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{
-			"kind": "created",
-			"row": {"name": "build-my-app-main-x9k2p", "status": "Pending", "project": "my-app", "pr": "",
-				"author": "", "type": "build", "started": "", "duration": ""},
-			"pipelineRun": {"name": "build-my-app-main-x9k2p", "namespace": "edp", "project": "my-app",
-				"branch": "main", "sourceBranch": null, "changeNumber": null, "changeUrl": null, "author": null,
-				"type": "build", "pipeline": "my-app-build", "deployment": null, "environment": null,
-				"status": "Pending", "message": null, "startTime": null,
-				"completionTime": null, "commitSha": null, "origin": "live",
-				"portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/edp/build-my-app-main-x9k2p"}
-		}`))
-	}
+	svc, _ := buildServer(t, "", http.StatusCreated, buildCreatedBody)
 
-	svc, closer := newBuildService(t, handler)
-	defer closer()
-
-	got, err := svc.Build(context.Background(), BuildInput{Project: buildProject})
+	got, err := svc.Build(context.Background(), BuildInput{Project: buildProject, Branch: "main"})
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -643,15 +678,9 @@ func TestBuildService_Build_DecodesThePipelineRun(t *testing.T) {
 func TestBuildService_Build_CreatedWithoutPipelineRunIsUnexpected(t *testing.T) {
 	t.Parallel()
 
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"kind":"created","row":{"name":"build-my-app-main-x9k2p"}}`))
-	}
+	svc, _ := buildServer(t, "", http.StatusCreated, `{"kind":"created","row":{"name":"build-my-app-main-x9k2p"}}`)
 
-	svc, closer := newBuildService(t, handler)
-	defer closer()
-
-	_, err := svc.Build(context.Background(), BuildInput{Project: buildProject})
+	_, err := svc.Build(context.Background(), BuildInput{Project: buildProject, Branch: "main"})
 	if err == nil || err.Error() != `unexpected project build response: kind "created"` {
 		t.Fatalf("want the unexpected response error, got %v", err)
 	}
@@ -660,25 +689,11 @@ func TestBuildService_Build_CreatedWithoutPipelineRunIsUnexpected(t *testing.T) 
 func TestBuildService_Build_DecodesDryRunManifest(t *testing.T) {
 	t.Parallel()
 
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
+	svc, _ := buildServer(t, "", http.StatusCreated,
+		`{"kind":"dryRun","manifest":{"apiVersion":"tekton.dev/v1","kind":"PipelineRun",`+
+			`"metadata":{"generateName":"build-my-app-main-"}}}`)
 
-		payload := map[string]any{
-			"kind": "dryRun",
-			"manifest": map[string]any{
-				"apiVersion": "tekton.dev/v1",
-				"kind":       "PipelineRun",
-				"metadata":   map[string]any{"generateName": "build-my-app-main-"},
-			},
-		}
-
-		_ = json.NewEncoder(w).Encode(payload)
-	}
-
-	svc, closer := newBuildService(t, handler)
-	defer closer()
-
-	got, err := svc.Build(context.Background(), BuildInput{Project: buildProject, DryRun: true})
+	got, err := svc.Build(context.Background(), BuildInput{Project: buildProject, Branch: "main", DryRun: true})
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -700,14 +715,7 @@ func TestBuildService_Build_DecodesDryRunManifest(t *testing.T) {
 func TestBuildService_Build_MapsReason(t *testing.T) {
 	t.Parallel()
 
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusConflict)
-		_, _ = w.Write([]byte(errorBody("CONFLICT", "build_in_progress")))
-	}
-
-	svc, closer := newBuildService(t, handler)
-	defer closer()
+	svc, _ := buildServer(t, "", http.StatusConflict, errorBody("CONFLICT", "build_in_progress"))
 
 	_, err := svc.Build(context.Background(), BuildInput{Project: buildProject, Branch: "main"})
 	if !errors.Is(err, ErrBuildInProgress) {
@@ -718,17 +726,9 @@ func TestBuildService_Build_MapsReason(t *testing.T) {
 func TestBuildService_Build_RouteMissingIsPortalUnsupported(t *testing.T) {
 	t.Parallel()
 
-	// Fastify's own not-found reply of a portal that predates the build route.
-	handler := func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(fastifyRouteMissing))
-	}
+	svc, _ := buildServer(t, "", http.StatusNotFound, fastifyRouteMissing)
 
-	svc, closer := newBuildService(t, handler)
-	defer closer()
-
-	_, err := svc.Build(context.Background(), BuildInput{Project: buildProject})
+	_, err := svc.Build(context.Background(), BuildInput{Project: buildProject, Branch: "main"})
 	if !errors.Is(err, ErrPortalUnsupported) {
 		t.Fatalf("want ErrPortalUnsupported, got %v", err)
 	}

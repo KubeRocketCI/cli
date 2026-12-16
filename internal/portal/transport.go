@@ -84,8 +84,8 @@ func newHTTPClient(timeout time.Duration) *http.Client {
 
 // doer sends portal REST requests and enforces the response contract every
 // endpoint shares:
-//   - a 200 must carry a Content-Type the generated parsers decode as JSON,
-//     else ErrUnexpectedResponse;
+//   - a 200 or 201 must carry a Content-Type the generated parsers decode as
+//     JSON, else ErrUnexpectedResponse;
 //   - any other status has its Content-Type removed: the error body stays raw
 //     for checkResponse, and the generated parsers do not decode it;
 //   - reading a body past the cap fails with ErrResponseTooLarge.
@@ -118,18 +118,18 @@ func (d *doer) Do(req *http.Request) (*http.Response, error) {
 
 	resp.Body = cappedBody{http.MaxBytesReader(nil, resp.Body, d.maxBodyBytes)}
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		resp.Header.Del("Content-Type")
 
 		return resp, nil
 	}
 
-	// Same test as the generated parsers apply before decoding JSON200.
+	// Same test as the generated parsers apply before decoding JSON200 and JSON201.
 	if ct := resp.Header.Get("Content-Type"); !strings.Contains(ct, "json") {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: HTTP 200 with Content-Type %q, not JSON",
-			ErrUnexpectedResponse, truncateBody([]byte(ct)))
+		return nil, fmt.Errorf("%w: HTTP %d with Content-Type %q, not JSON",
+			ErrUnexpectedResponse, resp.StatusCode, truncateBody([]byte(ct)))
 	}
 
 	return resp, nil

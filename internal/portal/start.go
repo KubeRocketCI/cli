@@ -16,7 +16,7 @@ type StartInput struct {
 }
 
 // Stable machine-readable reasons the portal reports under `error.reason` for
-// `POST /rest/v1/pipelineruns/start`. Map on the reason: `error.message` can be
+// `POST /rest/v1/pipelineruns`. Map on the reason: `error.message` can be
 // the HTTP status phrase. trigger_template_not_found is shared with build.
 const (
 	reasonPipelineNotFound        = "pipeline_not_found"
@@ -49,7 +49,7 @@ func NewPipelineRunStartService(client *restapi.ClientWithResponses, namespace s
 	return &PipelineRunStartService{client: client, namespace: namespace}
 }
 
-// Start calls `POST /rest/v1/pipelineruns/start`. Errors: startReasons by
+// Start calls `POST /rest/v1/pipelineruns`. Errors: startReasons by
 // reason tag; a 404 without a reason is ErrPipelineNotFound; the rest per
 // checkReasonedResponse.
 func (s *PipelineRunStartService) Start(ctx context.Context, in StartInput) (*RunResult, error) {

@@ -8,11 +8,11 @@ import (
 	"github.com/KubeRocketCI/cli/internal/ptr"
 )
 
-// BuildInput is the `project build` request: the portal resolves the branch,
-// build pipeline, params, labels and service account from the project itself.
+// BuildInput is the `project build` request: the portal resolves the build
+// pipeline, params, labels and service account from the project and branch.
 type BuildInput struct {
 	Project string            // Project (Codebase) name
-	Branch  string            // "" → server resolves codebase.spec.defaultBranch
+	Branch  string            // "" → the defaultBranch of the project read
 	Params  map[string]string // non-managed parameter overrides (may be nil)
 	DryRun  bool              // true → render manifest without create
 }
@@ -35,13 +35,12 @@ var BuildManagedParams = []string{
 }
 
 // Stable machine-readable reasons the portal reports under `error.reason` for
-// `POST /rest/v1/pipelineruns/build`; trigger_template_not_found is shared with
-// start.
+// `POST /rest/v1/projects/{project}/branches/{branch}/builds`;
+// trigger_template_not_found is shared with start.
 const (
 	reasonManagedParamOverride       = "managed_param_override"
 	reasonProjectNotFound            = "project_not_found"
 	reasonGitLabCINotSupported       = "gitlab_ci_not_supported"
-	reasonBranchNotSpecified         = "branch_not_specified"
 	reasonBranchNotFound             = "branch_not_found"
 	reasonBranchAmbiguous            = "branch_ambiguous"
 	reasonBuildPipelineNotConfigured = "build_pipeline_not_configured"
@@ -71,11 +70,6 @@ var buildReasons = reasonTable{
 		format: "project '%[1]s' builds via GitLab CI; " +
 			"'krci project build' does not support it yet, trigger it from the portal",
 		hint: "Start the build from the Portal.",
-	},
-	reasonBranchNotSpecified: {
-		sentinel: ErrPlatformReject,
-		format:   "project '%[1]s' has no default branch; pass --branch",
-		hint:     "Pass --branch.",
 	},
 	reasonBranchNotFound: {
 		sentinel: ErrBranchNotFound,
@@ -123,18 +117,7 @@ var buildReasons = reasonTable{
 // buildReasonArgs are the positional format args every buildReasons entry
 // renders with.
 func buildReasonArgs(in BuildInput) []any {
-	return []any{in.Project, branchPhrase(in), managedParamPhrase(in.Params)}
-}
-
-// branchPhrase names the branch the request targets. An omitted --branch
-// renders as "the default branch": the error body carries only a reason tag,
-// not the branch the server resolved.
-func branchPhrase(in BuildInput) string {
-	if in.Branch == "" {
-		return "the default branch"
-	}
-
-	return fmt.Sprintf("branch '%s'", in.Branch)
+	return []any{in.Project, fmt.Sprintf("branch '%s'", in.Branch), managedParamPhrase(in.Params)}
 }
 
 const managedParamHint = "is set from the project and branch by 'project build'; " +
@@ -184,14 +167,21 @@ func NewProjectBuildService(client *restapi.ClientWithResponses, namespace strin
 	return &ProjectBuildService{client: client, namespace: namespace}
 }
 
+// Build calls `POST /rest/v1/projects/{project}/branches/{branch}/builds`. An
+// empty in.Branch is the defaultBranch of `GET /rest/v1/projects/{project}`,
+// read first.
 func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*RunResult, error) {
-	body := restapi.PipelineRunBuildJSONRequestBody{
-		Namespace: optional(s.namespace),
-		Project:   ptr.To(in.Project),
+	if in.Branch == "" {
+		branch, err := s.defaultBranch(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+
+		in.Branch = branch
 	}
 
-	if in.Branch != "" {
-		body.Branch = ptr.To(in.Branch)
+	body := restapi.PipelineRunBuildJSONRequestBody{
+		Namespace: optional(s.namespace),
 	}
 
 	if len(in.Params) > 0 {
@@ -202,7 +192,7 @@ func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*RunRes
 		body.DryRun = ptr.To(true)
 	}
 
-	resp, err := s.client.PipelineRunBuildWithResponse(ctx, body)
+	resp, err := s.client.PipelineRunBuildWithResponse(ctx, in.Project, in.Branch, body)
 	if err != nil {
 		return nil, fmt.Errorf("calling project build: %w", err)
 	}
@@ -212,6 +202,24 @@ func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*RunRes
 	}
 
 	return decodeRunBody(resp.Body, "project build")
+}
+
+// defaultBranch errors: a 404 with no reason is ErrProjectNotFound; a project
+// with no default branch is ErrPlatformReject.
+func (s *ProjectBuildService) defaultBranch(ctx context.Context, in BuildInput) (string, error) {
+	project, err := NewProjectService(s.client, s.namespace).Get(ctx, in.Project)
+
+	switch {
+	case IsUntaggedNotFound(err):
+		return "", buildReasons[reasonProjectNotFound].err(buildReasonArgs(in)...)
+	case err != nil:
+		return "", err
+	case ptr.Deref(project.DefaultBranch, "") == "":
+		return "", newRichErr(fmt.Sprintf("project '%s' has no default branch; pass --branch", in.Project),
+			ErrPlatformReject)
+	default:
+		return *project.DefaultBranch, nil
+	}
 }
 
 // checkBuildResponse maps a build response. A 404 without a reason tag (e.g.

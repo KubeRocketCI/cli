@@ -1,11 +1,15 @@
 package portal
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,93 +17,282 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestStop_SendsEachNameInTheNamespaceOrWithNone(t *testing.T) {
+// stopCall is one request of a stop.
+type stopCall struct {
+	method, path, body string
+}
+
+// stopServer answers each PATCH with the run of the path and the result
+// results[name] gives, "stopping" when absent. It records each request in
+// arrival order and fails the test on a request sent while another is in
+// flight.
+func stopServer(t *testing.T, namespace string, results map[string]string) (*PipelineRunService, func() []stopCall) {
+	t.Helper()
+
+	var (
+		mu       sync.Mutex
+		calls    []stopCall
+		inFlight atomic.Int32
+	)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if inFlight.Add(1) > 1 {
+			t.Errorf("%s %s sent while another stop call is in flight", r.Method, r.URL.Path)
+		}
+		defer inFlight.Add(-1)
+
+		raw, _ := io.ReadAll(r.Body)
+
+		mu.Lock()
+		calls = append(calls, stopCall{method: r.Method, path: r.URL.Path, body: string(raw)})
+		mu.Unlock()
+
+		time.Sleep(5 * time.Millisecond)
+
+		name := strings.TrimPrefix(r.URL.Path, pathPipelineRuns+"/")
+		result := results[name]
+
+		if result == "" {
+			result = `"result":"stopping"`
+		}
+
+		writeJSON(w, http.StatusOK, `{"namespace":"ns","name":"`+name+`",`+result+`}`)
+	}))
+	t.Cleanup(srv.Close)
+
+	client, err := NewRestClient(srv.URL, 5*time.Second)
+	require.NoError(t, err)
+
+	return NewPipelineRunService(client, namespace), func() []stopCall {
+		mu.Lock()
+		defer mu.Unlock()
+
+		return calls
+	}
+}
+
+func TestStop_PatchesEachRunInTheNamespaceOrWithNone(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]struct {
 		namespace string
 		want      string
 	}{
-		"no namespace": {"", `{"runs":[{"name":"a"},{"name":"b"}]}`},
-		"namespace":    {"team-b", `{"runs":[{"name":"a","namespace":"team-b"},{"name":"b","namespace":"team-b"}]}`},
+		"no namespace": {"", `{"state":"stopped"}`},
+		"namespace":    {"team-b", `{"state":"stopped","namespace":"team-b"}`},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var method, path, body string
+			s, calls := stopServer(t, tt.namespace, nil)
 
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				raw, _ := io.ReadAll(r.Body)
-				method, path, body = r.Method, r.URL.Path, string(raw)
-
-				writeJSON(w, http.StatusOK, `{"results":[],"summary":{"stopping":0,"skipped":0,"failed":0}}`)
-			}))
-			t.Cleanup(srv.Close)
-
-			client, err := NewRestClient(srv.URL, 5*time.Second)
+			_, err := s.Stop(t.Context(), []string{"a", "b.c"})
 			require.NoError(t, err)
 
-			_, err = NewPipelineRunService(client, tt.namespace).Stop(t.Context(), []string{"a", "b"})
-			require.NoError(t, err)
+			got := calls()
+			require.Len(t, got, 2)
 
-			assert.Equal(t, http.MethodPost, method)
-			assert.Equal(t, pathPipelineRuns+"/stop", path)
-			assert.JSONEq(t, tt.want, body)
+			paths := make([]string, 0, len(got))
+
+			for _, c := range got {
+				assert.Equal(t, http.MethodPatch, c.method)
+				assert.JSONEq(t, tt.want, c.body)
+
+				paths = append(paths, c.path)
+			}
+
+			assert.Equal(t, []string{pathPipelineRuns + "/a", pathPipelineRuns + "/b.c"}, paths)
 		})
 	}
 }
 
-func TestStop_DecodesAndEncodesAsTheAPIResponse(t *testing.T) {
+func TestStop_ResultsInNameOrderWithARepeatedNameOnce(t *testing.T) {
 	t.Parallel()
 
-	const body = `{"results":[{"namespace":"ns","name":"a","result":"stopping"},` +
-		`{"namespace":"ns","name":"b","result":"failed","reason":"forbidden","addedLater":1}],` +
-		`"summary":{"stopping":1,"skipped":0,"failed":1}}`
+	s, calls := stopServer(t, "", map[string]string{
+		"b": `"result":"skipped","reason":"already_done"`,
+		"c": `"result":"failed","reason":"forbidden"`,
+	})
 
-	s := newRunService(t, func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, body)
+	answer, err := s.Stop(t.Context(), []string{"c", "a", "b", "a", "c"})
+	require.NoError(t, err)
+
+	paths := make([]string, 0, 3)
+	for _, c := range calls() {
+		paths = append(paths, c.path)
+	}
+
+	assert.Equal(t, []string{pathPipelineRuns + "/c", pathPipelineRuns + "/a", pathPipelineRuns + "/b"}, paths,
+		"one call per name, in the order of the names")
+
+	got := make([]string, 0, len(answer.Results))
+
+	for _, r := range answer.Results {
+		got = append(got, strings.Join([]string{r.Namespace, r.Name, r.Result, r.Reason}, " "))
+	}
+
+	assert.Equal(t, []string{"ns c failed forbidden", "ns a stopping ", "ns b skipped already_done"}, got)
+	assert.Equal(t, PipelineRunStopSummary{Stopping: 1, Skipped: 1, Failed: 1}, answer.Summary)
+}
+
+func TestStop_EncodesEachResultAsTheAPIAnswerAndTheSummary(t *testing.T) {
+	t.Parallel()
+
+	s, _ := stopServer(t, "", map[string]string{
+		"b": `"result":"failed","reason":"forbidden","addedLater":1`,
 	})
 
 	answer, err := s.Stop(t.Context(), []string{"a", "b"})
 	require.NoError(t, err)
 
-	assert.Equal(t, []PipelineRunStopResult{
-		{Namespace: "ns", Name: "a", Result: StopResultStopping},
-		{Namespace: "ns", Name: "b", Result: StopResultFailed, Reason: "forbidden"},
-	}, answer.Results)
-	assert.Equal(t, PipelineRunStopSummary{Stopping: 1, Failed: 1}, answer.Summary)
-
 	out, err := json.Marshal(answer)
 	require.NoError(t, err)
-	assert.JSONEq(t, body, string(out), "the JSON encoding is the API response, unknown fields included")
+	assert.JSONEq(t, `{"results":[`+
+		`{"namespace":"ns","name":"a","result":"stopping"},`+
+		`{"namespace":"ns","name":"b","result":"failed","reason":"forbidden","addedLater":1}],`+
+		`"summary":{"stopping":1,"skipped":0,"failed":1}}`, string(out),
+		"each result is the API answer, unknown fields included")
 }
 
-func TestStop_TooManyRunsIsTheAPIMessage(t *testing.T) {
-	t.Parallel()
+// stopSecondAnswers answers the PATCH of "b" with status and body, every
+// other run with stopping. It records the paths in order.
+func stopSecondAnswers(t *testing.T, status int, body, contentType string) (*PipelineRunService, *[]string) {
+	t.Helper()
 
-	const message = "The input is not valid. `runs` must have 100 or fewer items."
+	var paths []string
 
-	s := newRunService(t, func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusBadRequest,
-			`{"error":{"code":"BAD_REQUEST","reason":"invalid_input","message":"`+message+`"}}`)
+	s := newRunService(t, func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.URL.Path)
+		name := strings.TrimPrefix(r.URL.Path, pathPipelineRuns+"/")
+
+		if name != "b" {
+			writeJSON(w, http.StatusOK, `{"namespace":"ns","name":"`+name+`","result":"stopping"}`)
+
+			return
+		}
+
+		w.Header().Set("Content-Type", contentType)
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, body)
 	})
 
-	_, err := s.Stop(t.Context(), []string{"a"})
-	require.ErrorIs(t, err, ErrPlatformReject)
-	assert.Equal(t, message, err.Error())
+	return s, &paths
+}
+
+func TestStop_AnErrorAnswerOfOneRunIsItsFailedResult(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		status      int
+		body        string
+		contentType string
+	}{
+		"internal server error": {http.StatusInternalServerError, `portal exploded`, "text/plain"},
+		"bad request": {http.StatusBadRequest,
+			`{"error":{"code":"BAD_REQUEST","reason":"invalid_input","message":"The input is not valid."}}`,
+			"application/json"},
+		"forbidden":         {http.StatusForbidden, `{"error":{"code":"FORBIDDEN"}}`, "application/json"},
+		"route missing":     {http.StatusNotFound, fastifyRouteMissing, "application/json"},
+		"bad gateway":       {http.StatusBadGateway, `bad gateway`, "text/html"},
+		"unexpected status": {http.StatusTeapot, ``, "text/plain"},
+		"web page":          {http.StatusOK, `<html></html>`, "text/html"},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			s, paths := stopSecondAnswers(t, tt.status, tt.body, tt.contentType)
+
+			answer, err := s.Stop(t.Context(), []string{"a", "b", "c"})
+			require.NoError(t, err)
+
+			assert.Equal(t, []string{pathPipelineRuns + "/a", pathPipelineRuns + "/b", pathPipelineRuns + "/c"},
+				*paths, "the loop goes on after the error answer")
+
+			out, err := json.Marshal(answer)
+			require.NoError(t, err)
+			assert.JSONEq(t, `{"results":[`+
+				`{"namespace":"ns","name":"a","result":"stopping"},`+
+				`{"namespace":"ns","name":"b","result":"failed","reason":"error"},`+
+				`{"namespace":"ns","name":"c","result":"stopping"}],`+
+				`"summary":{"stopping":2,"skipped":0,"failed":1}}`, string(out))
+		})
+	}
+}
+
+func TestStop_ATransportErrorOfOneRunIsItsFailedResult(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, pathPipelineRuns+"/")
+		if name == "b" {
+			hj, ok := w.(http.Hijacker)
+			require.True(t, ok)
+
+			conn, _, err := hj.Hijack()
+			require.NoError(t, err)
+			_ = conn.Close()
+
+			return
+		}
+
+		writeJSON(w, http.StatusOK, `{"namespace":"ns","name":"`+name+`","result":"stopping"}`)
+	}))
+	t.Cleanup(srv.Close)
+
+	client, err := NewRestClient(srv.URL, 5*time.Second)
+	require.NoError(t, err)
+
+	answer, err := NewPipelineRunService(client, "team-b").Stop(t.Context(), []string{"a", "b", "c"})
+	require.NoError(t, err)
+
+	require.Len(t, answer.Results, 3)
+	assert.Equal(t, PipelineRunStopSummary{Stopping: 2, Failed: 1}, answer.Summary)
+
+	b := answer.Results[1]
+	assert.Equal(t, []string{"team-b", "b", StopResultFailed, "error"}, []string{b.Namespace, b.Name, b.Result, b.Reason},
+		"the namespace of the failed result is the namespace of the command")
+}
+
+func TestStop_UnauthorizedEndsTheCommand(t *testing.T) {
+	t.Parallel()
+
+	s, paths := stopSecondAnswers(t, http.StatusUnauthorized, `{"error":{"code":"UNAUTHORIZED"}}`, "application/json")
+
+	answer, err := s.Stop(t.Context(), []string{"a", "b", "c"})
+	require.ErrorIs(t, err, ErrUnauthorized)
+	assert.Nil(t, answer)
+	assert.Equal(t, []string{pathPipelineRuns + "/a", pathPipelineRuns + "/b"}, *paths, "no call after the 401")
+}
+
+func TestStop_ACancelledContextEndsTheCommand(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	s := newRunService(t, func(w http.ResponseWriter, r *http.Request) {
+		cancel()
+
+		writeJSON(w, http.StatusOK, `{"namespace":"ns","name":"a","result":"stopping"}`)
+	})
+
+	answer, err := s.Stop(ctx, []string{"a", "b"})
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Nil(t, answer)
 }
 
 func TestStop_TypesAndResultsMatchTheContractCopy(t *testing.T) {
 	t.Parallel()
 
 	spec := readSpec(t)
-	answer := response200(t, spec, "/v1/pipelineruns/stop", "post")
+	answer := response200(t, spec, "/v1/pipelineruns/{name}", "patch")
 
-	assertFieldsMatch(t, reflect.TypeFor[PipelineRunStop](), answer, "stop")
+	assertFieldsMatch(t, reflect.TypeFor[PipelineRunStopResult](), answer, "stop")
 
-	enum := specNode(t, answer, "properties", "results", "items", "properties", "result", "enum").([]any)
+	enum := specNode(t, answer, "properties", "result", "enum").([]any)
 	results := make([]string, 0, len(enum))
 
 	for _, v := range enum {

@@ -1,1 +1,1 @@
-Error: The Caller has no permission to patch PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails.
+Error: 1 of 2 pipeline runs failed to stop

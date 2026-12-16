@@ -35,16 +35,20 @@ func NewCmdStop(f *cmdutil.Factory, runF func(*StopOptions) error) *cobra.Comman
 	cmd := &cobra.Command{
 		Use:   "stop <name>...",
 		Short: "Stop pipeline runs that are in progress",
-		Long: `Stop 1 to 100 pipeline runs with one call of the KubeRocketCI API. All runs
-are in one namespace: --namespace, else KRCI_NAMESPACE, else namespace in
+		Long: `Stop 1 to 100 pipeline runs with one call of the KubeRocketCI API for each
+run, one call at a time in the order of the names, a repeated name once. All
+runs are in one namespace: --namespace, else KRCI_NAMESPACE, else namespace in
 config.yaml.
 
-The answer has one result for each run, a repeated name once: stopping (the
-stop is sent), skipped (the run already ended, is already stopping, is
-archived or does not exist) or failed (for example, no permission), with a
-reason, and a summary of the counts. The command exits 1 when one or more runs
-failed; stopping and skipped are a success. A wrong name or namespace gives
-skipped with reason not_found and exits 0: a script reads the results.`,
+The answer has one result for each run: stopping (the stop is sent), skipped
+(the run already ended, is already stopping, is archived or does not exist) or
+failed (for example, no permission), with a reason, and a summary of the
+counts. The command exits 1 when one or more runs failed; stopping and skipped
+are a success. A wrong name or namespace gives skipped with reason not_found
+and exits 0: a script reads the results. Any other error of the call of a run
+(an error answer, a network error) gives that run failed with reason error, and
+the next call goes on. A rejected token ends the command with that error and
+prints no results; the runs of the calls before it may be stopping.`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				return nil
@@ -81,11 +85,13 @@ skipped with reason not_found and exits 0: a script reads the results.`,
 	return cmd
 }
 
-// validate leaves the count of names to the API. The stop route takes no dot
-// in a name; get and logs do.
 func (opts *StopOptions) validate() error {
+	if len(opts.Names) > portal.MaxStopRuns {
+		return fmt.Errorf("at most %d pipeline run names, got %d", portal.MaxStopRuns, len(opts.Names))
+	}
+
 	for _, name := range opts.Names {
-		if err := cmdutil.ValidateK8sName("<name> "+strconv.Quote(name), name); err != nil {
+		if err := cmdutil.ValidateK8sSubdomain("<name> "+strconv.Quote(name), name); err != nil {
 			return err
 		}
 	}
@@ -111,23 +117,11 @@ func stopRun(ctx context.Context, opts *StopOptions) error {
 		return err
 	}
 
-	if failed := failedCount(answer); failed > 0 {
+	if failed := answer.Summary.Failed; failed > 0 {
 		return fmt.Errorf("%d of %d pipeline runs failed to stop", failed, len(answer.Results))
 	}
 
 	return nil
-}
-
-func failedCount(answer *portal.PipelineRunStop) int {
-	failed := 0
-
-	for _, r := range answer.Results {
-		if r.Result == portal.StopResultFailed {
-			failed++
-		}
-	}
-
-	return max(failed, answer.Summary.Failed)
 }
 
 var headers = []string{"NAME", "NAMESPACE", "RESULT", "REASON"}
