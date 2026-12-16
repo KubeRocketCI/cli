@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "CONFLICT",
+    "reason": "branch_exists",
+    "message": "The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has."
+  }
+}

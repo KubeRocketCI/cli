@@ -1,6 +1,7 @@
 # `krci branch` — branches of a project
 
-List the branches of a project and read one branch by its Git branch name.
+List the branches of a project, read one branch by its Git branch name, and
+create a branch.
 
 ## Subcommands
 
@@ -8,15 +9,18 @@ List the branches of a project and read one branch by its Git branch name.
 |-------------------------------------|----------------------------------------------|
 | `branch list <project>` (`ls`)      | List the branches of a project, one page     |
 | `branch get <project> <branch>`     | Read a branch by its Git branch name         |
+| `branch create <project> <name>`    | Create a branch; the platform creates the Git branch |
 
 Each subcommand sends one call of the KubeRocketCI API, and its `-o json`
 output is the answer of the API as is: the field names of the API, a `null`
 stays `null`. `-o` takes `table` (default) or `json`. Schemas:
 [`branch list`](json-schemas.md#krci-branch-list-project),
-[`branch get`](json-schemas.md#krci-branch-get-project-branch).
+[`branch get`](json-schemas.md#krci-branch-get-project-branch),
+[`branch create`](json-schemas.md#krci-branch-create-project-name).
 
-Both need KubeRocketCI 3.17 or later. What KubeRocketCI 3.15 and 3.16 answer:
-[Portal version](../README.md#portal-version).
+All need KubeRocketCI 3.17 or later. What KubeRocketCI 3.15 and 3.16 answer:
+[Portal version](../README.md#portal-version). `branch create` needs API
+contract 3.1.0; a Portal of API contract 3.0.0 has no route for it.
 
 API contract 2.6.0 adds the field `stale`. A Portal before 2.6.0 sends no
 `stale`: the table shows `-` for it, and `available` there means only that the
@@ -24,7 +28,7 @@ status is `created`.
 
 ## Namespace
 
-Both send the namespace of the command as `namespace`: `--namespace` (`-n`),
+Each sends the namespace of the command as `namespace`: `--namespace` (`-n`),
 else `KRCI_NAMESPACE`, else `namespace` in `config.yaml`. See
 [Namespace](../README.md#namespace).
 
@@ -39,6 +43,7 @@ code is `1`:
 | `project_not_found` | 404 | `The namespace krci has no Project ghost.` |
 | `branch_not_found` | 404 | `The Project my-app has no Branch nope.` |
 | `branch_ambiguous` | 409 | `More than one Branch resource of the Project my-app has the Git branch release/1.0. A platform administrator removes the duplicate.` |
+| `branch_exists` | 409 | `branch create` only; see [`branch create`](#branch-create) |
 | `permission_denied` | 403 | `The Caller has no permission to get Projects in the namespace krci. ...` |
 | `invalid_input` | 400 | ``The input is not valid. `limit` must be 100 or less.`` |
 
@@ -105,3 +110,67 @@ is refused before the call (`<branch> must not be "." or ".."`); the API
 refuses a name over 253 characters. A `<project>` that is not lowercase
 letters, digits and `-` is refused before the call: `<project> must be a
 valid DNS-1123 name: …`.
+
+## `branch create`
+
+`<name>` is the Git branch name of the new branch, such as `release/1.0`. The
+CLI sends it in the body field `name`, a slash included.
+
+```bash
+krci branch create my-app feature/login
+```
+
+- The platform creates the Git branch in the Git repository of the project.
+  It starts from `--from-commit`; the default is the default branch of the
+  project. A Git branch that the repository already has is kept as it is.
+- The build, review and security pipelines and the version that the command
+  does not set come from the default branch. The security pipeline has no
+  flag.
+- The command does not wait. The answer has `available` `false`: the branch
+  is not ready at once. Read it until `available` is `true` (READY `Yes` in
+  the table); a `status` `failed` and its `message` give the cause of a
+  failure, e.g. a `--from-commit` that the Git repository does not have.
+- Not idempotent: a second create of one name fails with `branch_exists`.
+
+```bash
+krci branch create my-app release/1.0 --from-commit a1b2c3d -o json
+until krci branch get my-app release/1.0 -o json | jq -e '.available or .status == "failed"' >/dev/null; do sleep 5; done
+krci branch get my-app release/1.0
+```
+
+| Flag | Meaning |
+|---|---|
+| `--from-commit <ref>` | Git branch name or commit hash to start from. Default: the default branch of the project. The API does not check it |
+| `--build-pipeline <name>` | Build pipeline of the branch. Default: that of the default branch, or the name that the Git server and the project give |
+| `--review-pipeline <name>` | Review pipeline of the branch. Default: as for `--build-pipeline` |
+
+The table and the JSON output are those of `branch get`, for the new branch.
+
+Errors, besides the table of [Errors](#errors):
+
+| Tag | Status | Message |
+|---|---|---|
+| `branch_exists` | 409 | `The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login` |
+| `project_not_found` | 404 | `The namespace krci has no Project my-app.` |
+| `permission_denied` | 403 | `The Caller has no permission to create Branches in the namespace krci. ...` |
+| `invalid_input` | 400 | ``The input is not valid. `name` must not end with a dot.`` |
+
+krci appends `Check: krci branch get <project> <name>` to the message of
+`branch_exists`: `<message> Check: krci branch get my-app feature/login`. A
+Portal that sends only the HTTP status phrase gives the krci text:
+
+| Tag | Message |
+|---|---|
+| `branch_exists` | `branch 'feature/login' of project 'my-app' already exists` |
+| `project_not_found` | `project 'my-app' not found` |
+
+A 404 with no reason prints `project 'my-app' not found`. A tag that krci does
+not know shows its message as is; with only the status phrase, a 409 or a 400
+prints `platform rejected request: <status phrase>`.
+
+Refused before the call, exit `1`: `<name>` empty, `.` or `..`; a
+`<project>` that is not lowercase letters, digits and `-`; an empty
+`--from-commit` (`--from-commit requires a non-empty value`); a
+`--build-pipeline` or `--review-pipeline` that is not a DNS-1123 name
+(lowercase letters, digits, `-` and `.`). The API checks the Git branch name
+rules and refuses a name over 253 characters with `invalid_input`.

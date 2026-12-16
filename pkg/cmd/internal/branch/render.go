@@ -1,13 +1,14 @@
-// Package branch holds the table row and the detail view of a Branch, shared
-// by "krci branch list" and "krci branch get".
+// Package branch holds the table row and the output of one Branch.
 package branch
 
 import (
 	"io"
 
+	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/internal/ptr"
+	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
 var Headers = []string{"NAME", "DEFAULT", "RELEASE", "STATUS", "READY", "STALE"}
@@ -20,7 +21,13 @@ func Row(b *portal.Branch) []output.Cell {
 	}
 }
 
-func RenderDetail(w io.Writer, isTTY bool, b *portal.Branch) error {
+func PresentBranch(ios *iostreams.IOStreams, format string, b *portal.Branch) error {
+	return render.RenderBare(ios, format, b, func(w io.Writer, isTTY bool) error {
+		return renderDetail(w, isTTY, b)
+	})
+}
+
+func renderDetail(w io.Writer, isTTY bool, b *portal.Branch) error {
 	portalURL := ptr.Deref(b.PortalURL, "")
 
 	return output.PrintDetailLines(w, isTTY, []output.DetailLine{

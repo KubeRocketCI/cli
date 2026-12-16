@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "CONFLICT",
+    "reason": "project_frozen",
+    "message": "The Project my-app is frozen. A platform administrator unfreezes it."
+  }
+}

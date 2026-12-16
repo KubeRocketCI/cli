@@ -110,7 +110,9 @@ func TestReasonTables_AreTagsOfTheContractCopy(t *testing.T) {
 		t.Fatal("contract copy has no x-krci-reasons")
 	}
 
-	for name, table := range map[string]reasonTable{"build": buildReasons, "start": startReasons} {
+	for name, table := range map[string]reasonTable{
+		"build": buildReasons, "start": startReasons, "branch create": branchCreateReasons,
+	} {
 		for reason := range table {
 			if !tags[reason] {
 				t.Errorf("%s reason %q is not a tag of the contract copy", name, reason)

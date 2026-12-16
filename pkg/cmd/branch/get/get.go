@@ -3,7 +3,6 @@ package get
 
 import (
 	"context"
-	"io"
 
 	"github.com/spf13/cobra"
 
@@ -94,7 +93,5 @@ func getRun(ctx context.Context, opts *GetOptions) error {
 		return render.HandleAuthError(err)
 	}
 
-	return render.RenderBare(opts.IO, opts.OutputFormat, b, func(w io.Writer, isTTY bool) error {
-		return branch.RenderDetail(w, isTTY, b)
-	})
+	return branch.PresentBranch(opts.IO, opts.OutputFormat, b)
 }
