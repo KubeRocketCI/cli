@@ -3,6 +3,14 @@
 Changes of `krci` that a user or a script sees, by release. `CHANGELOG.md` lists
 every commit of a tag; this guide lists what a script or a user must change.
 
+## v0.25.0
+
+### All commands
+
+- Changed: krci pins KubeRocketCI API contract 3.1.0. A Portal of API contract
+  3.0.0 serves every command but `branch create`. The `auth status` messages
+  name `krci API contract 3.1.0`.
+
 ## v0.24.0
 
 ### All commands

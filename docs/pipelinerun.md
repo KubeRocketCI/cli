@@ -21,7 +21,7 @@ or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
 `-o`) — see below.
 
 `list`, `get`, `logs`, `start`, `stop` and `project build` need KubeRocketCI
-3.17 or later (krci-portal 0.11.0 or later, API contract 3.0.0). What
+3.17 or later (krci-portal 0.11.0 or later, API contract 3.1.0). What
 KubeRocketCI 3.15 and 3.16 answer: [Portal version](../README.md#portal-version).
 
 ## Namespace

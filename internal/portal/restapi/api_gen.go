@@ -511,6 +511,24 @@ type BranchListParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// BranchCreateJSONBody defines parameters for BranchCreate.
+type BranchCreateJSONBody struct {
+	// BuildPipeline Default: the Build pipeline of the Default Branch, or the name derived from the Git server and the Project. The call does not check that the Pipeline exists.
+	BuildPipeline *string `json:"buildPipeline,omitempty"`
+
+	// FromCommit A Git branch name or a commit hash to start from. The call sends it to the codebase operator unchanged and checks no reference: an unknown reference shows in `status` and `message` of the Branch. Default: the Git branch name of the Default Branch.
+	FromCommit *string `json:"fromCommit,omitempty"`
+
+	// Name The Git branch name of the new Branch.
+	Name string `json:"name"`
+
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `json:"namespace,omitempty"`
+
+	// ReviewPipeline Default: the Review pipeline of the Default Branch, or the name derived from the Git server and the Project. The call does not check that the Pipeline exists.
+	ReviewPipeline *string `json:"reviewPipeline,omitempty"`
+}
+
 // BranchGetParams defines parameters for BranchGet.
 type BranchGetParams struct {
 	// Namespace Default: the default namespace of the Portal.
@@ -656,6 +674,9 @@ type PipelineRunStartJSONRequestBody PipelineRunStartJSONBody
 // PipelineRunUpdateJSONRequestBody defines body for PipelineRunUpdate for application/json ContentType.
 type PipelineRunUpdateJSONRequestBody PipelineRunUpdateJSONBody
 
+// BranchCreateJSONRequestBody defines body for BranchCreate for application/json ContentType.
+type BranchCreateJSONRequestBody BranchCreateJSONBody
+
 // PipelineRunBuildJSONRequestBody defines body for PipelineRunBuild for application/json ContentType.
 type PipelineRunBuildJSONRequestBody PipelineRunBuildJSONBody
 
@@ -783,6 +804,11 @@ type ClientInterface interface {
 
 	// BranchList request
 	BranchList(ctx context.Context, project string, params *BranchListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BranchCreateWithBody request with any body
+	BranchCreateWithBody(ctx context.Context, project string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	BranchCreate(ctx context.Context, project string, body BranchCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// BranchGet request
 	BranchGet(ctx context.Context, project string, branch string, params *BranchGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1009,6 +1035,30 @@ func (c *Client) ProjectGet(ctx context.Context, project string, params *Project
 
 func (c *Client) BranchList(ctx context.Context, project string, params *BranchListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBranchListRequest(c.Server, project, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BranchCreateWithBody(ctx context.Context, project string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBranchCreateRequestWithBody(c.Server, project, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BranchCreate(ctx context.Context, project string, body BranchCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBranchCreateRequest(c.Server, project, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2282,6 +2332,53 @@ func NewBranchListRequest(server string, project string, params *BranchListParam
 	return req, nil
 }
 
+// NewBranchCreateRequest calls the generic BranchCreate builder with application/json body
+func NewBranchCreateRequest(server string, project string, body BranchCreateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewBranchCreateRequestWithBody(server, project, "application/json", bodyReader)
+}
+
+// NewBranchCreateRequestWithBody generates requests for BranchCreate with any type of body
+func NewBranchCreateRequestWithBody(server string, project string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project", runtime.ParamLocationPath, project)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/projects/%s/branches", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewBranchGetRequest generates requests for BranchGet
 func NewBranchGetRequest(server string, project string, branch string, params *BranchGetParams) (*http.Request, error) {
 	var err error
@@ -3369,6 +3466,11 @@ type ClientWithResponsesInterface interface {
 	// BranchListWithResponse request
 	BranchListWithResponse(ctx context.Context, project string, params *BranchListParams, reqEditors ...RequestEditorFn) (*BranchListResponse, error)
 
+	// BranchCreateWithBodyWithResponse request with any body
+	BranchCreateWithBodyWithResponse(ctx context.Context, project string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BranchCreateResponse, error)
+
+	BranchCreateWithResponse(ctx context.Context, project string, body BranchCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*BranchCreateResponse, error)
+
 	// BranchGetWithResponse request
 	BranchGetWithResponse(ctx context.Context, project string, branch string, params *BranchGetParams, reqEditors ...RequestEditorFn) (*BranchGetResponse, error)
 
@@ -4260,6 +4362,66 @@ func (r BranchListResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r BranchListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type BranchCreateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		// Available True when the status is `created` and the Branch is not stale. The build call starts a build only then.
+		Available     bool                      `json:"available"`
+		BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+		// Default True when the name is equal to the `defaultBranch` of the Project.
+		Default bool `json:"default"`
+
+		// LastSuccessfulBuild Build number. Null before the first successful build.
+		LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+		// Message The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.
+		Message nullable.Nullable[string] `json:"message"`
+
+		// Name The Git branch name. It identifies the Branch in its Project.
+		Name string `json:"name"`
+
+		// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+		PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+		Project          string                    `json:"project"`
+		Release          bool                      `json:"release"`
+		ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+		SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+		// Stale True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it.
+		Stale bool `json:"stale"`
+
+		// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+		Status nullable.Nullable[string] `json:"status"`
+
+		// Version Null when the versioning type of the Project gives a Branch no version.
+		Version nullable.Nullable[string] `json:"version"`
+	}
+	JSON400 *ErrorBADREQUEST
+	JSON401 *ErrorUNAUTHORIZED
+	JSON403 *ErrorFORBIDDEN
+	JSON404 *ErrorNOTFOUND
+	JSON409 *ErrorCONFLICT
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// Status returns HTTPResponse.Status
+func (r BranchCreateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BranchCreateResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -5169,6 +5331,23 @@ func (c *ClientWithResponses) BranchListWithResponse(ctx context.Context, projec
 		return nil, err
 	}
 	return ParseBranchListResponse(rsp)
+}
+
+// BranchCreateWithBodyWithResponse request with arbitrary body returning *BranchCreateResponse
+func (c *ClientWithResponses) BranchCreateWithBodyWithResponse(ctx context.Context, project string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BranchCreateResponse, error) {
+	rsp, err := c.BranchCreateWithBody(ctx, project, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBranchCreateResponse(rsp)
+}
+
+func (c *ClientWithResponses) BranchCreateWithResponse(ctx context.Context, project string, body BranchCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*BranchCreateResponse, error) {
+	rsp, err := c.BranchCreate(ctx, project, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBranchCreateResponse(rsp)
 }
 
 // BranchGetWithResponse request returning *BranchGetResponse
@@ -6475,6 +6654,106 @@ func ParseBranchListResponse(rsp *http.Response) (*BranchListResponse, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBranchCreateResponse parses an HTTP response from a BranchCreateWithResponse call
+func ParseBranchCreateResponse(rsp *http.Response) (*BranchCreateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BranchCreateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			// Available True when the status is `created` and the Branch is not stale. The build call starts a build only then.
+			Available     bool                      `json:"available"`
+			BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+			// Default True when the name is equal to the `defaultBranch` of the Project.
+			Default bool `json:"default"`
+
+			// LastSuccessfulBuild Build number. Null before the first successful build.
+			LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+			// Message The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.
+			Message nullable.Nullable[string] `json:"message"`
+
+			// Name The Git branch name. It identifies the Branch in its Project.
+			Name string `json:"name"`
+
+			// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+			PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+			Project          string                    `json:"project"`
+			Release          bool                      `json:"release"`
+			ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+			SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+			// Stale True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it.
+			Stale bool `json:"stale"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+
+			// Version Null when the versioning type of the Project gives a Branch no version.
+			Version nullable.Nullable[string] `json:"version"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorCONFLICT
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ErrorINTERNALSERVERERROR
