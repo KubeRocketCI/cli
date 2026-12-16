@@ -1258,6 +1258,9 @@ Rules:
 - One call of the API, answered `201`. The command does not wait:
   `available` is `false` in the answer. Read the branch with
   `krci branch get <project> <name>` until `available` is `true`.
+- Only `201` is success. Another `2xx`, such as `200`, exits `1` with
+  `creating branch: unexpected portal response: HTTP <status>, not 201`; its
+  body is not read.
 - Not idempotent: a second create of one name fails with `branch_exists`.
 - Under `-o json`, an error met after the flags and arguments are validated
   prints the [error envelope](#error-envelope) on stdout, with `reason` and
@@ -1311,7 +1314,8 @@ verb in [json-contract-inventory.md](json-contract-inventory.md).
 | `requestId` | The Portal error answer, any status, has an `x-request-id` header of 1 to 128 visible ASCII characters (`!` to `~`); absent or another value: omitted |
 
 Both are omitted for an error with no Portal error answer: no portal
-configured, no valid session, a network failure, a `201` that is not JSON.
+configured, no valid session, a network failure, a `201` that is not JSON, a
+`2xx` other than `201`.
 `reason` is the tag to key on, not `message`. The envelope verbs print neither
 field.
 
@@ -1334,6 +1338,7 @@ Common messages:
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <text>`; `<text>` is the `error.message` of a Portal error envelope, the HTTP status phrase when it has none; any other body is the first 200 bytes of the body, ending with `...` when cut |
 | Portal answers 200, or 201 for `pipelinerun start`, `project build` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
+| `branch create`: Portal answers a `2xx` other than `201`, e.g. `200` | `creating branch: unexpected portal response: HTTP <status>, not 201` |
 | Portal response body over 64 MiB (1 MiB for the config calls of `auth login`) | the verb's context, then `portal response too large: more than <n> bytes`                |
 | Network failure                              | the verb's context, then the transport error                                             |
 | Portal redirects to another host or port (an omitted port is the scheme's default), or from `https` to `http` | the verb's context, then `Get "<location>": redirect refused from <url> to <target>`; the target is not requested |
