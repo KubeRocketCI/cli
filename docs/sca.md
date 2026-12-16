@@ -16,15 +16,21 @@ credentials are required.
 | `sca findings <codebase>`        | Flat vulnerability listing (CVE-level), unpaginated, server-cap 1000 rows |
 
 All commands accept `-o, --output` with `table` (default) or `json`.
-The global flag `--namespace` (`-n`) has no effect here: the Dependency-Track
-calls take no namespace. The CLI still checks its value.
+The global flag `--namespace` (`-n`) has no effect on the Dependency-Track
+calls: they take no namespace. It sets the namespace of the Project read that
+`get`, `components` and `findings` make when `--branch` is omitted. The CLI
+checks its value.
+
+All commands need KubeRocketCI 3.17 or later. What KubeRocketCI 3.15 and 3.16
+answer: [Portal version](../README.md#portal-version).
 
 ### Codebase + branch addressing
 
 Every per-codebase verb takes a positional `<codebase>` and an optional
-`--branch`. When `--branch` is omitted, the Portal reads
-`Codebase.spec.defaultBranch` from Kubernetes and uses that value as the
-Dep-Track project "version". You can also supply an explicit branch name or
+`--branch`. When `--branch` is omitted, krci reads the Project of the codebase
+(`GET /rest/v1/projects/<codebase>`) and uses its `spec.defaultBranch` as the
+Dep-Track project "version": two Portal calls. With `--branch`, krci makes one
+call and does not read the Project. You can supply an explicit branch name or
 release tag.
 
 ### Severity filter (inclusive, server-side)
@@ -107,8 +113,11 @@ $ krci sca get infra-gitops --branch=release/9.9
 Error: project infra-gitops not found
 ```
 
-The same error is returned for a codebase that does not exist. With `--branch` the
-Portal queries Dependency-Track by name and version only and does not read the Codebase.
+The same error is returned for a codebase that does not exist. Without
+`--branch`, a codebase whose Project has no `spec.defaultBranch` exits `1` with
+`project <codebase> has no spec.defaultBranch configured — pass --branch explicitly`.
+With `--branch` the Portal queries Dependency-Track by name and version only and
+does not read the Codebase.
 `krci sca list --search=<codebase>` lists the versions Dependency-Track has.
 
 ## `sca components`

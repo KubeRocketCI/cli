@@ -103,6 +103,14 @@ Groups:       admin, developers, viewers
 The version messages show krci at API contract 2.4.1. A message names the
 portal version only when it is `major.minor.patch`.
 
+krci at API contract 3.x names the portal releases that serve it after
+`API contract 3.x`: `(KubeRocketCI 3.17 or later, krci-portal 0.11.0 or later)`.
+For a portal of API contract 2.6.0:
+
+```text
+portal API contract 2.6.0 does not match krci API contract 3.0.0; upgrade the portal to API contract 3.x (KubeRocketCI 3.17 or later, krci-portal 0.11.0 or later), or use a krci release for API contract 2.x
+```
+
 The stored session comes from `krci auth login` and is checked locally. Its
 ID token is the bearer; within 30 s of the token's `exp` the CLI refreshes it.
 The CLI needs a new ID token from each refresh. An IdP may omit it (OIDC Core

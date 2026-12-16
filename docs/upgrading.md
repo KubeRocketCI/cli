@@ -7,9 +7,15 @@ every commit of a tag; this guide lists what a script or a user must change.
 
 ### All commands
 
-- Changed: krci pins KubeRocketCI API contract 3.0.0. A Portal of API contract
-  2.x has no route for `pipelinerun start`, `pipelinerun stop` and
-  `project build`: `portal has no endpoint for this command (...); upgrade the portal`.
+- Changed: krci pins KubeRocketCI API contract 3.0.0: KubeRocketCI 3.17 or
+  later. A Portal of API contract 2.x or 1.x has no route for
+  `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar`:
+  `portal has no endpoint for this command (...); upgrade the portal`. Use krci
+  v0.23.0 or earlier with such a Portal.
+- Changed: `auth status` with `KRCI_TOKEN`, on a Portal of API contract 2.x or
+  with no `contractVersion`, names the Portal releases: `upgrade the portal to
+  API contract 3.x (KubeRocketCI 3.17 or later, krci-portal 0.11.0 or later)`;
+  see [auth.md](auth.md#exit-codes).
 
 ### `pipelinerun start`
 
@@ -47,6 +53,23 @@ every commit of a tag; this guide lists what a script or a user must change.
   `the default branch of project 'my-app' not found`.
 - Changed: `--branch .` and `--branch ..` fail before any call:
   `--branch must not be "." or ".."`.
+
+### `sca get`, `sca components`, `sca findings`
+
+- Changed: without `--branch`, krci reads the Project (`GET /rest/v1/projects/{project}`,
+  in the namespace of the command) and sends its `spec.defaultBranch`: two
+  calls. Before, one call, and the Portal read the default branch. With
+  `--branch`: one call.
+- Changed: `--namespace` sets the namespace of that Project read.
+- Changed: without `--branch`, a Project with no `spec.defaultBranch` fails with
+  `project my-app has no spec.defaultBranch configured — pass --branch explicitly`.
+- Unchanged: the JSON output and the not-found message.
+
+### `sca list`, `sonar list`, `sonar get`, `sonar gate`, `sonar issues`
+
+- Changed: the routes moved to `/rest/v1/sca/projects` and
+  `/rest/v1/sonar/projects[/{projectKey}[/quality-gate|/issues]]`. The output
+  and the flags are unchanged.
 
 ## v0.23.0
 
