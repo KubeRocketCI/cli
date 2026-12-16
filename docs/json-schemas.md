@@ -1627,10 +1627,12 @@ Rules:
   letters, digits, `-` and `.`, at most 253 characters.
 - The calls go one at a time, in the order of the names; a `failed` result
   does not stop the next call.
-- Any other error of the call of one run (an error answer such as `400`, `403`
-  or `500`, a network error, a `200` that is not JSON) gives that run
+- An error answer of the call of one run (such as `400`, `403` or `500`, a
+  `200` that is not JSON) gives that run
   `{"namespace": "<namespace of the command>", "name": "<name>", "result":
   "failed", "reason": "error"}`; the next call goes on.
-- A `401` or an interrupt ends the command: stdout is empty, stderr has the
-  error, no later name is sent. The runs of the calls before may be stopping.
+- A `401`, the route-missing `404` of the Portal web server, a call that got no
+  HTTP answer (connection error, timeout) or an interrupt ends the command:
+  stdout is empty, stderr has the error, no later name is sent. The runs of the
+  calls before may be stopping.
 

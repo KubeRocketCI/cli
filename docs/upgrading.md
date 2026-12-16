@@ -33,11 +33,13 @@ every commit of a tag; this guide lists what a script or a user must change.
 - Changed: more than 100 names fails before any call with
   `at most 100 pipeline run names, got <n>`. Before: the API message
   ``The input is not valid. `runs` must have 100 or fewer items.``
-- Changed: an error of the call of one run (an error answer such as `500` or
-  `403`, a network error) gives that run `failed` with reason `error`, and the
-  next call goes on; the command exits `1`. Before: one call for all names, and
-  an error answer printed nothing. A `401` still ends the command with no
-  output.
+- Changed: an error answer of the call of one run (such as `500` or `403`)
+  gives that run `failed` with reason `error`, and the next call goes on; the
+  command exits `1`. Before: one call for all names, and an error answer
+  printed nothing.
+- Changed: a `401`, a route-missing `404` (`portal has no endpoint for this
+  command (...); upgrade the portal`) and a call that got no HTTP answer
+  (connection error, timeout) end the command with that error and no output.
 
 ### `project build`
 

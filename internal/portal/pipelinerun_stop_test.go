@@ -194,7 +194,7 @@ func TestStop_AnErrorAnswerOfOneRunIsItsFailedResult(t *testing.T) {
 			`{"error":{"code":"BAD_REQUEST","reason":"invalid_input","message":"The input is not valid."}}`,
 			"application/json"},
 		"forbidden":         {http.StatusForbidden, `{"error":{"code":"FORBIDDEN"}}`, "application/json"},
-		"route missing":     {http.StatusNotFound, fastifyRouteMissing, "application/json"},
+		"not found":         {http.StatusNotFound, `{"error":{"code":"NOT_FOUND"}}`, "application/json"},
 		"bad gateway":       {http.StatusBadGateway, `bad gateway`, "text/html"},
 		"unexpected status": {http.StatusTeapot, ``, "text/plain"},
 		"web page":          {http.StatusOK, `<html></html>`, "text/html"},
@@ -223,38 +223,86 @@ func TestStop_AnErrorAnswerOfOneRunIsItsFailedResult(t *testing.T) {
 	}
 }
 
-func TestStop_ATransportErrorOfOneRunIsItsFailedResult(t *testing.T) {
+func TestStop_AMissingRouteEndsTheCommand(t *testing.T) {
 	t.Parallel()
 
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		name := strings.TrimPrefix(r.URL.Path, pathPipelineRuns+"/")
-		if name == "b" {
-			hj, ok := w.(http.Hijacker)
-			require.True(t, ok)
+	s, paths := stopSecondAnswers(t, http.StatusNotFound, fastifyRouteMissing, "application/json")
 
-			conn, _, err := hj.Hijack()
+	answer, err := s.Stop(t.Context(), []string{"a", "b", "c"})
+	require.ErrorIs(t, err, ErrPortalUnsupported)
+	assert.Nil(t, answer)
+	assert.Equal(t, []string{pathPipelineRuns + "/a", pathPipelineRuns + "/b"}, *paths, "no call after the missing route")
+}
+
+func TestStop_ANoAnswerOfOneRunEndsTheCommand(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		timeout time.Duration
+		serve   func(t *testing.T, w http.ResponseWriter, r *http.Request)
+	}{
+		"connection closed": {
+			timeout: 5 * time.Second,
+			serve: func(t *testing.T, w http.ResponseWriter, _ *http.Request) {
+				t.Helper()
+
+				hj, ok := w.(http.Hijacker)
+				require.True(t, ok)
+
+				conn, _, err := hj.Hijack()
+				require.NoError(t, err)
+				_ = conn.Close()
+			},
+		},
+		"timeout": {
+			timeout: 100 * time.Millisecond,
+			serve: func(_ *testing.T, _ http.ResponseWriter, r *http.Request) {
+				_, _ = io.Copy(io.Discard, r.Body)
+				<-r.Context().Done()
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				mu    sync.Mutex
+				paths []string
+			)
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				paths = append(paths, r.URL.Path)
+				mu.Unlock()
+
+				runName := strings.TrimPrefix(r.URL.Path, pathPipelineRuns+"/")
+				if runName == "b" {
+					tt.serve(t, w, r)
+
+					return
+				}
+
+				writeJSON(w, http.StatusOK, `{"namespace":"ns","name":"`+runName+`","result":"stopping"}`)
+			}))
+			t.Cleanup(srv.Close)
+
+			client, err := NewRestClient(srv.URL, tt.timeout)
 			require.NoError(t, err)
-			_ = conn.Close()
 
-			return
-		}
+			answer, err := NewPipelineRunService(client, "team-b").Stop(t.Context(), []string{"a", "b", "c"})
+			require.Error(t, err)
+			require.NotErrorIs(t, err, ErrUnauthorized)
+			assert.Contains(t, err.Error(), `"b"`)
+			assert.Nil(t, answer)
 
-		writeJSON(w, http.StatusOK, `{"namespace":"ns","name":"`+name+`","result":"stopping"}`)
-	}))
-	t.Cleanup(srv.Close)
+			mu.Lock()
+			defer mu.Unlock()
 
-	client, err := NewRestClient(srv.URL, 5*time.Second)
-	require.NoError(t, err)
-
-	answer, err := NewPipelineRunService(client, "team-b").Stop(t.Context(), []string{"a", "b", "c"})
-	require.NoError(t, err)
-
-	require.Len(t, answer.Results, 3)
-	assert.Equal(t, PipelineRunStopSummary{Stopping: 2, Failed: 1}, answer.Summary)
-
-	b := answer.Results[1]
-	assert.Equal(t, []string{"team-b", "b", StopResultFailed, "error"}, []string{b.Namespace, b.Name, b.Result, b.Reason},
-		"the namespace of the failed result is the namespace of the command")
+			assert.Equal(t, []string{pathPipelineRuns + "/a", pathPipelineRuns + "/b"}, paths, "no call after the lost answer")
+		})
+	}
 }
 
 func TestStop_UnauthorizedEndsTheCommand(t *testing.T) {

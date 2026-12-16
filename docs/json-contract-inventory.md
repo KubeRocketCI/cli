@@ -412,6 +412,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-stop-name)
 | namespace-flag | `krci pipelinerun stop build-my-app-main-r1n2g -n team-b -o json` | 0 | bare | empty |
 | permission-denied | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | bare | `Error: 1 of 2 pipeline runs failed to stop` |
 | unauthorized | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| route-missing | `krci pipelinerun stop build-my-app-main-r1n2g review-my-app-main-r3n4g -o json` | 1 | empty | `Error: portal has no endpoint for this command (Route PATCH:/rest/v1/pipelineruns/review-my-app-main-r3n4g not found); upgrade the portal` |
 | no-names | `krci pipelinerun stop -o json` | 1 | empty | `Error: requires at least one pipeline run name\n\nUsage: krci pipelinerun stop <name>... [flags]\n\nHint: to find run names: krci pipelinerun list` |
 | invalid-name | `krci pipelinerun stop build-my-app-main-r1n2g My_Run -o json` | 1 | empty | `Error: <name> "My_Run" must be a valid DNS-1123 name: lowercase alphanumeric, '-' and '.'` |
 | unknown-format | `krci pipelinerun stop build-my-app-main-r1n2g -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |

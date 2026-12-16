@@ -45,10 +45,11 @@ The answer has one result for each run: stopping (the stop is sent), skipped
 failed (for example, no permission), with a reason, and a summary of the
 counts. The command exits 1 when one or more runs failed; stopping and skipped
 are a success. A wrong name or namespace gives skipped with reason not_found
-and exits 0: a script reads the results. Any other error of the call of a run
-(an error answer, a network error) gives that run failed with reason error, and
-the next call goes on. A rejected token ends the command with that error and
-prints no results; the runs of the calls before it may be stopping.`,
+and exits 0: a script reads the results. Any other error answer of the call of
+a run gives that run failed with reason error, and the next call goes on. A
+rejected token, a Portal with no endpoint for the command and a call that got no
+answer (connection error, timeout) end the command with that error and print no
+results; the runs of the calls before it may be stopping.`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				return nil

@@ -57,8 +57,9 @@ func (r PipelineRunStopResult) MarshalJSON() ([]byte, error) {
 }
 
 // Stop sends `PATCH /rest/v1/pipelineruns/{name}` with state stopped, one call
-// per unique name, in order. ErrUnauthorized and a done ctx end the loop and
-// are returned. Any other error is the `failed` result of that run, reason
+// per unique name, in order. A call with no HTTP answer (a connection error, a
+// timeout, a done ctx), ErrUnauthorized and ErrPortalUnsupported end the loop
+// and are returned. Any other error is the `failed` result of that run, reason
 // `error`.
 func (s *PipelineRunService) Stop(ctx context.Context, names []string) (*PipelineRunStop, error) {
 	names = uniqueNames(names)
@@ -67,12 +68,20 @@ func (s *PipelineRunService) Stop(ctx context.Context, names []string) (*Pipelin
 	for _, name := range names {
 		r, err := s.stopRun(ctx, name)
 
-		switch {
-		case errors.Is(err, ErrUnauthorized):
-			return nil, err
-		case ctx.Err() != nil:
-			return nil, ctx.Err()
-		case err != nil:
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+
+			var noAnswer *noAnswerError
+
+			switch {
+			case errors.As(err, &noAnswer):
+				return nil, noAnswer.err
+			case errors.Is(err, ErrUnauthorized), errors.Is(err, ErrPortalUnsupported):
+				return nil, err
+			}
+
 			r = &PipelineRunStopResult{Namespace: s.namespace, Name: name, Result: StopResultFailed, Reason: StopReasonError}
 		}
 
@@ -99,11 +108,27 @@ func (s *PipelineRunService) stopRun(ctx context.Context, name string) (*Pipelin
 		State:     restapi.Stopped,
 	})
 	if err != nil {
-		return nil, withContext(err, "stopping pipeline run %q", name)
+		err = withContext(err, "stopping pipeline run %q", name)
+
+		for _, answered := range []error{ErrUnexpectedResponse, ErrResponseTooLarge, ErrRedirectRefused} {
+			if errors.Is(err, answered) {
+				return nil, err
+			}
+		}
+
+		return nil, &noAnswerError{err: err}
 	}
 
 	return decodeTagged[PipelineRunStopResult](resp.StatusCode(), resp.Body, "pipeline run stop")
 }
+
+// noAnswerError marks a call that got no HTTP answer. A web page, an answer
+// over the size cap and a refused redirect are answers.
+type noAnswerError struct{ err error }
+
+func (e *noAnswerError) Error() string { return e.err.Error() }
+
+func (e *noAnswerError) Unwrap() error { return e.err }
 
 func uniqueNames(names []string) []string {
 	seen := make(map[string]bool, len(names))
