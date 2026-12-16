@@ -44,8 +44,9 @@ func TestList_PageBounds(t *testing.T) {
 		want string
 	}{
 		{[]string{"--page", "0"}, "--page must be >= 1"},
-		{[]string{"--page-size", "0"}, "--page-size must be between 1 and 500"},
-		{[]string{"--page-size", "1000"}, "--page-size must be between 1 and 500"},
+		{[]string{"--page-size", "0"}, "--page-size must be between 1 and 100"},
+		{[]string{"--page-size", "101"}, "--page-size must be between 1 and 100"},
+		{[]string{"--page-size", "500"}, "--page-size must be between 1 and 100"},
 	}
 	for _, tc := range cases {
 		cmd := NewCmdList(cmdtest.NewFactory(), nil)

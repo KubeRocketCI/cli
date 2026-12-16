@@ -67,6 +67,12 @@ every commit of a tag; this guide lists what a script or a user must change.
   `--branch must not be "." or ".."`.
 - Unchanged: the JSON output and the not-found message.
 
+### `sca list`, `sca components`
+
+- Changed (breaking): `--page-size` takes 1 to 100. A value from 101 to 500
+  fails before any call: `--page-size must be between 1 and 100`. Before: krci
+  accepted up to 500 and the Portal lowered a value above 100 to 100.
+
 ### `sca list`, `sonar list`, `sonar get`, `sonar gate`, `sonar issues`
 
 - Changed: the routes moved to `/rest/v1/sca/projects` and

@@ -56,7 +56,7 @@ loyalty-api      develop    APPLICATION    yes      6h ago        0.0    0/0/0/0
 2 projects, page 1 of 1 (page-size 25)
 ```
 
-Flags: `--search`, `--page`, `--page-size` (max 500), `--include-inactive`,
+Flags: `--search`, `--page`, `--page-size` (1 to 100), `--include-inactive`,
 `--include-children`. Defaults exclude inactive projects and child versions
 to match the Portal UI.
 
@@ -134,6 +134,8 @@ commons-text             1.9        1.13.1    yes        Apache-2.0   5.5    0/1
 
 2 components, page 1 of 1 (page-size 50)
 ```
+
+`--page` starts at 1; `--page-size` takes 1 to 100 (default 50).
 
 Combined filters are **AND** — `--only-outdated`, `--only-direct`, and
 `--severity` are all applied server-side. The portal auto-pages across the
