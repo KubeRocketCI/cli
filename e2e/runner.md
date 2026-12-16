@@ -43,7 +43,7 @@ run the command, compare to the expectation, report.
 
 - id:       {{ID}}
 - command:  {{COMMAND}}
-- env:      {{ENV_CLASS}}          # offline | auth | portal
+- env:      {{ENV_CLASS}}          # offline | auth | portal | portal-write
 - setup:    {{SETUP}}
 - expect:   {{EXPECT}}              # the assertion contract — see below
 
@@ -145,6 +145,7 @@ Rules:
 - **Substitute** placeholders in agent briefs:
   - `{{PROJECT}}`, `{{PR}}`, `{{RUN_NAME}}` come from the batch config
     (not the table) so that the same table drives different environments.
+  - `{{RUN_ID}}` is one value per run, `date +%s`, the same in every row.
 - **Sanitize agent output** — haiku agents sometimes leak prose before
   the JSON despite the strict "first byte must be `{`" rule. Before
   parsing, strip everything up to the last line that begins with `{`.
@@ -155,6 +156,13 @@ Rules:
   *and every PASS whose predicates include a regex or ANSI-sensitive
   match* via a deterministic shell harness (single bash script, no LLM).
   Any disagreement between agent and shell counts as a `FAIL`.
+  Never re-run a `portal-write` row: a second run creates its objects again
+  or fails on those of the first. Its agent verdict stands; check a FAIL of
+  it by hand from the agent's `stdout`, `stderr` and `exit`.
+- **List created objects** — after `portal-write` rows, print the names in
+  their Setup column after `creates`, for every dispatched row whatever its
+  verdict, and the cleanup command of
+  [README.md](./README.md#cleanup-of-portal-write-rows) with those names.
 - **Aggregate** the JSON verdicts into a summary:
   `N pass · M fail · K skip · L protocol_error` + a table of failures
   with the first failing predicate and a stderr excerpt.
@@ -166,6 +174,10 @@ Rules:
   anything that writes to `~/.config/krci/` is out of scope for these
   tables — cover those in a dedicated, serial suite. Exception: rows that run
   under `HOME=$(mktemp -d)` and fail argument validation.
+- A row that creates an object in the cluster has env `portal-write`. It runs
+  only when named (the filter `portal-write` or its row ID), is never
+  re-run, puts `{{RUN_ID}}` in each name it creates, and names those objects
+  in its Setup column after `creates`. A row of env `portal` creates nothing.
 - Time-dependent output (relative timestamps like `1h ago`) is matched
   with loose regexes, not literal strings.
 - Name-dependent output (an actual pipeline run name) is always

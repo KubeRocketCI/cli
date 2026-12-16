@@ -1,6 +1,6 @@
 ---
 description: Run e2e tests for a krci command group via haiku agents
-argument-hint: [group|all] [offline|portal|ROW_ID]
+argument-hint: [group|all] [offline|portal|portal-write|ROW_ID]
 allowed-tools: Read, Write, Grep, Glob, Agent, AskUserQuestion, Bash(ls:*), Bash(test:*), Bash(cat:*), Bash(grep:*), Bash(find:*), Bash(sed:*), Bash(sort:*), Bash(head:*), Bash(jq:*), Bash(date:*), Bash(echo:*), Bash(make:*), Bash(./dist/krci:*), Bash(dist/krci:*)
 ---
 
@@ -9,9 +9,10 @@ Usage:
   /e2e pipelinerun               # every row in one group
   /e2e pipelinerun offline       # only offline rows in one group
   /e2e pipelinerun PR-GE-01      # one specific row
-  /e2e all                       # every row across every group
+  /e2e all                       # every row across every group, portal-write rows excluded
   /e2e all offline               # every offline row across every group
   /e2e all portal                # every portal row across every group
+  /e2e branch portal-write       # the rows that create objects in the cluster
 Prerequisites:
   - dist/krci (built via `make build` on demand if missing)
   - krci auth status == Authenticated (for portal rows)
@@ -60,11 +61,14 @@ Auth status (only consulted when portal rows are selected):
 3. For each group in the resolved set:
    a. Read `e2e/<group>/test-cases.md`.
    b. Select rows by `$2`:
-      - empty → all rows
+      - empty → all rows except those whose `Env` column is `portal-write`
       - `offline` → rows whose `Env` column is `offline`
       - `portal` → rows whose `Env` column is `portal`
-      - a row ID like `PR-GE-01` → exactly that row (only valid when
-        `$1` is a single group, not `all` — reject otherwise)
+      - `portal-write` → rows whose `Env` column is `portal-write`: they
+        create objects in the cluster that the CLI cannot delete
+      - a row ID like `PR-GE-01` → exactly that row, also one of env
+        `portal-write` (only valid when `$1` is a single group, not
+        `all` — reject otherwise)
       - anything else → explain valid filters and exit
    c. Load fixtures from `e2e/<group>/fixtures.env`. If the file is
       missing **and** at least one selected row references a
@@ -83,12 +87,14 @@ Auth status (only consulted when portal rows are selected):
       - Never edit values silently; never invent data for variables
         the portal didn't yield.
    d. Substitute `{{PLACEHOLDER}}` values from the loaded fixtures into
-      each selected row's command and expect predicates.
+      each selected row's command, setup and expect predicates.
+      `{{RUN_ID}}` is not in the fixtures: run `date +%s` once per run,
+      before the first group, and use that value in every row.
    e. If a placeholder is still unset, mark the row `SKIP` with reason
       `fixture {{NAME}} not set` — do not dispatch.
-   f. If the row has `Env = portal` and the auth preflight shows
-      anything other than `Status: Authenticated`, mark it `SKIP`
-      with reason `auth preflight failed`.
+   f. If the row has `Env` `portal` or `portal-write` and the auth
+      preflight shows anything other than `Status: Authenticated`, mark
+      it `SKIP` with reason `auth preflight failed`.
 
 4. After iterating all groups, dispatch **every surviving row across
    every group in a single assistant turn** as parallel Agent tool
@@ -105,9 +111,13 @@ Auth status (only consulted when portal rows are selected):
    prose despite the rule. If parsing still fails, classify that row
    `AGENT_PROTOCOL_ERROR`.
 
+6. Never dispatch a `portal-write` row twice in one run, and never re-run
+   it in a shell harness: a second run creates its objects again or fails
+   on those of the first.
+
 ## Output format
 
-Exactly three (or four, for multi-group runs) sections, nothing else:
+The sections below, in this order, nothing else:
 
 1. **Headline** — one line, totals across all groups:
    `<N> PASS · <M> FAIL · <K> SKIP · <P> PROTOCOL_ERROR`
@@ -121,6 +131,13 @@ Exactly three (or four, for multi-group runs) sections, nothing else:
 
 4. **Skip ledger** — omit if `K == 0`. Markdown table with columns
    `ID`, `reason`.
+
+5. **Created objects** — omit if no `portal-write` row was dispatched.
+   The `{{RUN_ID}}` of the run, then each name after `creates` in the
+   Setup column of every dispatched `portal-write` row, whatever its
+   verdict, then the cleanup command of `e2e/README.md` §"Cleanup of
+   `portal-write` rows" with the namespace, the project and those names
+   filled from the fixtures. Print it; never run it.
 
 A red row is a bug to fix, not a state to catalogue. Never dump the full
 stdout/stderr of every agent. Never invent values to hide a SKIP. Never
