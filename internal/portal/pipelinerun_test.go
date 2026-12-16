@@ -709,6 +709,5 @@ func TestCheckResponse_UntaggedErrorFallsBack(t *testing.T) {
 
 	err := checkResponse(http.StatusInternalServerError,
 		[]byte(`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`))
-	require.EqualError(t, err, `portal returned HTTP 500: `+
-		`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`)
+	require.EqualError(t, err, `portal returned HTTP 500: Internal Server Error`)
 }

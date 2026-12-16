@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1",
   "error": {
-    "message": "upstream service unavailable: {\"error\":{\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"Internal Server Error\"}}",
+    "message": "upstream service unavailable: Internal Server Error",
     "requestId": "0f8fad5b-d9cb-469f-a165-70867728950e"
   }
 }

@@ -66,8 +66,22 @@ func checkResponse(statusCode int, body []byte) error {
 	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
 		return upstreamUnavailableError(statusCode, body)
 	default:
-		return fmt.Errorf("portal returned HTTP %d: %s", statusCode, truncateBody(body))
+		return fmt.Errorf("portal returned HTTP %d: %s", statusCode, errorBodyText(statusCode, body))
 	}
+}
+
+func errorBodyText(statusCode int, body []byte) string {
+	var env struct {
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+
+	if err := json.Unmarshal(body, &env); err != nil || env.Error == nil {
+		return truncateBody(body)
+	}
+
+	return cmp.Or(env.Error.Message, http.StatusText(statusCode))
 }
 
 // upstreamUnavailableError wraps ErrUpstreamUnavailable with the Portal's
@@ -214,8 +228,8 @@ func parseErrorEnvelope(body []byte) (reason, message string) {
 
 // platformStatusError maps the statuses the portal forwards from Kubernetes
 // without a stable reason tag: admission-class 4xx to ErrPlatformReject with
-// the static phrase, 500 to ErrUpstreamUnavailable with the truncated body.
-// nil for every other status.
+// the static phrase, 500 to ErrUpstreamUnavailable with errorBodyText. nil
+// for every other status.
 func platformStatusError(statusCode int, body []byte) error {
 	switch statusCode {
 	case http.StatusBadRequest, http.StatusRequestTimeout, http.StatusConflict,
@@ -223,7 +237,7 @@ func platformStatusError(statusCode int, body []byte) error {
 		_, message := parseErrorEnvelope(body)
 		return fmt.Errorf("%w: %s", ErrPlatformReject, cmp.Or(message, http.StatusText(statusCode)))
 	case http.StatusInternalServerError:
-		return fmt.Errorf("%w: %s", ErrUpstreamUnavailable, truncateBody(body))
+		return fmt.Errorf("%w: %s", ErrUpstreamUnavailable, errorBodyText(statusCode, body))
 	}
 
 	return nil
