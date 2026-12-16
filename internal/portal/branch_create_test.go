@@ -216,6 +216,48 @@ func TestBranchService_Create_RejectsACreatedAnswerThatIsNotJSON(t *testing.T) {
 	assert.Nil(t, got)
 }
 
+func TestBranchService_Create_ExistsHintQuotesTheNameForTheShell(t *testing.T) {
+	t.Parallel()
+
+	const exists = "The Project my-app has a Branch with this Git branch."
+
+	for name, want := range map[string]string{
+		"feat/x":         "Check: krci branch get my-app feat/x",
+		"fix(#12)":       "Check: krci branch get my-app 'fix(#12)'",
+		"it's":           `Check: krci branch get my-app 'it'\''s'`,
+		"feat/a b":       "Check: krci branch get my-app 'feat/a b'",
+		"v1.0+build@x,y": "Check: krci branch get my-app v1.0+build@x,y",
+	} {
+		svc, _ := createServer(t, http.StatusConflict, portalErrorBody("CONFLICT", "branch_exists", exists))
+
+		_, err := svc.Create(context.Background(), createProject, BranchCreateInput{Name: name})
+		require.ErrorIs(t, err, ErrBranchExists, name)
+		assert.EqualError(t, err, exists+" "+want, name)
+	}
+}
+
+func TestShellArg(t *testing.T) {
+	t.Parallel()
+
+	for in, want := range map[string]string{
+		"main":                  "main",
+		"release/1.0":           "release/1.0",
+		"a-b_c.d/e@f%g+h=i:j,k": "a-b_c.d/e@f%g+h=i:j,k",
+		"":                      "''",
+		"fix(#12)":              "'fix(#12)'",
+		"a b":                   "'a b'",
+		"$HOME":                 "'$HOME'",
+		"a;b":                   "'a;b'",
+		"`x`":                   "'`x`'",
+		"it's":                  `'it'\''s'`,
+		"'":                     `''\'''`,
+		"é":                     "'é'",
+		"a\nb":                  "'a\nb'",
+	} {
+		assert.Equal(t, want, shellArg(in), "%q", in)
+	}
+}
+
 func TestBranchService_Create_AnotherSuccessStatusIsUnexpected(t *testing.T) {
 	t.Parallel()
 

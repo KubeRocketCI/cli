@@ -158,7 +158,10 @@ Errors, besides the table of [Errors](#errors):
 
 krci appends `Check: krci branch get <project> <name>` to the message of
 `branch_exists`: `<message> Check: krci branch get my-app feature/login`. A
-Portal that sends only the HTTP status phrase gives the krci text:
+`<name>` or `<project>` with a character other than letters, digits and
+`._/@%+=:,-` is in single quotes for a POSIX shell, a `'` in it as `'\''`:
+`Check: krci branch get my-app 'fix(#12)'`. A Portal that sends only the HTTP
+status phrase gives the krci text:
 
 | Tag | Message |
 |---|---|
