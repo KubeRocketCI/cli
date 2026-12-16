@@ -3,6 +3,7 @@ package scainternal
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -24,6 +25,21 @@ func TestHandleError_UpstreamUnavailableAnnotates(t *testing.T) {
 	}
 	if !errors.Is(got, portal.ErrUpstreamUnavailable) {
 		t.Error("wrap must preserve ErrUpstreamUnavailable")
+	}
+}
+
+func TestHandleError_ProjectReadIsNotAnnotated(t *testing.T) {
+	t.Parallel()
+
+	ios := newStreams()
+	err := &portal.ProjectReadError{Err: fmt.Errorf("%w: down", portal.ErrUpstreamUnavailable)}
+
+	got := HandleError(ios, "", err)
+	if got == nil || strings.Contains(got.Error(), "dependency-track") {
+		t.Errorf("expected no dep-track hint, got %v", got)
+	}
+	if !errors.Is(got, portal.ErrUpstreamUnavailable) {
+		t.Error("error must keep ErrUpstreamUnavailable")
 	}
 }
 

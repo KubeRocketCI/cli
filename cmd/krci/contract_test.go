@@ -406,6 +406,10 @@ var verbRows = []contractRow{
 		name: "default-branch-project-not-found"},
 	{cmd: cmdSCAGet, args: []string{scanProject}, format: formatJSON, fixture: "project-no-default-branch",
 		wantExit: 1, name: "no-default-branch"},
+	{cmd: cmdSCAGet, args: []string{scanProject}, format: formatJSON, fixture: "project-503", wantExit: 1,
+		name: "default-branch-project-unavailable"},
+	{cmd: cmdSCAGet, args: []string{scanProject}, format: formatJSON, fixture: "sca-get-503", wantExit: 1,
+		name: "upstream-unavailable"},
 	{cmd: cmdSCAGet, args: []string{scanProject, "--branch", branchRelease}, format: formatJSON,
 		fixture: "sca-release", name: nameBranchSlash},
 	{cmd: cmdSCAGet, args: []string{scanProject, "--branch", ".."}, format: formatJSON, fixture: "none",
@@ -1080,6 +1084,10 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"sca-502":          {fail(scaList, http.StatusBadGateway, file("sca-bad-gateway"))},
 		"sca-503":          {fail(scaList, http.StatusServiceUnavailable, file("sca-unavailable"))},
 		"sca-504":          {fail(scaList, http.StatusGatewayTimeout, file("sca-gateway-timeout"))},
+		"sca-get-503":      {projectRead, fail(scaGet, http.StatusServiceUnavailable, file("sca-unavailable"))},
+		"project-503": {
+			fail(typed(pathProjects+"/"+projectName, url.Values{}, "project-read"), http.StatusServiceUnavailable,
+				file("project-unavailable"))},
 
 		"stop":           {stopA, stopB},
 		"stop-skipped":   {stopA, stop(runSucceeded, "stop-succeeded-skipped")},

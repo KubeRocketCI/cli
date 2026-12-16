@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "upstream service unavailable: The Kubernetes API is unavailable"
+  }
+}

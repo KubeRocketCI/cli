@@ -459,6 +459,38 @@ func TestSCAService_NoBranch_ProjectReadErrors(t *testing.T) {
 	}
 }
 
+func TestSCAService_NoBranch_ProjectReadErrorsAreMarked(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		status int
+		body   string
+	}{
+		"bad gateway":         {http.StatusBadGateway, `{"error":{"code":"BAD_GATEWAY"}}`},
+		"service unavailable": {http.StatusServiceUnavailable, `{"error":{"code":"SERVICE_UNAVAILABLE"}}`},
+		"gateway timeout":     {http.StatusGatewayTimeout, `{"error":{"code":"GATEWAY_TIMEOUT"}}`},
+		"project not found":   {http.StatusNotFound, scaProjectNotFound},
+		"no default branch":   {http.StatusOK, scaNoDefaultBranch},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			svc, _ := scaServer(t, tt.status, tt.body, scaNoneAnswer)
+
+			_, err := svc.Get(context.Background(), testCodebase, "")
+			if err == nil {
+				t.Fatal("want an error")
+			}
+
+			if !IsProjectReadError(err) {
+				t.Errorf("want a project read error, got %v", err)
+			}
+		})
+	}
+}
+
 func TestSCAService_Components_Success_ForwardsFilters(t *testing.T) {
 	t.Parallel()
 

@@ -100,6 +100,20 @@ type APIError struct {
 func (e *APIError) Error() string { return e.Message }
 func (e *APIError) Unwrap() error { return statusSentinel(e.Status) }
 
+// ProjectReadError is an error of the Project read that gives the default
+// Branch of an sca command. Its text is that of Err.
+type ProjectReadError struct{ Err error }
+
+func (e *ProjectReadError) Error() string { return e.Err.Error() }
+func (e *ProjectReadError) Unwrap() error { return e.Err }
+
+// IsProjectReadError reports whether err is a ProjectReadError.
+func IsProjectReadError(err error) bool {
+	var target *ProjectReadError
+
+	return errors.As(err, &target)
+}
+
 func statusSentinel(statusCode int) error {
 	switch statusCode {
 	case http.StatusForbidden:

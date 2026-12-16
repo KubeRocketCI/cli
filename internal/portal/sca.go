@@ -177,19 +177,24 @@ func NewSCAService(client *restapi.ClientWithResponses, namespace string) *SCASe
 
 // resolveBranch is branch, or the defaultBranch of the project when branch is
 // empty. A project that is not found or has no default branch gives an error
-// that wraps ErrNotFound.
+// that wraps ErrNotFound. Every error of the read is a ProjectReadError.
 func (s *SCAService) resolveBranch(ctx context.Context, codebase, branch string) (string, error) {
 	if branch != "" {
 		return branch, nil
 	}
 
-	return s.projects.defaultBranch(ctx, codebase,
+	resolved, err := s.projects.defaultBranch(ctx, codebase,
 		newRichErr(fmt.Sprintf(
 			"project %s not found — use 'krci sca list --search=%s' to find projects known to Dep-Track",
 			codebase, codebase), ErrNotFound),
 		newRichErr(fmt.Sprintf(
 			"project %s has no spec.defaultBranch configured — pass --branch explicitly", codebase),
 			ErrNotFound))
+	if err != nil {
+		return "", &ProjectReadError{Err: err}
+	}
+
+	return resolved, nil
 }
 
 // optionalTrue is nil for false: the API filter is off when absent.
