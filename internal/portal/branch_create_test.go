@@ -216,6 +216,30 @@ func TestBranchService_Create_RejectsACreatedAnswerThatIsNotJSON(t *testing.T) {
 	assert.Nil(t, got)
 }
 
+func TestBranchService_Create_AnotherSuccessStatusIsUnexpected(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		status int
+		body   string
+	}{
+		{http.StatusOK, `{}`},
+		{http.StatusOK, createdBranchBody},
+		{http.StatusAccepted, createdBranchBody},
+		{http.StatusNoContent, ``},
+	} {
+		svc, requests := createServer(t, tc.status, tc.body)
+
+		got, err := svc.Create(context.Background(), createProject, BranchCreateInput{Name: "feat/x"})
+		require.ErrorIs(t, err, ErrUnexpectedResponse, "HTTP %d", tc.status)
+		assert.EqualError(t, err,
+			fmt.Sprintf("creating branch: unexpected portal response: HTTP %d, not 201", tc.status))
+		assert.Nil(t, AnswerOf(err), "HTTP %d is not an error answer", tc.status)
+		assert.Nil(t, got, "HTTP %d", tc.status)
+		assert.Len(t, *requests, 1, "HTTP %d", tc.status)
+	}
+}
+
 func TestBranchService_Create_ExistsIsNotPlatformReject(t *testing.T) {
 	t.Parallel()
 

@@ -517,6 +517,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-create-project-name)
 | unauthorized | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | route-missing | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: portal has no endpoint for this command (Route POST:/rest/v1/projects/my-app/branches not found); upgrade the portal` |
 | page-not-json | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: creating branch: unexpected portal response: HTTP 201 with Content-Type "text/html; charset=utf-8", not JSON` |
+| ok-not-created | `krci branch create my-app feature/login -o json` | 1 | error envelope | `Error: creating branch: unexpected portal response: HTTP 200, not 201` |
 | no-name | `krci branch create my-app -o json` | 1 | empty | `Error: requires a project name and a Git branch name\n\nUsage: krci branch create <project> <name> [flags]\n\nHint: to list projects: krci project list` |
 | invalid-project | `krci branch create My_App feature/login -o json` | 1 | empty | `Error: <project> must be a valid DNS-1123 name: lowercase alphanumeric and '-', no dots` |
 | dot-segment | `krci branch create my-app .. -o json` | 1 | empty | `Error: <name> must not be "." or ".."` |

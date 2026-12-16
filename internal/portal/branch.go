@@ -3,6 +3,7 @@ package portal
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 )
@@ -86,11 +87,7 @@ var branchCreateTags = map[string]bool{
 	"unauthenticated":                  true,
 }
 
-// Create calls `POST /rest/v1/projects/{project}/branches` and returns the
-// created Branch. The Branch is not available at once; the call does not
-// wait. Errors: branchCreateReasons by reason tag; a 404 without a reason is
-// ErrProjectNotFound; the rest per checkReasonedResponse. An error answer is
-// an AnswerError over branchCreateTags.
+// Create does not wait: the new Branch is not available at once.
 func (s *BranchService) Create(ctx context.Context, project string, in BranchCreateInput) (*Branch, error) {
 	resp, err := s.client.BranchCreateWithResponse(ctx, project, restapi.BranchCreateJSONRequestBody{
 		Name:           in.Name,
@@ -101,6 +98,10 @@ func (s *BranchService) Create(ctx context.Context, project string, in BranchCre
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating branch: %w", err)
+	}
+
+	if code := resp.StatusCode(); code != http.StatusCreated && code >= 200 && code < 300 {
+		return nil, fmt.Errorf("creating branch: %w: HTTP %d, not %d", ErrUnexpectedResponse, code, http.StatusCreated)
 	}
 
 	if err := checkBranchCreateResponse(resp.StatusCode(), resp.Body, project, in.Name); err != nil {

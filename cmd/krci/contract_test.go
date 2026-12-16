@@ -721,6 +721,8 @@ var verbRows = []contractRow{
 		fixture: "branch-create-route-missing", wantExit: 1, name: "route-missing"},
 	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
 		fixture: "branch-create-html", wantExit: 1, name: "page-not-json"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-200", wantExit: 1, name: "ok-not-created"},
 	{cmd: cmdBranchCreate, args: []string{projectName}, format: formatJSON, fixture: "none", wantExit: 1,
 		name: "no-name"},
 	{cmd: cmdBranchCreate, args: []string{invalidProjectName, branchNew}, format: formatJSON, fixture: "none",
@@ -1304,6 +1306,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"branch-create-route-missing": {branchCreateFail(http.StatusNotFound,
 			file("branch-create-route-missing"))},
 		"branch-create-html": {page(branchCreate)},
+		"branch-create-200":  {fail(branchCreate, http.StatusOK, `{}`)},
 
 		"deployments":                   {deployments},
 		"deployments-empty":             {deploymentsEmpty},

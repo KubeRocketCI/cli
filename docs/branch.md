@@ -167,7 +167,9 @@ Portal that sends only the HTTP status phrase gives the krci text:
 
 A 404 with no reason prints `project 'my-app' not found`. A tag that krci does
 not know shows its message as is; with only the status phrase, a 409 or a 400
-prints `platform rejected request: <status phrase>`.
+prints `platform rejected request: <status phrase>`. Only `201` is success:
+another `2xx`, such as `200`, prints
+`creating branch: unexpected portal response: HTTP 200, not 201`.
 
 Under `-o json`, an error after the flags and arguments are validated prints
 the error envelope on stdout, then `Error: <message>` on stderr, exit `1`.
