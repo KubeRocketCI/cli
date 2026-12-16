@@ -8,9 +8,15 @@ Covers the `branch` command group. Source: `pkg/cmd/branch/`. Row IDs use
 `krci branch get <project> <branch>` reads one branch by its Git branch name;
 `krci branch create <project> <name>` creates a branch. Each sends one call
 of the KubeRocketCI API; `-o json` is the API answer as is. `list` and `get`
-are read-only. Each `BR-C` row that creates a Branch names it with its own
-placeholder, and the run deletes that Branch afterwards: the CLI has no
-delete.
+are read-only.
+
+The `BR-C` rows that create a Branch have env `portal-write`
+([Environment classes](../README.md#environment-classes)): `/e2e` runs them
+only when named (`/e2e branch portal-write` or a row ID), never re-runs them,
+and puts the per-run `{{RUN_ID}}` in each Git branch name they create. The CLI
+has no delete: the run ends with the created names and the command that
+deletes their CodebaseBranches
+([Cleanup of `portal-write` rows](../README.md#cleanup-of-portal-write-rows)).
 
 Every row is a self-contained contract a Haiku agent can execute. See
 `../runner.md` for the agent brief and the **expect grammar** reference.
@@ -26,14 +32,13 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{BRANCH_FROM}}`            | A Git branch of `{{BRANCH_PROJECT}}` to start from.  | `main`               |
 | `{{BRANCH_BUILD_PIPELINE}}`  | A build pipeline name for a new branch.              | `github-go-build-default` |
 | `{{BRANCH_REVIEW_PIPELINE}}` | A review pipeline name for a new branch.             | `github-go-review`   |
-| `{{BRANCH_NEW}}`             | A Git branch name that `{{BRANCH_PROJECT}}` has not. | `e2e-new`            |
-| `{{BRANCH_NEW_FLAGS}}`       | As `{{BRANCH_NEW}}`, another name.                   | `e2e-flags`          |
-| `{{BRANCH_NEW_SLASH}}`       | As `{{BRANCH_NEW}}`, with two slashes.               | `e2e/release/0.4.3`  |
-| `{{BRANCH_NEW_JSON}}`        | As `{{BRANCH_NEW}}`, another name.                   | `e2e-json`           |
-| `{{BRANCH_NEW_TWICE}}`       | As `{{BRANCH_NEW}}`, another name.                   | `e2e-twice`          |
-| `{{BRANCH_NEW_TWICE_JSON}}`  | As `{{BRANCH_NEW}}`, another name.                   | `e2e-twice-json`     |
+| `{{BRANCH_NEW_PREFIX}}`      | First part of each Git branch name that a row creates; letters, digits, `-` and `_`. | `e2e` |
+| `{{BRANCH_NAMESPACE}}`       | The namespace of `{{BRANCH_PROJECT}}`; only the cleanup command uses it. | `krci` |
+| `{{RUN_ID}}`                 | One value per run, the same in every row: `date +%s`. Not in `fixtures.env`. | `1765900000` |
 
-The orchestrator fills these; the table never hard-codes them.
+The orchestrator fills these; the table never hard-codes them. Each Git
+branch name that a row creates starts with `{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}`:
+unique per run.
 
 ---
 
@@ -90,19 +95,19 @@ The orchestrator fills these; the table never hard-codes them.
 | BR-G-03 | `krci branch get {{BRANCH_PROJECT}} does/not/exist`             | portal | —     | `exit=1; stderr~/has no Branch does\/not\/exist/`                                         |
 | BR-G-04 | `krci branch get {{BRANCH_PROJECT_MISSING}} main`               | portal | —     | `exit=1; stderr~/has no Project/`                                                         |
 
-## 5. `branch create` (env: `portal`)
+## 5. `branch create` (env: `portal`, `portal-write`)
 
-Each row that creates a Branch states it in Setup; the run deletes that
-Branch afterwards (`kubectl delete codebasebranch` of the Branch with that
-Git branch name). A Branch name of these rows must not exist before the row.
+A `portal-write` row creates the Git branch names in its Setup column, after
+`creates`. Its Setup step, when it has one, runs before its command. The
+orchestrator lists those names at the end of the run, whatever the verdict.
 
 | ID      | Command                                                         | Env    | Setup | Expect                                                                                    |
 |---------|-----------------------------------------------------------------|--------|-------|-------------------------------------------------------------------------------------------|
-| BR-C-01 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW}}`          | portal | creates `{{BRANCH_NEW}}`; the run deletes it afterwards | `exit=0; stdout~/^Name:\s+{{BRANCH_NEW}}$/; stdout~/^Ready:\s+No$/; stdout~/^Build pipeline:\s+/` |
-| BR-C-02 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_FLAGS}} --from-commit {{BRANCH_FROM}} --build-pipeline {{BRANCH_BUILD_PIPELINE}} --review-pipeline {{BRANCH_REVIEW_PIPELINE}} -o json` | portal | creates `{{BRANCH_NEW_FLAGS}}`; the run deletes it afterwards | `exit=0; stdout_json.name={{BRANCH_NEW_FLAGS}}; stdout_json.buildPipeline={{BRANCH_BUILD_PIPELINE}}; stdout_json.reviewPipeline={{BRANCH_REVIEW_PIPELINE}}` |
-| BR-C-03 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_SLASH}} -o json` | portal | creates `{{BRANCH_NEW_SLASH}}`; the run deletes it afterwards | `exit=0; stdout_json.name={{BRANCH_NEW_SLASH}}; stdout_json.project={{BRANCH_PROJECT}}` |
-| BR-C-04 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_TWICE}}`    | portal | creates `{{BRANCH_NEW_TWICE}}` with `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_TWICE}}` first (exit 0); the run deletes it afterwards | `exit=1; stderr~/has a Branch with the Git branch {{BRANCH_NEW_TWICE}}/; stderr~/Check: krci branch get {{BRANCH_PROJECT}} {{BRANCH_NEW_TWICE}}/; stdout_empty` |
-| BR-C-05 | `krci branch create {{BRANCH_PROJECT_MISSING}} {{BRANCH_NEW}} -o json` | portal | creates nothing | `exit=1; stderr~/has no Project {{BRANCH_PROJECT_MISSING}}/; stdout_json.schemaVersion=1; stdout_json.error.reason=project_not_found; stdout_json.error.message~/has no Project {{BRANCH_PROJECT_MISSING}}/` |
-| BR-C-06 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_JSON}} -o json` | portal | creates `{{BRANCH_NEW_JSON}}`; the run deletes it afterwards | `exit=0; stdout_json.name={{BRANCH_NEW_JSON}}; stdout_json.available=false; stdout_json.stale:exists; stdout_json.status:exists; stdout_json.portalUrl:exists` |
-| BR-C-07 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_TWICE_JSON}} -o json` | portal | creates `{{BRANCH_NEW_TWICE_JSON}}` with `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_TWICE_JSON}}` first (exit 0); the run deletes it afterwards | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.reason=branch_exists; stdout_json.error.message~/Check: krci branch get {{BRANCH_PROJECT}} {{BRANCH_NEW_TWICE_JSON}}/; stderr~/has a Branch with the Git branch {{BRANCH_NEW_TWICE_JSON}}/` |
+| BR-C-01 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-new` | portal-write | creates `{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-new` | `exit=0; stdout~/^Name:\s+{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-new$/; stdout~/^Ready:\s+No$/; stdout~/^Build pipeline:\s+/` |
+| BR-C-02 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-flags --from-commit {{BRANCH_FROM}} --build-pipeline {{BRANCH_BUILD_PIPELINE}} --review-pipeline {{BRANCH_REVIEW_PIPELINE}} -o json` | portal-write | creates `{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-flags` | `exit=0; stdout_json.name={{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-flags; stdout_json.buildPipeline={{BRANCH_BUILD_PIPELINE}}; stdout_json.reviewPipeline={{BRANCH_REVIEW_PIPELINE}}` |
+| BR-C-03 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}/release/0.4.3 -o json` | portal-write | creates `{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}/release/0.4.3` | `exit=0; stdout_json.name={{BRANCH_NEW_PREFIX}}-{{RUN_ID}}/release/0.4.3; stdout_json.project={{BRANCH_PROJECT}}` |
+| BR-C-04 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice` | portal-write | creates `{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice` with `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice` first (exit 0) | `exit=1; stderr~/has a Branch with the Git branch {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice/; stderr~/Check: krci branch get {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice/; stdout_empty` |
+| BR-C-05 | `krci branch create {{BRANCH_PROJECT_MISSING}} {{BRANCH_NEW_PREFIX}}-no-project -o json` | portal | creates nothing | `exit=1; stderr~/has no Project {{BRANCH_PROJECT_MISSING}}/; stdout_json.schemaVersion=1; stdout_json.error.reason=project_not_found; stdout_json.error.message~/has no Project {{BRANCH_PROJECT_MISSING}}/` |
+| BR-C-06 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-json -o json` | portal-write | creates `{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-json` | `exit=0; stdout_json.name={{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-json; stdout_json.release=false; stdout_json.available=false; stdout_json.stale:exists; stdout_json.status:exists; stdout_json.portalUrl:exists` |
+| BR-C-07 | `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice-json -o json` | portal-write | creates `{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice-json` with `krci branch create {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice-json` first (exit 0) | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.reason=branch_exists; stdout_json.error.message~/Check: krci branch get {{BRANCH_PROJECT}} {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice-json/; stderr~/has a Branch with the Git branch {{BRANCH_NEW_PREFIX}}-{{RUN_ID}}-twice-json/` |
 | BR-C-08 | `krci branch create {{BRANCH_PROJECT}} e2e-bad. -o json`        | portal | creates nothing | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.reason=invalid_input; stderr~/The input is not valid\. .name. cannot end with a slash, a dot or a dash\./` |
