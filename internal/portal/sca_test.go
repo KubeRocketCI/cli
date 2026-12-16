@@ -224,6 +224,46 @@ func TestSCAService_Get_MapsEveryProjectField(t *testing.T) {
 	}
 }
 
+func TestSCAService_List_MapsEveryProjectField(t *testing.T) {
+	t.Parallel()
+
+	client, closer := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, `{
+			"items": [{
+				"uuid":"u1","name":"my-service","version":"main","classifier":"APPLICATION","active":true,
+				"isLatest":true,"lastBomImport":1700000000000,"lastBomImportFormat":"CycloneDX 1.4",
+				"lastVulnerabilityAnalysis":1700000001000,"riskScore":12.5,
+				"metrics":{"critical":1,"high":2,"medium":3,"low":4,"unassigned":5,"vulnerabilities":15,
+					"components":20,"vulnerableComponents":6}
+			}],
+			"totalCount": 1
+		}`)
+	})
+	defer closer()
+
+	got, err := NewSCAService(client, testNamespace).List(context.Background(), SCAListParams{})
+	if err != nil {
+		t.Fatalf("List error: %v", err)
+	}
+
+	want := &SCAProjectList{
+		Items: []SCAProject{{
+			UUID: "u1", Name: "my-service", Version: "main", Classifier: "APPLICATION",
+			Active: true, IsLatest: true, LastBomImport: 1700000000000, LastBomImportFormat: "CycloneDX 1.4",
+			LastVulnerabilityAnalysis: 1700000001000, RiskScore: 12.5,
+			Metrics: &SCAMetrics{
+				Critical: 1, High: 2, Medium: 3, Low: 4, Unassigned: 5, Vulnerabilities: 15,
+				Components: 20, VulnerableComponents: 6,
+			},
+		}},
+		TotalCount: 1,
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
 func scaPath(branch string) string {
 	return "/rest/v1/projects/" + testCodebase + "/branches/" + branch + "/sca"
 }
