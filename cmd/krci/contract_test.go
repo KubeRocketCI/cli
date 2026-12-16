@@ -154,7 +154,7 @@ const (
 	cmdBranchCreate   = "branch create"
 	branchNew         = "feature/login"
 	branchNewRelease  = "release/0.4.3"
-	fromCommit        = "a1b2c3d"
+	fromCommit        = "4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28"
 	buildPipelineName = "my-build"
 	reviewPipeline    = "my-review"
 

@@ -498,7 +498,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-create-project-name)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | created | `krci branch create my-app feature/login -o json` | 0 | bare | empty |
-| every-flag | `krci branch create my-app feature/login --from-commit a1b2c3d --build-pipeline my-build --review-pipeline my-review -o json` | 0 | bare | empty |
+| every-flag | `krci branch create my-app feature/login --from-commit 4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28 --build-pipeline my-build --review-pipeline my-review -o json` | 0 | bare | empty |
 | slash-in-name | `krci branch create my-app release/0.4.3 -o json` | 0 | bare | empty |
 | two-slashes-in-name | `krci branch create my-app feature/team/x -o json` | 0 | bare | empty |
 | namespace-flag | `krci branch create my-app feature/login -n team-b -o json` | 0 | bare | empty |
