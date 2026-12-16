@@ -67,6 +67,9 @@ every commit of a tag; this guide lists what a script or a user must change.
   `project my-app has no spec.defaultBranch configured — pass --branch explicitly`.
 - Changed: `--branch .` and `--branch ..` fail before any call:
   `--branch must not be "." or ".."`.
+- Changed: a `502`, `503` or `504` of the Project read, without `--branch`,
+  prints `upstream service unavailable: <message>`, without the prefix
+  `upstream unavailable (dependency-track): `.
 - Unchanged: the JSON output and the not-found message.
 
 ### `sca list`, `sca components`

@@ -12,9 +12,9 @@ import (
 )
 
 // HandleError is render.HandleError with portal.ErrUpstreamUnavailable
-// prefixed by the Dependency-Track hint.
+// prefixed by the Dependency-Track hint, except an error of the Project read.
 func HandleError(ios *iostreams.IOStreams, outputFormat string, err error) error {
-	if errors.Is(err, portal.ErrUpstreamUnavailable) {
+	if errors.Is(err, portal.ErrUpstreamUnavailable) && !portal.IsProjectReadError(err) {
 		err = fmt.Errorf("upstream unavailable (dependency-track): %w", err)
 	}
 

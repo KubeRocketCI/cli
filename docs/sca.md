@@ -193,6 +193,11 @@ krci sca findings payments-api -o json | jq -r '.data.items[].vulnerability.vuln
 | `0`  | Command succeeded, including a list with no rows                          |
 | `1`  | Any failure — validation, auth, not-found, upstream unavailable, bad flag |
 
+A `502`, `503` or `504` of a Dependency-Track call prints
+`upstream unavailable (dependency-track): upstream service unavailable: <message>`.
+The same status of the Project read that gives the default branch prints
+`upstream service unavailable: <message>`.
+
 An interrupted command dies by the signal (shell status 130 for SIGINT, 143 for
 SIGTERM; `130` on Windows) instead of exiting `1`. See
 [json-schemas.md](json-schemas.md) for its stdout and stderr output.
