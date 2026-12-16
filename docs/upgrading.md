@@ -10,6 +10,12 @@ every commit of a tag; this guide lists what a script or a user must change.
 - Changed: krci pins KubeRocketCI API contract 3.1.0. A Portal of API contract
   3.0.0 serves every command but `branch create`. The `auth status` messages
   name `krci API contract 3.1.0`.
+- Changed: an error answer that the messages of
+  [Error envelope](json-schemas.md#error-envelope) show with its body, a `500`
+  included, shows the `error.message` of a Portal error envelope, else the HTTP
+  status phrase: `upstream service unavailable: Internal Server Error`,
+  `portal returned HTTP 500: Internal Server Error`. Before: the body as is,
+  `{"error":{...}}`. A body that is not the envelope is shown as before.
 
 ### `branch create`
 

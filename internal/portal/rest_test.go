@@ -189,6 +189,39 @@ func TestPlatformStatusError(t *testing.T) {
 		}
 	}
 
+	long := strings.Repeat("x", maxErrorBodyLen+1)
+
+	for name, tc := range map[string]struct {
+		body, want string
+	}{
+		"envelope with the status phrase": {
+			`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`, "Internal Server Error",
+		},
+		"envelope with a message": {
+			`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"The Kubernetes API is unavailable"}}`,
+			"The Kubernetes API is unavailable",
+		},
+		"envelope with no message": {`{"error":{"code":"INTERNAL_SERVER_ERROR"}}`, "Internal Server Error"},
+		"envelope with a reason":   {errorBody("INTERNAL_SERVER_ERROR", "list_truncated"), "Internal Server Error"},
+		"not JSON":                 {`<html>oops</html>`, "<html>oops</html>"},
+		"JSON that is not the envelope": {
+			`{"statusCode":500,"error":"Internal Server Error","message":"boom"}`,
+			`{"statusCode":500,"error":"Internal Server Error","message":"boom"}`,
+		},
+		"long body that is not the envelope": {long, long[:maxErrorBodyLen] + "..."},
+		"empty":                              {``, ``},
+	} {
+		err := platformStatusError(http.StatusInternalServerError, []byte(tc.body))
+		if !errors.Is(err, ErrUpstreamUnavailable) || err.Error() != "upstream service unavailable: "+tc.want {
+			t.Errorf("500 %s: got %v, want %q", name, err, "upstream service unavailable: "+tc.want)
+		}
+
+		err = checkResponse(http.StatusInternalServerError, []byte(tc.body))
+		if err == nil || err.Error() != "portal returned HTTP 500: "+tc.want {
+			t.Errorf("checkResponse 500 %s: got %v, want %q", name, err, "portal returned HTTP 500: "+tc.want)
+		}
+	}
+
 	for _, status := range []int{
 		http.StatusOK, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound,
 		http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout,

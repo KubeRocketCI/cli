@@ -1332,7 +1332,7 @@ Common messages:
 | Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
 | Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
-| Other status, 500 included                   | `portal returned HTTP <code>: <body>`; a long body is cut and ends with `...`            |
+| Other status, 500 included                   | `portal returned HTTP <code>: <text>`; `<text>` is the `error.message` of a Portal error envelope, the HTTP status phrase when it has none; any other body is the first 200 bytes of the body, ending with `...` when cut |
 | Portal answers 200, or 201 for `pipelinerun start`, `project build` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
 | Portal response body over 64 MiB (1 MiB for the config calls of `auth login`) | the verb's context, then `portal response too large: more than <n> bytes`                |
 | Network failure                              | the verb's context, then the transport error                                             |
@@ -1642,7 +1642,7 @@ All errors exit `1` (per the global rule at the top of this document).
 | Platform rejection (400/408/409/422/429), no reason | `platform rejected request: <Portal message or HTTP status phrase>`                   |
 | RBAC denied, no reason                      | `permission denied`                                                                           |
 | Portal upstream 502/503/504, no reason      | `upstream service unavailable: <Portal message or HTTP status phrase>`                        |
-| Portal upstream 500, no reason              | `upstream service unavailable: <body>`, cut as above                                          |
+| Portal upstream 500, no reason              | `upstream service unavailable: <text>`, `<text>` as for another status in [Error envelope](#error-envelope) |
 | Duplicate / malformed `--param` / `--label` | `duplicate parameter '<k>'` / `parameter must be key=value` / `parameter key must not be empty`, and the same with `label` |
 | `--dry-run` with `-o table`                 | `--dry-run cannot use -o table (use -o json or -o yaml)`                                      |
 | `-o yaml` without `--dry-run`               | `-o yaml requires --dry-run`                                                                  |

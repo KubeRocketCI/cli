@@ -200,10 +200,7 @@ func TestCreate_ErrorsPrintTheEnvelopeUnderJSONOnly(t *testing.T) {
 		"500 with the status phrase": {
 			http.StatusInternalServerError,
 			`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`,
-			render.ErrorBody{
-				Message: `upstream service unavailable: {"error":{"code":"INTERNAL_SERVER_ERROR",` +
-					`"message":"Internal Server Error"}}`,
-			},
+			render.ErrorBody{Message: "upstream service unavailable: Internal Server Error"},
 		},
 	}
 
