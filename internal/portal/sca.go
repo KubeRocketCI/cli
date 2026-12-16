@@ -2,7 +2,6 @@ package portal
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -176,28 +175,21 @@ func NewSCAService(client *restapi.ClientWithResponses, namespace string) *SCASe
 	return &SCAService{client: client, projects: NewProjectService(client, namespace)}
 }
 
-// branchOf is branch, or the defaultBranch of the project when branch is empty.
-// A project that is not found or has no default branch gives an error that
-// wraps ErrNotFound.
-func (s *SCAService) branchOf(ctx context.Context, codebase, branch string) (string, error) {
+// resolveBranch is branch, or the defaultBranch of the project when branch is
+// empty. A project that is not found or has no default branch gives an error
+// that wraps ErrNotFound.
+func (s *SCAService) resolveBranch(ctx context.Context, codebase, branch string) (string, error) {
 	if branch != "" {
 		return branch, nil
 	}
 
-	branch, err := s.projects.defaultBranch(ctx, codebase)
-
-	switch {
-	case IsUntaggedNotFound(err):
-		return "", newRichErr(fmt.Sprintf(
+	return s.projects.defaultBranch(ctx, codebase,
+		newRichErr(fmt.Sprintf(
 			"project %s not found — use 'krci sca list --search=%s' to find projects known to Dep-Track",
-			codebase, codebase), ErrNotFound)
-	case errors.Is(err, errNoDefaultBranch):
-		return "", newRichErr(fmt.Sprintf(
+			codebase, codebase), ErrNotFound),
+		newRichErr(fmt.Sprintf(
 			"project %s has no spec.defaultBranch configured — pass --branch explicitly", codebase),
-			ErrNotFound)
-	default:
-		return branch, err
-	}
+			ErrNotFound))
 }
 
 // optionalTrue is nil for false: the API filter is off when absent.
@@ -241,7 +233,7 @@ func (s *SCAService) List(ctx context.Context, params SCAListParams) (*SCAProjec
 // empty branch is the defaultBranch of the project. When no project is bound
 // for the pair, Status is SCAStatusNone and Project / Metrics are nil.
 func (s *SCAService) Get(ctx context.Context, codebase, branch string) (*SCAProjectDetail, error) {
-	branch, err := s.branchOf(ctx, codebase, branch)
+	branch, err := s.resolveBranch(ctx, codebase, branch)
 	if err != nil {
 		return nil, err
 	}
@@ -273,7 +265,7 @@ func (s *SCAService) Components(ctx context.Context, params SCAComponentsParams)
 		p.Severity = ptr.To(strings.Join(params.Severity, ","))
 	}
 
-	branch, err := s.branchOf(ctx, params.Codebase, params.Branch)
+	branch, err := s.resolveBranch(ctx, params.Codebase, params.Branch)
 	if err != nil {
 		return nil, err
 	}
@@ -302,7 +294,7 @@ func (s *SCAService) Findings(ctx context.Context, params SCAFindingsParams) (*S
 		p.Severity = ptr.To(strings.Join(params.Severity, ","))
 	}
 
-	branch, err := s.branchOf(ctx, params.Codebase, params.Branch)
+	branch, err := s.resolveBranch(ctx, params.Codebase, params.Branch)
 	if err != nil {
 		return nil, err
 	}

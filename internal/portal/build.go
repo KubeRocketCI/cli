@@ -2,7 +2,6 @@ package portal
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
@@ -162,10 +161,11 @@ func ValidateBuildParams(params map[string]string) error {
 type ProjectBuildService struct {
 	client    *restapi.ClientWithResponses
 	namespace string
+	projects  *ProjectService
 }
 
 func NewProjectBuildService(client *restapi.ClientWithResponses, namespace string) *ProjectBuildService {
-	return &ProjectBuildService{client: client, namespace: namespace}
+	return &ProjectBuildService{client: client, namespace: namespace, projects: NewProjectService(client, namespace)}
 }
 
 // Build calls `POST /rest/v1/projects/{project}/branches/{branch}/builds`. An
@@ -208,17 +208,9 @@ func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*RunRes
 // defaultBranch errors: a 404 with no reason is ErrProjectNotFound; a project
 // with no default branch is ErrPlatformReject.
 func (s *ProjectBuildService) defaultBranch(ctx context.Context, in BuildInput) (string, error) {
-	branch, err := NewProjectService(s.client, s.namespace).defaultBranch(ctx, in.Project)
-
-	switch {
-	case IsUntaggedNotFound(err):
-		return "", buildReasons[reasonProjectNotFound].err(buildReasonArgs(in)...)
-	case errors.Is(err, errNoDefaultBranch):
-		return "", newRichErr(fmt.Sprintf("project '%s' has no default branch; pass --branch", in.Project),
-			ErrPlatformReject)
-	default:
-		return branch, err
-	}
+	return s.projects.defaultBranch(ctx, in.Project,
+		buildReasons[reasonProjectNotFound].err(buildReasonArgs(in)...),
+		newRichErr(fmt.Sprintf("project '%s' has no default branch; pass --branch", in.Project), ErrPlatformReject))
 }
 
 // checkBuildResponse maps a build response. A 404 without a reason tag (e.g.
