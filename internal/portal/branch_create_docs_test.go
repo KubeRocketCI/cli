@@ -19,7 +19,7 @@ func TestBranchCreateMessages_DocumentedInBranchDocs(t *testing.T) {
 		t.Fatal("docs/branch.md has no `branch create` section")
 	}
 
-	args := []any{"my-app", "feature/login"}
+	args := branchCreateArgs("my-app", "feature/login")
 
 	for reason, r := range branchCreateReasons {
 		if !strings.Contains(section, "`"+reason+"`") {

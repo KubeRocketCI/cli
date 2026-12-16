@@ -44,12 +44,13 @@ type BranchCreateInput struct {
 
 const reasonBranchExists = "branch_exists"
 
-// branchCreateReasons renders with %[1]s = project, %[2]s = Git branch name.
+// Format args: %[1]s project, %[2]s Git branch name, %[3]s and %[4]s the same
+// as shell words.
 var branchCreateReasons = reasonTable{
 	reasonBranchExists: {
 		sentinel: ErrBranchExists,
 		format:   "branch '%[2]s' of project '%[1]s' already exists",
-		hint:     "Check: krci branch get %[1]s %[2]s",
+		hint:     "Check: krci branch get %[3]s %[4]s",
 	},
 	reasonProjectNotFound: {
 		sentinel: ErrProjectNotFound,
@@ -113,5 +114,9 @@ func (s *BranchService) Create(ctx context.Context, project string, in BranchCre
 
 func checkBranchCreateResponse(statusCode int, body []byte, project, name string) error {
 	return checkReasonedResponse(statusCode, body, branchCreateReasons, branchCreateReasons[reasonProjectNotFound],
-		project, name)
+		branchCreateArgs(project, name)...)
+}
+
+func branchCreateArgs(project, name string) []any {
+	return []any{project, name, shellArg(project), shellArg(name)}
 }

@@ -1269,7 +1269,9 @@ Rules:
   Table output prints nothing on stdout on error.
 - Error messages are the message of the API:
   `branch_exists` (409; krci appends
-  `Check: krci branch get <project> <name>`), `project_not_found` (404),
+  `Check: krci branch get <project> <name>`, a `<name>` with a character other
+  than letters, digits and `._/@%+=:,-` in single quotes for a POSIX shell),
+  `project_not_found` (404),
   `permission_denied` (403), `invalid_input` (400, e.g. a name that is not a
   valid Git branch name). A tag that krci does not know shows its message as
   is; with only the HTTP status phrase, a 409 or a 400 prints
