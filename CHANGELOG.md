@@ -2,6 +2,30 @@
 ## [Unreleased]
 
 
+<a name="v0.24.0"></a>
+## [v0.24.0] - 2026-12-16
+### Features
+
+- Name the needed Portal release for contract 3.0.0
+- Call sca and sonar on the contract 3.0.0 routes
+- Start, build and stop runs on the contract 3.0.0 routes
+- Pin Portal API contract 3.0.0
+
+### Bug Fixes
+
+- Keep the Dependency-Track prefix off the Project read
+- End pipelinerun stop on a missing route or no answer
+- Cap the sca page size at the Portal limit of 100
+- Refuse a dot Branch segment in the sca commands
+
+### Code Refactoring
+
+- Map SCA projects of list and get in one place
+- Map the SCA project detail without the list type
+- Read the default Branch in one place
+- Build sca and sonar against the contract 3.0.0 client
+
+
 <a name="v0.23.0"></a>
 ## [v0.23.0] - 2026-12-15
 ### Features
@@ -10,6 +34,7 @@
 
 ### Routine
 
+- Generate CHANGELOG.md for v0.23.0
 - Generate CHANGELOG.md with git-chglog
 
 
@@ -454,7 +479,8 @@ env get, env pods, env events and deployment get with
 - secure token storage and validate refresh issuer URL
 
 
-[Unreleased]: https://github.com/KubeRocketCI/cli/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/KubeRocketCI/cli/compare/v0.24.0...HEAD
+[v0.24.0]: https://github.com/KubeRocketCI/cli/compare/v0.23.0...v0.24.0
 [v0.23.0]: https://github.com/KubeRocketCI/cli/compare/v0.22.0...v0.23.0
 [v0.22.0]: https://github.com/KubeRocketCI/cli/compare/v0.21.0...v0.22.0
 [v0.21.0]: https://github.com/KubeRocketCI/cli/compare/v0.20.0...v0.21.0
