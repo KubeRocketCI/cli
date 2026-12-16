@@ -191,7 +191,7 @@ func scaBranchNotFoundErr(err error, body []byte, codebase, branch string) error
 	switch {
 	case branch != "":
 		return newRichErr(fmt.Sprintf("project %s not found", codebase), ErrNotFound)
-	case strings.Contains(bodyLower, string(restapi.DefaultBranchMissing)):
+	case strings.Contains(bodyLower, "default_branch_missing"):
 		return newRichErr(fmt.Sprintf(
 			"project %s has no spec.defaultBranch configured — pass --branch explicitly", codebase),
 			ErrNotFound)
@@ -202,44 +202,13 @@ func scaBranchNotFoundErr(err error, body []byte, codebase, branch string) error
 	}
 }
 
-func scaListParamsOnlyRoot(b bool) *restapi.ScaListParamsOnlyRoot {
-	v := restapi.ScaListParamsOnlyRootFalse
-	if b {
-		v = restapi.ScaListParamsOnlyRootTrue
-	}
-	return &v
-}
-
-func scaListParamsExcludeInactive(b bool) *restapi.ScaListParamsExcludeInactive {
-	v := restapi.ScaListParamsExcludeInactiveFalse
-	if b {
-		v = restapi.ScaListParamsExcludeInactiveTrue
-	}
-	return &v
-}
-
-func scaComponentsOnlyOutdated(b bool) *restapi.ScaComponentsParamsOnlyOutdated {
+// optionalTrue is nil for false: the API filter is off when absent.
+func optionalTrue(b bool) *bool {
 	if !b {
 		return nil
 	}
-	v := restapi.ScaComponentsParamsOnlyOutdatedTrue
-	return &v
-}
 
-func scaComponentsOnlyDirect(b bool) *restapi.ScaComponentsParamsOnlyDirect {
-	if !b {
-		return nil
-	}
-	v := restapi.ScaComponentsParamsOnlyDirectTrue
-	return &v
-}
-
-func scaFindingsSuppressed(b bool) *restapi.ScaFindingsParamsSuppressed {
-	v := restapi.ScaFindingsParamsSuppressedFalse
-	if b {
-		v = restapi.ScaFindingsParamsSuppressedTrue
-	}
-	return &v
+	return ptr.To(true)
 }
 
 // List returns the paginated Dep-Track project listing.
@@ -255,8 +224,8 @@ func (s *SCAService) List(ctx context.Context, params SCAListParams) (*SCAProjec
 		p.SearchTerm = ptr.To(params.Search)
 	}
 	// Defaults (match Portal UI): exclude inactive, only root.
-	p.ExcludeInactive = scaListParamsExcludeInactive(!params.IncludeInactive)
-	p.OnlyRoot = scaListParamsOnlyRoot(!params.IncludeChildren)
+	p.ExcludeInactive = ptr.To(!params.IncludeInactive)
+	p.OnlyRoot = ptr.To(!params.IncludeChildren)
 
 	resp, err := s.client.ScaListWithResponse(ctx, p)
 	if err != nil {
@@ -267,19 +236,14 @@ func (s *SCAService) List(ctx context.Context, params SCAListParams) (*SCAProjec
 		return nil, err
 	}
 
-	return mapSCAProjectList(resp.JSON200), nil
+	return mapSCAProjectList(resp), nil
 }
 
 // Get returns the Dep-Track project overview for a codebase/branch pair.
 // When no project is bound for the pair, Status is SCAStatusNone and Project
 // / Metrics are nil.
 func (s *SCAService) Get(ctx context.Context, codebase, branch string) (*SCAProjectDetail, error) {
-	p := &restapi.ScaGetParams{Codebase: codebase}
-	if branch != "" {
-		p.Branch = ptr.To(branch)
-	}
-
-	resp, err := s.client.ScaGetWithResponse(ctx, p)
+	resp, err := s.client.ScaGetWithResponse(ctx, codebase, branch)
 	if err != nil {
 		return nil, fmt.Errorf("calling sca get: %w", err)
 	}
@@ -288,28 +252,25 @@ func (s *SCAService) Get(ctx context.Context, codebase, branch string) (*SCAProj
 		return nil, scaBranchNotFoundErr(err, resp.Body, codebase, branch)
 	}
 
-	return mapSCAProjectDetail(resp.JSON200), nil
+	return mapSCAProjectDetail(resp), nil
 }
 
 // Components returns the paginated dependency list for a codebase/branch pair.
 func (s *SCAService) Components(ctx context.Context, params SCAComponentsParams) (*SCAComponentList, error) {
-	p := &restapi.ScaComponentsParams{Codebase: params.Codebase}
-	if params.Branch != "" {
-		p.Branch = ptr.To(params.Branch)
-	}
+	p := &restapi.ScaComponentsParams{}
 	if params.Page > 0 {
 		p.PageNumber = ptr.To(params.Page)
 	}
 	if params.PageSize > 0 {
 		p.PageSize = ptr.To(params.PageSize)
 	}
-	p.OnlyOutdated = scaComponentsOnlyOutdated(params.OnlyOutdated)
-	p.OnlyDirect = scaComponentsOnlyDirect(params.OnlyDirect)
+	p.OnlyOutdated = optionalTrue(params.OnlyOutdated)
+	p.OnlyDirect = optionalTrue(params.OnlyDirect)
 	if len(params.Severity) > 0 {
 		p.Severity = ptr.To(strings.Join(params.Severity, ","))
 	}
 
-	resp, err := s.client.ScaComponentsWithResponse(ctx, p)
+	resp, err := s.client.ScaComponentsWithResponse(ctx, params.Codebase, params.Branch, p)
 	if err != nil {
 		return nil, fmt.Errorf("calling sca components: %w", err)
 	}
@@ -318,18 +279,14 @@ func (s *SCAService) Components(ctx context.Context, params SCAComponentsParams)
 		return nil, scaBranchNotFoundErr(err, resp.Body, params.Codebase, params.Branch)
 	}
 
-	return mapSCAComponentList(resp.JSON200), nil
+	return mapSCAComponentList(resp), nil
 }
 
 // Findings returns the vulnerability findings for a codebase/branch pair.
 // The Portal caps the server-side result at 1000 rows; when exceeded,
 // Truncated is true. Severity filter is applied server-side before the cap.
 func (s *SCAService) Findings(ctx context.Context, params SCAFindingsParams) (*SCAFindingList, error) {
-	p := &restapi.ScaFindingsParams{Codebase: params.Codebase}
-	if params.Branch != "" {
-		p.Branch = ptr.To(params.Branch)
-	}
-	p.Suppressed = scaFindingsSuppressed(params.IncludeSuppressed)
+	p := &restapi.ScaFindingsParams{Suppressed: ptr.To(params.IncludeSuppressed)}
 	if params.Source != "" {
 		p.Source = ptr.To(params.Source)
 	}
@@ -337,7 +294,7 @@ func (s *SCAService) Findings(ctx context.Context, params SCAFindingsParams) (*S
 		p.Severity = ptr.To(strings.Join(params.Severity, ","))
 	}
 
-	resp, err := s.client.ScaFindingsWithResponse(ctx, p)
+	resp, err := s.client.ScaFindingsWithResponse(ctx, params.Codebase, params.Branch, p)
 	if err != nil {
 		return nil, fmt.Errorf("calling sca findings: %w", err)
 	}
@@ -346,14 +303,15 @@ func (s *SCAService) Findings(ctx context.Context, params SCAFindingsParams) (*S
 		return nil, scaBranchNotFoundErr(err, resp.Body, params.Codebase, params.Branch)
 	}
 
-	return mapSCAFindingList(resp.JSON200), nil
+	return mapSCAFindingList(resp), nil
 }
 
 // ---------------------------------------------------------------------------
 // Mappers — isolate generated types behind the service boundary.
 // ---------------------------------------------------------------------------
 
-func mapSCAProjectList(src *restapi.SCAListResponse) *SCAProjectList {
+func mapSCAProjectList(resp *restapi.ScaListResponse) *SCAProjectList {
+	src := resp.JSON200
 	out := &SCAProjectList{
 		Items:      make([]SCAProject, 0, len(src.Items)),
 		TotalCount: src.TotalCount,
@@ -364,7 +322,7 @@ func mapSCAProjectList(src *restapi.SCAListResponse) *SCAProjectList {
 	return out
 }
 
-func mapSCAProject(src *restapi.SCAProject) SCAProject {
+func mapSCAProject(src *restapi.ScaList_200_Items_Item) SCAProject {
 	return SCAProject{
 		UUID:                      src.Uuid,
 		Name:                      src.Name,
@@ -372,29 +330,43 @@ func mapSCAProject(src *restapi.SCAProject) SCAProject {
 		Classifier:                ptr.Deref(src.Classifier, ""),
 		Active:                    ptr.Deref(src.Active, false),
 		IsLatest:                  ptr.Deref(src.IsLatest, false),
-		LastBomImport:             ptr.Deref(src.LastBomImport, 0),
+		LastBomImport:             int64(ptr.Deref(src.LastBomImport, 0)),
 		LastBomImportFormat:       ptr.Deref(src.LastBomImportFormat, ""),
-		LastVulnerabilityAnalysis: ptr.Deref(src.LastVulnerabilityAnalysis, 0),
+		LastVulnerabilityAnalysis: int64(ptr.Deref(src.LastVulnerabilityAnalysis, 0)),
 		RiskScore:                 ptr.Deref(src.RiskScore, 0),
 		Metrics:                   mapSCAMetrics(src.Metrics),
 	}
 }
 
-func mapSCAProjectDetail(src *restapi.SCAGetResponse) *SCAProjectDetail {
+func mapSCAProjectDetail(resp *restapi.ScaGetResponse) *SCAProjectDetail {
+	src := resp.JSON200
 	out := &SCAProjectDetail{
 		Status: SCAStatus(src.Status),
 	}
 	if src.Project != nil {
-		p := mapSCAProject(src.Project)
-		out.Project = &p
+		p := src.Project
+		project := mapSCAProject(&restapi.ScaList_200_Items_Item{
+			Active:                    p.Active,
+			Classifier:                p.Classifier,
+			IsLatest:                  p.IsLatest,
+			LastBomImport:             p.LastBomImport,
+			LastBomImportFormat:       p.LastBomImportFormat,
+			LastVulnerabilityAnalysis: p.LastVulnerabilityAnalysis,
+			Metrics:                   (*restapi.ScaList_200_Items_Metrics)(p.Metrics),
+			Name:                      p.Name,
+			RiskScore:                 p.RiskScore,
+			Uuid:                      p.Uuid,
+			Version:                   p.Version,
+		})
+		out.Project = &project
 	}
 	if src.Metrics != nil {
-		out.Metrics = mapSCAMetrics(src.Metrics)
+		out.Metrics = mapSCAMetrics((*restapi.ScaList_200_Items_Metrics)(src.Metrics))
 	}
 	return out
 }
 
-func mapSCAMetrics(src *restapi.SCAMetrics) *SCAMetrics {
+func mapSCAMetrics(src *restapi.ScaList_200_Items_Metrics) *SCAMetrics {
 	if src == nil {
 		return nil
 	}
@@ -410,7 +382,8 @@ func mapSCAMetrics(src *restapi.SCAMetrics) *SCAMetrics {
 	}
 }
 
-func mapSCAComponentList(src *restapi.SCAComponentsResponse) *SCAComponentList {
+func mapSCAComponentList(resp *restapi.ScaComponentsResponse) *SCAComponentList {
+	src := resp.JSON200
 	out := &SCAComponentList{
 		Status:     SCAStatus(src.Status),
 		Items:      make([]SCAComponent, 0, len(src.Items)),
@@ -423,22 +396,29 @@ func mapSCAComponentList(src *restapi.SCAComponentsResponse) *SCAComponentList {
 	return out
 }
 
-func mapSCAComponent(src *restapi.SCAComponent) SCAComponent {
+// mapSCAComponent: Outdated is a latest version that differs from Version.
+func mapSCAComponent(src *restapi.ScaComponents_200_Items_Item) SCAComponent {
+	var latest string
+	if src.RepositoryMeta != nil {
+		latest = ptr.Deref(src.RepositoryMeta.LatestVersion, "")
+	}
+
 	return SCAComponent{
 		UUID:          src.Uuid,
 		Name:          src.Name,
 		Version:       src.Version,
-		LatestVersion: ptr.Deref(src.LatestVersion, ""),
-		Outdated:      ptr.Deref(src.Outdated, false),
+		LatestVersion: latest,
+		Outdated:      latest != "" && latest != src.Version,
 		Group:         ptr.Deref(src.Group, ""),
 		License:       ptr.Deref(src.License, ""),
 		IsInternal:    ptr.Deref(src.IsInternal, false),
-		RiskScore:     ptr.Deref(src.RiskScore, 0),
-		Metrics:       mapSCAMetrics(src.Metrics),
+		RiskScore:     ptr.Deref(src.LastInheritedRiskScore, 0),
+		Metrics:       mapSCAMetrics((*restapi.ScaList_200_Items_Metrics)(src.Metrics)),
 	}
 }
 
-func mapSCAFindingList(src *restapi.SCAFindingsResponse) *SCAFindingList {
+func mapSCAFindingList(resp *restapi.ScaFindingsResponse) *SCAFindingList {
+	src := resp.JSON200
 	out := &SCAFindingList{
 		Status:    SCAStatus(src.Status),
 		Items:     make([]SCAFinding, 0, len(src.Items)),
@@ -450,7 +430,7 @@ func mapSCAFindingList(src *restapi.SCAFindingsResponse) *SCAFindingList {
 	return out
 }
 
-func mapSCAFinding(src *restapi.SCAFinding) SCAFinding {
+func mapSCAFinding(src *restapi.ScaFindings_200_Items_Item) SCAFinding {
 	f := SCAFinding{
 		Component: SCAFindingComponent{
 			UUID:    src.Component.Uuid,
@@ -473,7 +453,7 @@ func mapSCAFinding(src *restapi.SCAFinding) SCAFinding {
 	if src.Attribution != nil {
 		f.Attribution = SCAFindingAttribution{
 			AnalyzerIdentity: ptr.Deref(src.Attribution.AnalyzerIdentity, ""),
-			AttributedOn:     ptr.Deref(src.Attribution.AttributedOn, 0),
+			AttributedOn:     int64(ptr.Deref(src.Attribution.AttributedOn, 0)),
 		}
 	}
 	return f
