@@ -14,8 +14,8 @@ import (
 )
 
 // MaxPageSize is the upper bound on `--page-size` for every paginated sca
-// verb. Matches the OpenAPI ceiling.
-const MaxPageSize = 500
+// verb. The Portal lowers a larger pageSize to 100.
+const MaxPageSize = 100
 
 // FindingsServerCap is the maximum number of rows the portal returns from
 // the unpaginated `sca findings` endpoint. Mirrors the server-side ceiling

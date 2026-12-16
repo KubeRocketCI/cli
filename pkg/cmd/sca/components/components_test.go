@@ -52,17 +52,21 @@ func TestComponents_RunFCapturesFlags(t *testing.T) {
 func TestComponents_PageBounds(t *testing.T) {
 	t.Parallel()
 
-	for _, args := range [][]string{
-		{"svc", "--page", "0"},
-		{"svc", "--page-size", "0"},
-		{"svc", "--page-size", "1000"},
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"svc", "--page", "0"}, "--page must be >= 1"},
+		{[]string{"svc", "--page-size", "0"}, "--page-size must be between 1 and 100"},
+		{[]string{"svc", "--page-size", "101"}, "--page-size must be between 1 and 100"},
+		{[]string{"svc", "--page-size", "500"}, "--page-size must be between 1 and 100"},
 	} {
 		cmd := NewCmdComponents(cmdtest.NewFactory(), nil)
-		cmd.SetArgs(args)
+		cmd.SetArgs(tc.args)
 		cmd.SetOut(&bytes.Buffer{})
 		cmd.SetErr(&bytes.Buffer{})
-		if err := cmd.Execute(); err == nil {
-			t.Errorf("args %v: expected error", args)
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("args %v: got %v, want substr %q", tc.args, err, tc.want)
 		}
 	}
 }

@@ -193,8 +193,8 @@ func TestInclusiveFromSet(t *testing.T) {
 
 func TestConstants(t *testing.T) {
 	t.Parallel()
-	if MaxPageSize != 500 {
-		t.Errorf("MaxPageSize = %d; want 500", MaxPageSize)
+	if MaxPageSize != 100 {
+		t.Errorf("MaxPageSize = %d; want 100", MaxPageSize)
 	}
 	if !strings.Contains(BranchFlagUsage, "Dep-Track project 'version'") {
 		t.Error("BranchFlagUsage must document the Dep-Track version mapping")
