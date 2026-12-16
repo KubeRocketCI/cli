@@ -153,7 +153,8 @@ The others fail, exit `1`:
 |---|---|---|
 | `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get` | 3.15.0, 3.16.0 | The verb's context, then `unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON`: the Portal answers with its web page |
 | `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get` | 3.16.1 | A not-found message, also for an object that exists: the Portal has no route for the command. `project get`, `branch list`, `branch get`, `deployment get`, `env list` and `env get` name the object, e.g. `project "my-app" not found`; the others print `resource not found` |
-| `pipelinerun start`, `pipelinerun stop`, `project build --branch`, also with `--dry-run`, `branch create` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; a route-not-found answer gives `portal has no endpoint for this command (Route <METHOD>:<path> not found); upgrade the portal`. Nothing is created or stopped |
+| `pipelinerun start`, `pipelinerun stop`, `project build --branch`, also with `--dry-run` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; a route-not-found answer gives `portal has no endpoint for this command (Route <METHOD>:<path> not found); upgrade the portal`. Nothing is created or stopped |
+| `branch create` | 3.15.0 to 3.16.1, and any Portal of API contract 3.0.0 | The route needs API contract 3.1.0; a Portal before it answers route-not-found: `portal has no endpoint for this command (Route POST:/rest/v1/projects/<project>/branches not found); upgrade the portal`. Nothing is created |
 | `project build` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
 | `sca get`, `sca components`, `sca findings` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
 | `sonar list`, `sonar get`, `sonar gate`, `sonar issues`, `sca list`, `sca get`, `sca components`, `sca findings` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; the answer is the one of the `GET` commands in the first two rows, per release |
@@ -188,7 +189,7 @@ start with the area you care about. Changes that break a script, by release:
 krci [--portal-url <url>] [--namespace <namespace>]
   auth        login | status | logout
   project     list | get <name> | deployments <name> | versions <name> | build <name>
-  branch      list <project> | get <project> <branch>
+  branch      list <project> | get <project> <branch> | create <project> <name>
   deployment  list | get <name>
   env         list <deployment> | get | projects | pods | events <deployment> <env>
   pipelinerun list | get <name> | logs <name> | start <pipeline> | stop <name>...   (also filters, --wait)
@@ -225,7 +226,7 @@ With `--namespace`, no configured namespace is needed.
 
 | Commands | Use of the namespace |
 |---|---|
-| `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get`, `deployment list`, `get`, `env list`, `get` | The CLI sends it as `namespace` |
+| `pipelinerun list`, `get`, `logs`, `start`, `project list`, `get`, `build`, `branch list`, `get`, `create`, `deployment list`, `get`, `env list`, `get` | The CLI sends it as `namespace` |
 | `pipelinerun stop` | The CLI sends it as `namespace` of each run |
 | `project deployments`, `versions`, `env projects`, `pods`, `events` | The CLI reads in it |
 | `sca get`, `sca components`, `sca findings` without `--branch` | The CLI reads the Project in it |
