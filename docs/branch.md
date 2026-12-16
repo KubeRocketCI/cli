@@ -114,16 +114,20 @@ valid DNS-1123 name: …`.
 
 ## `branch create`
 
-`<name>` is the Git branch name of the new branch, such as `release/1.0`. The
-CLI sends it in the body field `name`, a slash included.
+`<name>` is the Git branch name of the new branch, such as `feature/login`.
+The CLI sends it in the body field `name`, a slash included. The new branch is
+never a release branch: `release` is `false`, also for a name such as
+`release/1.0`.
 
 ```bash
 krci branch create my-app feature/login
 ```
 
 - The platform creates the Git branch in the Git repository of the project.
-  It starts from `--from-commit`; the default is the default branch of the
-  project. A Git branch that the repository already has is kept as it is.
+  It starts from `--from-commit`: a Git branch name, or a full commit hash of
+  40 hexadecimal characters. A short hash ends with `status` `failed`. The
+  default is the default branch of the project. A Git branch that the
+  repository already has is kept as it is.
 - The build, review and security pipelines and the version that the command
   does not set come from the default branch. The security pipeline has no
   flag.
@@ -134,14 +138,14 @@ krci branch create my-app feature/login
 - Not idempotent: a second create of one name fails with `branch_exists`.
 
 ```bash
-krci branch create my-app release/1.0 --from-commit a1b2c3d -o json
+krci branch create my-app release/1.0 --from-commit 4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28 -o json
 until krci branch get my-app release/1.0 -o json | jq -e '.available or .status == "failed"' >/dev/null; do sleep 5; done
 krci branch get my-app release/1.0
 ```
 
 | Flag | Meaning |
 |---|---|
-| `--from-commit <ref>` | Git branch name or commit hash to start from. Default: the default branch of the project. The API does not check it |
+| `--from-commit <ref>` | Git branch name or full commit hash (40 hexadecimal characters) to start from. Default: the default branch of the project. The API does not check it; a short hash or a missing ref ends with `status` `failed` |
 | `--build-pipeline <name>` | Build pipeline of the branch. Default: that of the default branch, or the name that the Git server and the project give |
 | `--review-pipeline <name>` | Review pipeline of the branch. Default: as for `--build-pipeline` |
 

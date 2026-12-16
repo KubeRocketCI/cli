@@ -44,10 +44,12 @@ func NewCmdCreate(f *cmdutil.Factory, runF func(*CreateOptions) error) *cobra.Co
 		Use:   "create <project> <name>",
 		Short: "Create a branch of a project",
 		Long: `Create a branch of a project with one call of the KubeRocketCI API. <name> is
-the Git branch name of the new branch, such as release/1.0.
+the Git branch name of the new branch, such as feature/login. The new branch
+is never a release branch: release is false.
 
 The platform creates the Git branch in the Git repository of the project. It
-starts from --from-commit, a Git branch name or a commit hash; the default is
+starts from --from-commit: a Git branch name, or a full commit hash of 40
+hexadecimal characters; a short hash ends with status failed. The default is
 the default branch of the project. A Git branch that the repository already
 has is kept as it is. The build, review and security pipelines and the
 version that the command does not set come from the default branch.
@@ -60,8 +62,8 @@ A second create of one name fails with branch_exists.`,
 		Example: `  # A branch from the default branch
   krci branch create my-app feature/login
 
-  # A release branch from a commit
-  krci branch create my-app release/1.0 --from-commit a1b2c3d
+  # A branch named release/1.0 from a commit
+  krci branch create my-app release/1.0 --from-commit 4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28
 
   # Then read it until available is true
   krci branch get my-app release/1.0 -o json | jq .available`,
@@ -88,7 +90,8 @@ A second create of one name fails with branch_exists.`,
 	}
 
 	cmd.Flags().StringVar(&opts.FromCommit, flagFromCommit, "",
-		"Git branch name or commit hash to start from (default: the default branch of the project)")
+		"Git branch name or full commit hash (40 hexadecimal characters) to start from "+
+			"(default: the default branch of the project)")
 	cmd.Flags().StringVar(&opts.BuildPipeline, flagBuildPipeline, "",
 		"Build pipeline of the branch (default: that of the default branch)")
 	cmd.Flags().StringVar(&opts.ReviewPipeline, flagReviewPipeline, "",

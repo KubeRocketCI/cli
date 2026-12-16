@@ -70,8 +70,8 @@ func TestCreate_SendsOneCallWithTheBodyFields(t *testing.T) {
 			},
 		},
 		"commit hash": {
-			args: []string{"my-app", "hotfix", "--from-commit", "a1b2c3d4e5f6"},
-			want: map[string]any{"name": "hotfix", "namespace": "ns", "fromCommit": "a1b2c3d4e5f6"},
+			args: []string{"my-app", "hotfix", "--from-commit", "4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28"},
+			want: map[string]any{"name": "hotfix", "namespace": "ns", "fromCommit": "4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28"},
 		},
 		"two slashes": {
 			args: []string{"my-app", "release/0.4.3/hotfix"},
@@ -337,6 +337,19 @@ func TestCreate_FlagSwallowingAFlagIsRefused(t *testing.T) {
 
 	_, err := cmdtest.RunInTree(t, NewCmdCreate, []string{"my-app", "x", "--from-commit", "--build-pipeline", "b"})
 	require.EqualError(t, err, "flag needs an argument: --from-commit")
+}
+
+func TestCreate_HelpNamesAFullCommitHashAndNoReleaseBranch(t *testing.T) {
+	t.Parallel()
+
+	cmd := NewCmdCreate(cmdtest.NewFactory(), nil)
+
+	assert.Regexp(t, `a full commit hash of 40\s+hexadecimal characters`, cmd.Long)
+	assert.Regexp(t, `never a\s+release\s+branch`, cmd.Long)
+	assert.NotContains(t, cmd.Long, "such as release/1.0")
+	assert.Contains(t, cmd.Flags().Lookup(flagFromCommit).Usage, "full commit hash")
+	assert.NotContains(t, cmd.Example, "release branch")
+	assert.Regexp(t, `(?m)^  krci branch create my-app release/1\.0 --from-commit [0-9a-f]{40}$`, cmd.Example)
 }
 
 func TestCreate_UnsetFlagsAreNotSent(t *testing.T) {

@@ -63,10 +63,10 @@ func TestBranchService_Create_SendsOneCallWithTheBodyFields(t *testing.T) {
 		},
 		"every field": {
 			in: BranchCreateInput{
-				Name: "feat/x", FromCommit: "a1b2c3d", BuildPipeline: "my-build", ReviewPipeline: "my-review",
+				Name: "feat/x", FromCommit: "4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28", BuildPipeline: "my-build", ReviewPipeline: "my-review",
 			},
 			want: map[string]any{
-				"name": "feat/x", "namespace": "edp", "fromCommit": "a1b2c3d",
+				"name": "feat/x", "namespace": "edp", "fromCommit": "4f2a9c81e7d03b6a5c19f8e2d7b40a3c6e951d28",
 				"buildPipeline": "my-build", "reviewPipeline": "my-review",
 			},
 		},

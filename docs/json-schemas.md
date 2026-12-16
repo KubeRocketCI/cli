@@ -1258,6 +1258,7 @@ Rules:
 - One call of the API, answered `201`. The command does not wait:
   `available` is `false` in the answer. Read the branch with
   `krci branch get <project> <name>` until `available` is `true`.
+- `release` is always `false`: the new branch is never a release branch.
 - Only `201` is success. Another `2xx`, such as `200`, exits `1` with
   `creating branch: unexpected portal response: HTTP <status>, not 201`; its
   body is not read.

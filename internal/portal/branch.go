@@ -36,8 +36,8 @@ func (s *BranchService) Get(ctx context.Context, project, branch string) (*Branc
 // BranchCreateInput leaves out an empty optional field: the Portal takes its
 // value from the Default Branch of the project.
 type BranchCreateInput struct {
-	Name           string // Git branch name; sent in the body, a slash included
-	FromCommit     string // Git branch name or commit hash to start from
+	Name           string // Git branch name
+	FromCommit     string // Git branch name or full commit hash
 	BuildPipeline  string
 	ReviewPipeline string
 }
