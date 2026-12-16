@@ -157,6 +157,8 @@ const (
 	fromCommit        = "a1b2c3d"
 	buildPipelineName = "my-build"
 	reviewPipeline    = "my-review"
+
+	requestID = "0f8fad5b-d9cb-469f-a165-70867728950e"
 )
 
 // longBranch is one character over the 253 of a Git branch name of the API.
@@ -693,6 +695,14 @@ var verbRows = []contractRow{
 	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
 		fixture: "branch-create-409-status-phrase", wantExit: 1, name: "branch-exists" + statusPhraseSuffix},
 	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-409-no-request-id", wantExit: 1, name: "no-request-id"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-409-request-id-with-space", wantExit: 1, name: "request-id-with-space"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-409-request-id-too-long", wantExit: 1, name: "request-id-too-long"},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
+		fixture: "branch-create-500-status-phrase", wantExit: 1, name: "server-error" + statusPhraseSuffix},
+	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
 		fixture: "branch-create-project-404", wantExit: 1, name: nameBranchMissing},
 	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON,
 		fixture: "branch-create-404-no-reason", wantExit: 1, name: nameNotFoundNoReason},
@@ -833,6 +843,7 @@ type route struct {
 	bodyContains                               []string
 	status                                     int
 	body, contentType                          string
+	header                                     http.Header
 
 	// escapedPath, when set, is the path as sent, percent-encoding included.
 	escapedPath string
@@ -1091,6 +1102,15 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	branchCreate := branchCreateOf(branchNew, "branch-created")
 	branchExists := file("branch-exists")
 	branchCreateUnknown := file("branch-create-unknown-reason")
+	failTraced := func(rt route, status int, body, id string) route {
+		rt = fail(rt, status, body)
+		rt.header = http.Header{"X-Request-Id": {id}}
+
+		return rt
+	}
+	branchCreateFail := func(status int, body string) route {
+		return failTraced(branchCreate, status, body, requestID)
+	}
 
 	deployments := typed(pathDeployments, url.Values{}, "deployments-page")
 	deploymentsEmpty := typed(pathDeployments, url.Values{}, "deployments-empty")
@@ -1262,19 +1282,26 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"branch-create-release":     {branchCreateOf(branchNewRelease, "branch-created-release")},
 		"branch-create-two-slashes": {branchCreateOf(branchTwoSlashes, "branch-created-two-slashes")},
 		"branch-create-namespace":   {inSelectedNamespace(branchCreate)},
-		"branch-create-409":         {fail(branchCreate, http.StatusConflict, branchExists)},
-		"branch-create-409-status-phrase": {fail(branchCreate, http.StatusConflict,
+		"branch-create-409":         {branchCreateFail(http.StatusConflict, branchExists)},
+		"branch-create-409-status-phrase": {branchCreateFail(http.StatusConflict,
 			withStatusPhrase(t, branchExists, http.StatusConflict))},
-		"branch-create-project-404":   {fail(branchCreate, http.StatusNotFound, file("branch-project-not-found"))},
+		"branch-create-409-no-request-id": {fail(branchCreate, http.StatusConflict, branchExists)},
+		"branch-create-409-request-id-with-space": {failTraced(branchCreate, http.StatusConflict, branchExists,
+			"req 7f3a9c")},
+		"branch-create-409-request-id-too-long": {failTraced(branchCreate, http.StatusConflict, branchExists,
+			strings.Repeat("r", 129))},
+		"branch-create-project-404":   {branchCreateFail(http.StatusNotFound, file("branch-project-not-found"))},
 		"branch-create-404-no-reason": {missing(branchCreate)},
-		"branch-create-403": {fail(branchCreate, http.StatusForbidden,
+		"branch-create-403": {branchCreateFail(http.StatusForbidden,
 			file("branch-create-permission-denied"))},
-		"branch-create-400":            {fail(branchCreate, http.StatusBadRequest, file("branch-create-invalid-input"))},
-		"branch-create-unknown-reason": {fail(branchCreate, http.StatusConflict, branchCreateUnknown)},
-		"branch-create-unknown-reason-status-phrase": {fail(branchCreate, http.StatusConflict,
+		"branch-create-400":            {branchCreateFail(http.StatusBadRequest, file("branch-create-invalid-input"))},
+		"branch-create-unknown-reason": {branchCreateFail(http.StatusConflict, branchCreateUnknown)},
+		"branch-create-unknown-reason-status-phrase": {branchCreateFail(http.StatusConflict,
 			withStatusPhrase(t, branchCreateUnknown, http.StatusConflict))},
-		"branch-create-401": {fail(branchCreate, http.StatusUnauthorized, file("unauthenticated"))},
-		"branch-create-route-missing": {fail(branchCreate, http.StatusNotFound,
+		"branch-create-401": {branchCreateFail(http.StatusUnauthorized, file("unauthenticated"))},
+		"branch-create-500-status-phrase": {branchCreateFail(http.StatusInternalServerError,
+			`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`)},
+		"branch-create-route-missing": {branchCreateFail(http.StatusNotFound,
 			file("branch-create-route-missing"))},
 		"branch-create-html": {page(branchCreate)},
 
@@ -1392,6 +1419,7 @@ func portalStub(t *testing.T, routes []route, cluster, token string, log *served
 
 		for _, rt := range routes {
 			if rt.matches(r, req) {
+				maps.Copy(w.Header(), rt.header)
 				w.Header().Set("Content-Type", cmp.Or(rt.contentType, "application/json"))
 				w.WriteHeader(cmp.Or(rt.status, http.StatusOK))
 				_, _ = io.WriteString(w, rt.body)
@@ -1460,7 +1488,12 @@ func runContractRow(t *testing.T, row contractRow) {
 		}
 	}
 
-	if rawAnswerVerbs[row.cmd] && res.stdout != "" && assert.Len(t, res.served, 1) {
+	message, isErrorEnvelope := errorEnvelopeMessage(res.stdout)
+	if isErrorEnvelope {
+		assert.Equal(t, "Error: "+message+"\n", res.stderr, "the error envelope has the message of stderr")
+	}
+
+	if rawAnswerVerbs[row.cmd] && res.stdout != "" && !isErrorEnvelope && assert.Len(t, res.served, 1) {
 		assert.JSONEq(t, res.served[0], res.stdout, "the %s JSON output is the API answer", row.cmd)
 	}
 
@@ -1471,6 +1504,21 @@ func runContractRow(t *testing.T, row contractRow) {
 	if row.cmd == cmdPipelineRunStop && res.stdout != "" {
 		assertStopResultsAreTheAnswers(t, res)
 	}
+}
+
+func errorEnvelopeMessage(stdout string) (string, bool) {
+	var env struct {
+		SchemaVersion *string `json:"schemaVersion"`
+		Error         *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+
+	if json.Unmarshal([]byte(stdout), &env) != nil || env.SchemaVersion == nil || env.Error == nil {
+		return "", false
+	}
+
+	return env.Error.Message, true
 }
 
 // assertStopResultsAreTheAnswers: stop sends one call per run in name order.

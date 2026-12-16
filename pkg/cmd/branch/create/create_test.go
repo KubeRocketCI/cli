@@ -1,7 +1,9 @@
 package create
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"sync"
@@ -10,7 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/cmdtest"
+	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
 const createdBody = `{"name":"feature/login","project":"my-app","default":false,"release":false,` +
@@ -132,49 +136,74 @@ func TestCreate_JSONIsTheAnswerAsIs(t *testing.T) {
 	assert.Equal(t, false, got["available"])
 }
 
-func TestCreate_ErrorsShowThePortalMessageAndNoStdout(t *testing.T) {
+func replyWithRequestID(status int, body, requestID string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Request-Id", requestID)
+		cmdtest.PortalReply(status, body).ServeHTTP(w, r)
+	})
+}
+
+func TestCreate_ErrorsPrintTheEnvelopeUnderJSONOnly(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]struct {
 		status int
 		body   string
-		want   string
+		want   render.ErrorBody
 	}{
 		"409 branch_exists": {
 			http.StatusConflict,
 			`{"error":{"code":"CONFLICT","reason":"branch_exists","message":"The Project my-app has a Branch with ` +
 				`the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has."}}`,
-			"The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name " +
-				"that no Branch of the Project has. Check: krci branch get my-app feature/login",
+			render.ErrorBody{
+				Message: "The Project my-app has a Branch with the Git branch feature/login. A create needs a Git " +
+					"branch name that no Branch of the Project has. Check: krci branch get my-app feature/login",
+				Reason: "branch_exists",
+			},
 		},
 		"404 project_not_found": {
 			http.StatusNotFound,
 			`{"error":{"code":"NOT_FOUND","reason":"project_not_found","message":"The namespace ns has no Project my-app."}}`,
-			"The namespace ns has no Project my-app.",
+			render.ErrorBody{Message: "The namespace ns has no Project my-app.", Reason: "project_not_found"},
 		},
 		"403 permission_denied": {
 			http.StatusForbidden,
 			`{"error":{"code":"FORBIDDEN","reason":"permission_denied","message":"The Caller has no permission to ` +
 				`create Branches in the namespace ns. A platform administrator gives this permission. ` +
 				`A call with the same token fails."}}`,
-			"The Caller has no permission to create Branches in the namespace ns. A platform administrator gives " +
-				"this permission. A call with the same token fails.",
+			render.ErrorBody{
+				Message: "The Caller has no permission to create Branches in the namespace ns. A platform " +
+					"administrator gives this permission. A call with the same token fails.",
+				Reason: "permission_denied",
+			},
 		},
 		"400 invalid_input": {
 			http.StatusBadRequest,
 			"{\"error\":{\"code\":\"BAD_REQUEST\",\"reason\":\"invalid_input\"," +
 				"\"message\":\"The input is not valid. `name` must be a valid Git branch name.\"}}",
-			"The input is not valid. `name` must be a valid Git branch name.",
+			render.ErrorBody{
+				Message: "The input is not valid. `name` must be a valid Git branch name.", Reason: "invalid_input",
+			},
 		},
 		"409 unknown reason": {
 			http.StatusConflict,
 			`{"error":{"code":"CONFLICT","reason":"brand_new_reason","message":"Conflict"}}`,
-			"platform rejected request: Conflict",
+			render.ErrorBody{Message: "platform rejected request: Conflict"},
 		},
 		"401": {
 			http.StatusUnauthorized,
-			`{"error":{"code":"UNAUTHORIZED","message":"Unauthorized"}}`,
-			"authentication required: unauthorized: please run 'krci auth login'",
+			`{"error":{"code":"UNAUTHORIZED","reason":"unauthenticated","message":"Unauthorized"}}`,
+			render.ErrorBody{
+				Message: "authentication required: unauthorized: please run 'krci auth login'", Reason: "unauthenticated",
+			},
+		},
+		"500 with the status phrase": {
+			http.StatusInternalServerError,
+			`{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`,
+			render.ErrorBody{
+				Message: `upstream service unavailable: {"error":{"code":"INTERNAL_SERVER_ERROR",` +
+					`"message":"Internal Server Error"}}`,
+			},
 		},
 	}
 
@@ -182,14 +211,49 @@ func TestCreate_ErrorsShowThePortalMessageAndNoStdout(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			for _, format := range []string{"json", "table"} {
-				f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(tt.status, tt.body))
+			handler := replyWithRequestID(tt.status, tt.body, "req-7f3a9c")
 
-				err := cmdtest.Execute(NewCmdCreate, f, []string{"my-app", "feature/login", "-o", format})
-				require.EqualError(t, err, tt.want, format)
-				assert.Empty(t, out.String(), "%s: stdout", format)
-			}
+			f, out := cmdtest.NewPortalFactory(t, handler)
+			err := cmdtest.Execute(NewCmdCreate, f, []string{"my-app", "feature/login", "-o", "json"})
+			require.EqualError(t, err, tt.want.Message)
+
+			want := tt.want
+			want.RequestID = "req-7f3a9c"
+			assert.Equal(t, render.ErrorEnvelope{SchemaVersion: render.SchemaVersion, Error: want},
+				cmdtest.DecodeErrorEnvelope(t, out))
+
+			f, out = cmdtest.NewPortalFactory(t, handler)
+			err = cmdtest.Execute(NewCmdCreate, f, []string{"my-app", "feature/login"})
+			require.EqualError(t, err, tt.want.Message, "table")
+			assert.Empty(t, out.String(), "table: stdout")
 		})
+	}
+}
+
+func TestCreate_NoBackendPrintsTheEnvelope(t *testing.T) {
+	t.Parallel()
+
+	noSession := errors.New("not authenticated: run 'krci auth login'")
+
+	for format, wantStdout := range map[string]bool{"json": true, "table": false} {
+		f := cmdtest.NewFactory()
+		out := &bytes.Buffer{}
+		f.IOStreams.Out = out
+		f.RestClient = func() (*restapi.ClientWithResponses, error) { return nil, noSession }
+
+		err := cmdtest.Execute(NewCmdCreate, f, []string{"my-app", "feature/login", "-o", format})
+		require.ErrorIs(t, err, noSession, format)
+
+		if !wantStdout {
+			assert.Empty(t, out.String(), "%s: stdout", format)
+
+			continue
+		}
+
+		assert.Equal(t, render.ErrorEnvelope{
+			SchemaVersion: render.SchemaVersion,
+			Error:         render.ErrorBody{Message: noSession.Error()},
+		}, cmdtest.DecodeErrorEnvelope(t, out))
 	}
 }
 
@@ -234,7 +298,7 @@ func TestCreate_SecondCreateOfOneNameIsBranchExists(t *testing.T) {
 	require.EqualError(t, err, "The Project my-app has a Branch with the Git branch release/0.4.3. "+
 		"A create needs a Git branch name that no Branch of the Project has. "+
 		"Check: krci branch get my-app release/0.4.3")
-	assert.Empty(t, out.String())
+	assert.Equal(t, "branch_exists", cmdtest.DecodeErrorEnvelope(t, out).Error.Reason)
 }
 
 func TestCreate_RefusesBeforeTheCall(t *testing.T) {

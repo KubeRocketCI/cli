@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Caller has no permission to create Branches in the namespace ns. A platform administrator gives this permission. A call with the same token fails.",
+    "reason": "permission_denied",
+    "requestId": "0f8fad5b-d9cb-469f-a165-70867728950e"
+  }
+}

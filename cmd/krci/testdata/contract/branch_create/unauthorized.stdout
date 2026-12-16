@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "authentication required: unauthorized: please run 'krci auth login'",
+    "reason": "unauthenticated",
+    "requestId": "0f8fad5b-d9cb-469f-a165-70867728950e"
+  }
+}

@@ -35,8 +35,9 @@ else `KRCI_NAMESPACE`, else `namespace` in `config.yaml`. See
 ## Errors
 
 An error answer of the API shows the message of the API as is on stderr, also
-for a tag that this krci release does not know; stdout is empty and the exit
-code is `1`:
+for a tag that this krci release does not know, and the exit code is `1`.
+stdout is empty, except for `branch create -o json`: it prints the error
+envelope ([`branch create`](#branch-create)):
 
 | Tag | Status | Example message |
 |---|---|---|
@@ -167,6 +168,31 @@ Portal that sends only the HTTP status phrase gives the krci text:
 A 404 with no reason prints `project 'my-app' not found`. A tag that krci does
 not know shows its message as is; with only the status phrase, a 409 or a 400
 prints `platform rejected request: <status phrase>`.
+
+Under `-o json`, an error after the flags and arguments are validated prints
+the error envelope on stdout, then `Error: <message>` on stderr, exit `1`.
+`reason` is the tag of the Portal answer when the API contract of krci
+documents it for the route, else omitted; `requestId` is the `x-request-id` of
+the Portal answer, any status, when it is 1 to 128 visible ASCII characters,
+else omitted. Key a script on `reason`, not on `message`.
+
+```bash
+krci branch create my-app feature/login -o json | jq -r '.error.reason // empty'
+```
+
+```json
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Project my-app has a Branch with the Git branch feature/login. A create needs a Git branch name that no Branch of the Project has. Check: krci branch get my-app feature/login",
+    "reason": "branch_exists",
+    "requestId": "0f8fad5b-d9cb-469f-a165-70867728950e"
+  }
+}
+```
+
+Table output prints nothing on stdout on error. See
+[Error envelope](json-schemas.md#error-envelope).
 
 Refused before the call, exit `1`: `<name>` empty, `.` or `..`; a
 `<project>` that is not lowercase letters, digits and `-`; an empty

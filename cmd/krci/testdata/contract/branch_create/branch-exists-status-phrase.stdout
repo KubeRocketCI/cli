@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "branch 'feature/login' of project 'my-app' already exists",
+    "reason": "branch_exists",
+    "requestId": "0f8fad5b-d9cb-469f-a165-70867728950e"
+  }
+}

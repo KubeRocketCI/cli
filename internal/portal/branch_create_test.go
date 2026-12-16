@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -248,6 +250,189 @@ func TestBranch_MatchesTheCreateAnswerOfTheContractCopy(t *testing.T) {
 
 	assertFieldsMatch(t, reflect.TypeFor[Branch](),
 		responseSchema(t, readSpec(t), "/v1/projects/{project}/branches", "post", "201"), "create")
+}
+
+func answerServer(t *testing.T, status int, body, requestID string) *BranchService {
+	t.Helper()
+
+	client, closer := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		if requestID != "" {
+			w.Header().Set("X-Request-Id", requestID)
+		}
+
+		writeJSON(w, status, body)
+	})
+	t.Cleanup(closer)
+
+	return NewBranchService(client, "edp")
+}
+
+func TestBranchService_Create_ErrorCarriesTheRequestID(t *testing.T) {
+	t.Parallel()
+
+	exists := portalErrorBody("CONFLICT", "branch_exists", "The Project my-app has a Branch with the Git branch feat/x.")
+	internal := `{"error":{"code":"INTERNAL_SERVER_ERROR","message":"Internal Server Error"}}`
+	longest := strings.Repeat("r", 128)
+
+	tests := map[string]struct {
+		status    int
+		body, id  string
+		requestID string
+	}{
+		"409":                        {http.StatusConflict, exists, "req-7f3a9c", "req-7f3a9c"},
+		"500 with the status phrase": {http.StatusInternalServerError, internal, "req-500", "req-500"},
+		"401":                        {http.StatusUnauthorized, "", "req-401", "req-401"},
+		"404 route missing": {
+			http.StatusNotFound,
+			`{"message":"Route POST:/rest/v1/projects/my-app/branches not found","error":"Not Found","statusCode":404}`,
+			"req-404", "req-404",
+		},
+		"no header":                     {http.StatusConflict, exists, "", ""},
+		"128 characters":                {http.StatusConflict, exists, longest, longest},
+		"129 characters":                {http.StatusConflict, exists, longest + "r", ""},
+		"a space":                       {http.StatusConflict, exists, "req 1", ""},
+		"a character that is not ASCII": {http.StatusConflict, exists, "req-é", ""},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := answerServer(t, tt.status, tt.body, tt.id).Create(context.Background(), createProject,
+				BranchCreateInput{Name: "feat/x"})
+			require.Error(t, err)
+
+			answer := AnswerOf(err)
+			require.NotNil(t, answer, "an error answer is an AnswerError: %v", err)
+			assert.Equal(t, tt.requestID, answer.RequestID)
+		})
+	}
+}
+
+func TestRequestID_IsBoundedVisibleASCII(t *testing.T) {
+	t.Parallel()
+
+	for value, want := range map[string]string{
+		"0f8fad5b-d9cb-469f-a165-70867728950e": "0f8fad5b-d9cb-469f-a165-70867728950e",
+		"!~":                                   "!~",
+		"":                                     "",
+		"a\tb":                                 "",
+		"a\x00b":                               "",
+		"a\x7fb":                               "",
+		"a\x80b":                               "",
+		strings.Repeat("x", 129):               "",
+	} {
+		header := http.Header{}
+		header.Set("X-Request-Id", value)
+
+		assert.Equal(t, want, requestID(header), "%q", value)
+	}
+}
+
+func TestBranchService_Create_ErrorCarriesAKnownReason(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		status int
+		body   string
+		reason string
+	}{
+		"branch_exists": {
+			http.StatusConflict,
+			portalErrorBody("CONFLICT", "branch_exists", "The Project my-app has a Branch with the Git branch feat/x."),
+			"branch_exists",
+		},
+		"branch_exists with the status phrase": {
+			http.StatusConflict, errorBody("CONFLICT", "branch_exists"), "branch_exists",
+		},
+		"project_not_found": {
+			http.StatusNotFound, portalErrorBody("NOT_FOUND", "project_not_found", "The namespace edp has no Project my-app."),
+			"project_not_found",
+		},
+		"permission_denied": {
+			http.StatusForbidden, portalErrorBody("FORBIDDEN", "permission_denied", "The Caller has no permission."),
+			"permission_denied",
+		},
+		"invalid_input": {
+			http.StatusBadRequest, portalErrorBody("BAD_REQUEST", "invalid_input", "The input is not valid."),
+			"invalid_input",
+		},
+		"unauthenticated": {
+			http.StatusUnauthorized, portalErrorBody("UNAUTHORIZED", "unauthenticated", "The token is not valid."),
+			"unauthenticated",
+		},
+		"unknown tag": {
+			http.StatusConflict, portalErrorBody("CONFLICT", "project_frozen", "The Project my-app is frozen."), "",
+		},
+		"unknown tag with the status phrase": {http.StatusConflict, errorBody("CONFLICT", "project_frozen"), ""},
+		"no tag":                             {http.StatusInternalServerError, errorBody("INTERNAL_SERVER_ERROR", ""), ""},
+		"not JSON":                           {http.StatusBadGateway, "<html>bad gateway</html>", ""},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := answerServer(t, tt.status, tt.body, "").Create(context.Background(), createProject,
+				BranchCreateInput{Name: "feat/x"})
+
+			answer := AnswerOf(err)
+			require.NotNil(t, answer, "an error answer is an AnswerError: %v", err)
+			assert.Equal(t, tt.reason, answer.Reason)
+		})
+	}
+}
+
+func TestBranchService_Create_AnswerErrorKeepsTheError(t *testing.T) {
+	t.Parallel()
+
+	_, err := answerServer(t, http.StatusConflict, errorBody("CONFLICT", "branch_exists"), "req-1").
+		Create(context.Background(), createProject, BranchCreateInput{Name: "feat/x"})
+
+	require.ErrorIs(t, err, ErrBranchExists)
+	assert.EqualError(t, err, "branch 'feat/x' of project 'my-app' already exists")
+}
+
+func TestAnswerOf_NoAnswer(t *testing.T) {
+	t.Parallel()
+
+	assert.Nil(t, AnswerOf(nil))
+	assert.Nil(t, AnswerOf(ErrUnauthorized))
+
+	answer := &AnswerError{Err: ErrUnauthorized, Reason: "unauthenticated", RequestID: "req-1"}
+	assert.Same(t, answer, AnswerOf(fmt.Errorf("authentication required: %w", answer)))
+}
+
+func TestBranchCreateTags_AreTheTagsOfTheRouteInTheContractCopy(t *testing.T) {
+	t.Parallel()
+
+	spec := readSpec(t)
+	responses := specNode(t, spec, "paths", "/v1/projects/{project}/branches", "post", "responses").(map[string]any)
+
+	want := map[string]bool{}
+
+	for status, response := range responses {
+		if strings.HasPrefix(status, "2") {
+			continue
+		}
+
+		schema := specNode(t, response, "content", "application/json", "schema").(map[string]any)
+		if ref, ok := schema["$ref"].(string); ok {
+			name, found := strings.CutPrefix(ref, "#/components/schemas/")
+			require.True(t, found, "status %s: $ref %s is not a component schema", status, ref)
+
+			schema = specNode(t, spec, "components", "schemas", name).(map[string]any)
+		}
+
+		contractReasons(schema, want)
+	}
+
+	require.NotEmpty(t, want, "the route documents no tag")
+	assert.Equal(t, slices.Sorted(mapKeys(want)), slices.Sorted(mapKeys(branchCreateTags)))
+
+	for reason := range branchCreateReasons {
+		assert.True(t, branchCreateTags[reason], "reason %s of branchCreateReasons is not a tag of the route", reason)
+	}
 }
 
 func TestBranchCreateReasons_NotFoundWrapsErrNotFound(t *testing.T) {

@@ -73,6 +73,78 @@ func TestPrintError(t *testing.T) {
 	}
 }
 
+func TestPrintError_AnswerReasonAndRequestID(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		answer     *portal.AnswerError
+		wantStdout string
+	}{
+		{
+			name:   "both",
+			answer: &portal.AnswerError{Err: errors.New("exists"), Reason: "branch_exists", RequestID: "req-1"},
+			wantStdout: "{\n  \"schemaVersion\": \"1\",\n  \"error\": {\n    \"message\": \"exists\",\n" +
+				"    \"reason\": \"branch_exists\",\n    \"requestId\": \"req-1\"\n  }\n}\n",
+		},
+		{
+			name:   "request id only",
+			answer: &portal.AnswerError{Err: errors.New("boom"), RequestID: "req-2"},
+			wantStdout: "{\n  \"schemaVersion\": \"1\",\n  \"error\": {\n    \"message\": \"boom\",\n" +
+				"    \"requestId\": \"req-2\"\n  }\n}\n",
+		},
+		{
+			name:       "neither",
+			answer:     &portal.AnswerError{Err: errors.New("boom")},
+			wantStdout: "{\n  \"schemaVersion\": \"1\",\n  \"error\": {\n    \"message\": \"boom\"\n  }\n}\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ios, stdout := newBufferedIO()
+
+			if got := render.PrintError(ios, "json", tt.answer); got != error(tt.answer) {
+				t.Errorf("PrintError must return the original error; got %v", got)
+			}
+
+			if stdout.String() != tt.wantStdout {
+				t.Errorf("stdout = %q, want %q", stdout.String(), tt.wantStdout)
+			}
+
+			ios, stdout = newBufferedIO()
+			_ = render.PrintError(ios, "table", tt.answer)
+
+			if stdout.Len() != 0 {
+				t.Errorf("table: stdout = %q, want empty", stdout.String())
+			}
+		})
+	}
+}
+
+func TestHandleError_AuthPrefixKeepsTheAnswer(t *testing.T) {
+	t.Parallel()
+
+	ios, stdout := newBufferedIO()
+	answer := &portal.AnswerError{Err: portal.ErrUnauthorized, Reason: "unauthenticated", RequestID: "req-401"}
+
+	_ = render.HandleError(ios, "json", answer)
+
+	want := render.ErrorEnvelope{
+		SchemaVersion: render.SchemaVersion,
+		Error: render.ErrorBody{
+			Message:   "authentication required: unauthorized: please run 'krci auth login'",
+			Reason:    "unauthenticated",
+			RequestID: "req-401",
+		},
+	}
+	if got := cmdtest.DecodeErrorEnvelope(t, stdout); got != want {
+		t.Errorf("envelope = %+v, want %+v", got, want)
+	}
+}
+
 func TestPrintError_CancelledWritesNoEnvelope(t *testing.T) {
 	t.Parallel()
 

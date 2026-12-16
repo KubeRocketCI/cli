@@ -29,7 +29,9 @@ type ErrorEnvelope struct {
 
 // ErrorBody carries the human-readable error message.
 type ErrorBody struct {
-	Message string `json:"message"`
+	Message   string `json:"message"`
+	Reason    string `json:"reason,omitempty"`
+	RequestID string `json:"requestId,omitempty"`
 }
 
 // PrintEnvelope writes data in the `{schemaVersion, data}` envelope to w.
@@ -61,10 +63,12 @@ func PrintError(ios *iostreams.IOStreams, outputFormat string, err error) error 
 	}
 
 	if ResolveFormat(outputFormat) == FormatJSON {
-		_ = output.PrintJSON(ios.Out, ErrorEnvelope{
-			SchemaVersion: SchemaVersion,
-			Error:         ErrorBody{Message: err.Error()},
-		})
+		body := ErrorBody{Message: err.Error()}
+		if answer := portal.AnswerOf(err); answer != nil {
+			body.Reason, body.RequestID = answer.Reason, answer.RequestID
+		}
+
+		_ = output.PrintJSON(ios.Out, ErrorEnvelope{SchemaVersion: SchemaVersion, Error: body})
 	}
 
 	return err
