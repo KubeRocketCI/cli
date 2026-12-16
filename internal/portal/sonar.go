@@ -97,7 +97,6 @@ type SonarIssue struct {
 	Message      string   `json:"message"`
 	Effort       string   `json:"effort,omitempty"`
 	Debt         string   `json:"debt,omitempty"`
-	Author       string   `json:"author,omitempty"`
 	CreationDate string   `json:"creationDate"`
 	UpdateDate   string   `json:"updateDate,omitempty"`
 	Tags         []string `json:"tags,omitempty"`
@@ -149,9 +148,9 @@ func NewSonarService(client *restapi.ClientWithResponses) *SonarService {
 	return &SonarService{client: client}
 }
 
-// List calls `GET /rest/v1/sonar/list`.
+// List calls `GET /rest/v1/sonar/projects`.
 func (s *SonarService) List(ctx context.Context, params SonarListParams) (*SonarProjectList, error) {
-	p := &restapi.SonarListParams{}
+	p := &restapi.SonarqubeGetProjectsParams{}
 	if params.Page > 0 {
 		p.Page = ptr.To(params.Page)
 	}
@@ -162,7 +161,7 @@ func (s *SonarService) List(ctx context.Context, params SonarListParams) (*Sonar
 		p.SearchTerm = ptr.To(params.SearchTerm)
 	}
 
-	resp, err := s.client.SonarListWithResponse(ctx, p)
+	resp, err := s.client.SonarqubeGetProjectsWithResponse(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("calling sonar list: %w", err)
 	}
@@ -171,7 +170,7 @@ func (s *SonarService) List(ctx context.Context, params SonarListParams) (*Sonar
 		return nil, err
 	}
 
-	return mapSonarProjectList(resp.JSON200), nil
+	return mapSonarProjectList(resp), nil
 }
 
 // SonarScope narrows a Sonar query to a pull request OR a branch. The two
@@ -197,14 +196,14 @@ func scopeQueryParams(s SonarScope) (pullRequest, branch *string) {
 	return pullRequest, branch
 }
 
-// Get calls `GET /rest/v1/sonar/get`. When a scope is supplied and upstream
+// Get calls `GET /rest/v1/sonar/projects/{projectKey}`. When a scope is supplied and upstream
 // returns 404, the returned error message distinguishes between
 // "pull request <id> not found" and "branch <name> not found".
 func (s *SonarService) Get(ctx context.Context, project string, scope SonarScope) (*SonarProjectDetail, error) {
-	p := &restapi.SonarGetParams{ProjectKey: project}
+	p := &restapi.SonarqubeGetProjectParams{}
 	p.PullRequest, p.Branch = scopeQueryParams(scope)
 
-	resp, err := s.client.SonarGetWithResponse(ctx, p)
+	resp, err := s.client.SonarqubeGetProjectWithResponse(ctx, project, p)
 	if err != nil {
 		return nil, fmt.Errorf("calling sonar get: %w", err)
 	}
@@ -213,15 +212,15 @@ func (s *SonarService) Get(ctx context.Context, project string, scope SonarScope
 		return nil, sonarNotFoundErr(err, project, scope)
 	}
 
-	return mapSonarProjectDetail(resp.JSON200), nil
+	return mapSonarProjectDetail(resp), nil
 }
 
-// Gate calls `GET /rest/v1/sonar/gate`.
+// Gate calls `GET /rest/v1/sonar/projects/{projectKey}/quality-gate`.
 func (s *SonarService) Gate(ctx context.Context, project string, scope SonarScope) (*SonarGate, error) {
-	p := &restapi.SonarGateParams{ProjectKey: project}
+	p := &restapi.SonarqubeGetQualityGateDetailsParams{}
 	p.PullRequest, p.Branch = scopeQueryParams(scope)
 
-	resp, err := s.client.SonarGateWithResponse(ctx, p)
+	resp, err := s.client.SonarqubeGetQualityGateDetailsWithResponse(ctx, project, p)
 	if err != nil {
 		return nil, fmt.Errorf("calling sonar gate: %w", err)
 	}
@@ -230,13 +229,13 @@ func (s *SonarService) Gate(ctx context.Context, project string, scope SonarScop
 		return nil, sonarNotFoundErr(err, project, scope)
 	}
 
-	return mapSonarGate(resp.JSON200), nil
+	return mapSonarGate(resp), nil
 }
 
-// Issues calls `GET /rest/v1/sonar/issues`.
+// Issues calls `GET /rest/v1/sonar/projects/{projectKey}/issues`.
 func (s *SonarService) Issues(ctx context.Context, params SonarIssuesParams) (*SonarIssueList, error) {
 	scope := SonarScope{PullRequest: params.PullRequest, Branch: params.Branch}
-	p := &restapi.SonarIssuesParams{ProjectKey: params.ProjectKey}
+	p := &restapi.SonarqubeGetProjectIssuesParams{}
 	p.PullRequest, p.Branch = scopeQueryParams(scope)
 
 	if len(params.Types) > 0 {
@@ -249,9 +248,9 @@ func (s *SonarService) Issues(ctx context.Context, params SonarIssuesParams) (*S
 		p.Statuses = ptr.To(strings.Join(params.Statuses, ","))
 	}
 	if params.Resolved != nil {
-		v := restapi.SonarIssuesParamsResolvedFalse
+		v := restapi.SonarqubeGetProjectIssuesParamsResolvedFalse
 		if *params.Resolved {
-			v = restapi.SonarIssuesParamsResolvedTrue
+			v = restapi.SonarqubeGetProjectIssuesParamsResolvedTrue
 		}
 		p.Resolved = &v
 	}
@@ -259,9 +258,9 @@ func (s *SonarService) Issues(ctx context.Context, params SonarIssuesParams) (*S
 		p.S = ptr.To(params.Sort)
 	}
 	if params.Asc != nil {
-		v := restapi.False
+		v := restapi.SonarqubeGetProjectIssuesParamsAscFalse
 		if *params.Asc {
-			v = restapi.True
+			v = restapi.SonarqubeGetProjectIssuesParamsAscTrue
 		}
 		p.Asc = &v
 	}
@@ -272,7 +271,7 @@ func (s *SonarService) Issues(ctx context.Context, params SonarIssuesParams) (*S
 		p.Ps = ptr.To(params.PageSize)
 	}
 
-	resp, err := s.client.SonarIssuesWithResponse(ctx, p)
+	resp, err := s.client.SonarqubeGetProjectIssuesWithResponse(ctx, params.ProjectKey, p)
 	if err != nil {
 		return nil, fmt.Errorf("calling sonar issues: %w", err)
 	}
@@ -281,7 +280,7 @@ func (s *SonarService) Issues(ctx context.Context, params SonarIssuesParams) (*S
 		return nil, sonarNotFoundErr(err, params.ProjectKey, scope)
 	}
 
-	return mapSonarIssueList(resp.JSON200), nil
+	return mapSonarIssueList(resp), nil
 }
 
 // sonarNotFoundErr disambiguates "project not found" from scope-specific
@@ -307,34 +306,35 @@ func sonarNotFoundErr(err error, project string, scope SonarScope) error {
 // Mappers — isolate generated types behind the service boundary.
 // ---------------------------------------------------------------------------
 
-func mapSonarProjectList(src *restapi.SonarProjectList) *SonarProjectList {
+func sonarPaging(pageIndex, pageSize, total float32) SonarPaging {
+	return SonarPaging{PageIndex: int(pageIndex), PageSize: int(pageSize), Total: int(total)}
+}
+
+func mapSonarProjectList(resp *restapi.SonarqubeGetProjectsResponse) *SonarProjectList {
+	src := resp.JSON200
 	out := &SonarProjectList{
 		Projects: make([]SonarProject, 0, len(src.Projects)),
-		Paging:   SonarPaging(src.Paging),
+		Paging:   sonarPaging(src.Paging.PageIndex, src.Paging.PageSize, src.Paging.Total),
 	}
 
-	for i := range src.Projects {
-		out.Projects = append(out.Projects, mapSonarProject(&src.Projects[i]))
+	for _, p := range src.Projects {
+		out.Projects = append(out.Projects, SonarProject{
+			Key:               p.Key,
+			Name:              p.Name,
+			LastAnalysisDate:  ptr.Deref(p.LastAnalysisDate, ""),
+			Revision:          ptr.Deref(p.Revision, ""),
+			Visibility:        string(ptr.Deref(p.Visibility, "")),
+			QualityGateStatus: qualityGateStatus(p.QualityGateStatus),
+		})
 	}
 
 	return out
 }
 
-func mapSonarProject(src *restapi.SonarProject) SonarProject {
-	return SonarProject{
-		Key:               src.Key,
-		Name:              src.Name,
-		LastAnalysisDate:  ptr.Deref(src.LastAnalysisDate, ""),
-		Revision:          ptr.Deref(src.Revision, ""),
-		Visibility:        ptr.Deref(src.Visibility, ""),
-		QualityGateStatus: qualityGateStatus(src.QualityGateStatus),
-	}
-}
+func mapSonarProjectDetail(resp *restapi.SonarqubeGetProjectResponse) *SonarProjectDetail {
+	src := resp.JSON200
 
-func mapSonarProjectDetail(src *restapi.SonarProjectDetail) *SonarProjectDetail {
-	// Take ownership of the generated map directly — the response is dropped
-	// after mapping, so aliasing is safe. Always surface a non-nil map so
-	// `get -o json` renders `"measures": {}` instead of `null`.
+	// Always a non-nil map: `get -o json` renders `"measures": {}`, not `null`.
 	measures := map[string]string{}
 	if src.Measures != nil {
 		measures = *src.Measures
@@ -345,15 +345,14 @@ func mapSonarProjectDetail(src *restapi.SonarProjectDetail) *SonarProjectDetail 
 		Name:              src.Name,
 		LastAnalysisDate:  ptr.Deref(src.LastAnalysisDate, ""),
 		Revision:          ptr.Deref(src.Revision, ""),
-		Visibility:        ptr.Deref(src.Visibility, ""),
+		Visibility:        string(ptr.Deref(src.Visibility, "")),
 		QualityGateStatus: qualityGateStatus(src.QualityGateStatus),
 		Measures:          measures,
 	}
 }
 
-// qualityGateStatus normalizes the two generated QualityGateStatus enum types
-// (SonarProject and SonarProjectDetail carry different named types with
-// identical values) into the domain QualityGateStatus, treating nil as "".
+// qualityGateStatus normalizes the generated QualityGateStatus enum types into
+// the domain QualityGateStatus, treating nil as "".
 func qualityGateStatus[T ~string](p *T) QualityGateStatus {
 	if p == nil {
 		return ""
@@ -362,12 +361,12 @@ func qualityGateStatus[T ~string](p *T) QualityGateStatus {
 	return QualityGateStatus(*p)
 }
 
-func mapSonarGate(src *restapi.SonarGate) *SonarGate {
+func mapSonarGate(resp *restapi.SonarqubeGetQualityGateDetailsResponse) *SonarGate {
+	src := resp.JSON200
 	g := &SonarGate{
 		ProjectStatus: SonarGateProjectStatus{
 			Status: QualityGateStatus(src.ProjectStatus.Status),
-			// Render `"conditions": []` instead of `null` for projects with no
-			// analyses so scripting consumers can always range over it.
+			// `"conditions": []`, never `null`.
 			Conditions: []SonarGateCondition{},
 		},
 	}
@@ -391,9 +390,10 @@ func mapSonarGate(src *restapi.SonarGate) *SonarGate {
 	return g
 }
 
-func mapSonarIssueList(src *restapi.SonarIssueList) *SonarIssueList {
+func mapSonarIssueList(resp *restapi.SonarqubeGetProjectIssuesResponse) *SonarIssueList {
+	src := resp.JSON200
 	out := &SonarIssueList{
-		Paging: SonarPaging(src.Paging),
+		Paging: sonarPaging(src.Paging.PageIndex, src.Paging.PageSize, src.Paging.Total),
 		Issues: make([]SonarIssue, 0, len(src.Issues)),
 	}
 
@@ -406,11 +406,10 @@ func mapSonarIssueList(src *restapi.SonarIssueList) *SonarIssueList {
 			Status:       string(i.Status),
 			Component:    i.Component,
 			Project:      i.Project,
-			Line:         ptr.Deref(i.Line, 0),
+			Line:         int(ptr.Deref(i.Line, 0)),
 			Message:      i.Message,
 			Effort:       ptr.Deref(i.Effort, ""),
 			Debt:         ptr.Deref(i.Debt, ""),
-			Author:       ptr.Deref(i.Author, ""),
 			CreationDate: i.CreationDate,
 			UpdateDate:   ptr.Deref(i.UpdateDate, ""),
 		}

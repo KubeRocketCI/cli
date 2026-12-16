@@ -2,6 +2,7 @@ package portal
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -912,14 +913,20 @@ func TestSonarNotFoundErr_BranchMessage(t *testing.T) {
 // Mapper unit tests — called directly for high coverage-per-test ratio
 // ---------------------------------------------------------------------------
 
+// decodeJSON200 decodes body into the JSON200 of a generated response.
+func decodeJSON200[T any](t *testing.T, body string, json200 **T) {
+	t.Helper()
+
+	if err := json.Unmarshal([]byte(body), json200); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+}
+
 func TestMapSonarProjectDetail_NilMeasures(t *testing.T) {
 	t.Parallel()
 
-	src := &restapi.SonarProjectDetail{
-		Key:      "proj-1",
-		Name:     "Project 1",
-		Measures: nil,
-	}
+	src := &restapi.SonarqubeGetProjectResponse{}
+	decodeJSON200(t, `{"key":"proj-1","name":"Project 1"}`, &src.JSON200)
 
 	got := mapSonarProjectDetail(src)
 
@@ -935,12 +942,8 @@ func TestMapSonarProjectDetail_NilMeasures(t *testing.T) {
 func TestMapSonarProjectDetail_NonNilMeasures(t *testing.T) {
 	t.Parallel()
 
-	m := map[string]string{"coverage": "80.5", "bugs": "3"}
-	src := &restapi.SonarProjectDetail{
-		Key:      "proj-2",
-		Name:     "Project 2",
-		Measures: &m,
-	}
+	src := &restapi.SonarqubeGetProjectResponse{}
+	decodeJSON200(t, `{"key":"proj-2","name":"Project 2","measures":{"coverage":"80.5","bugs":"3"}}`, &src.JSON200)
 
 	got := mapSonarProjectDetail(src)
 
@@ -956,16 +959,8 @@ func TestMapSonarProjectDetail_NonNilMeasures(t *testing.T) {
 func TestMapSonarGate_NoConditions(t *testing.T) {
 	t.Parallel()
 
-	src := &restapi.SonarGate{
-		ProjectStatus: struct {
-			Conditions        *[]restapi.SonarGateCondition        `json:"conditions,omitempty"`
-			IgnoredConditions *bool                                `json:"ignoredConditions,omitempty"`
-			Status            restapi.SonarGateProjectStatusStatus `json:"status"`
-		}{
-			Status:     restapi.SonarGateProjectStatusStatusNONE,
-			Conditions: nil,
-		},
-	}
+	src := &restapi.SonarqubeGetQualityGateDetailsResponse{}
+	decodeJSON200(t, `{"projectStatus":{"status":"NONE"}}`, &src.JSON200)
 
 	got := mapSonarGate(src)
 
@@ -981,17 +976,8 @@ func TestMapSonarGate_NoConditions(t *testing.T) {
 func TestMapSonarGate_IgnoredConditions(t *testing.T) {
 	t.Parallel()
 
-	ignored := true
-	src := &restapi.SonarGate{
-		ProjectStatus: struct {
-			Conditions        *[]restapi.SonarGateCondition        `json:"conditions,omitempty"`
-			IgnoredConditions *bool                                `json:"ignoredConditions,omitempty"`
-			Status            restapi.SonarGateProjectStatusStatus `json:"status"`
-		}{
-			Status:            restapi.SonarGateProjectStatusStatusOK,
-			IgnoredConditions: &ignored,
-		},
-	}
+	src := &restapi.SonarqubeGetQualityGateDetailsResponse{}
+	decodeJSON200(t, `{"projectStatus":{"status":"OK","ignoredConditions":true}}`, &src.JSON200)
 
 	got := mapSonarGate(src)
 
@@ -1000,26 +986,15 @@ func TestMapSonarGate_IgnoredConditions(t *testing.T) {
 	}
 }
 
+const sonarIssueJSON = `{"key":"I1","rule":"rule1","severity":"BLOCKER","type":"BUG","status":"OPEN",` +
+	`"component":"comp","project":"proj","message":"msg","creationDate":"2026-04-18T00:00:00Z"`
+
 func TestMapSonarIssueList_TagsNil(t *testing.T) {
 	t.Parallel()
 
-	src := &restapi.SonarIssueList{
-		Paging: restapi.SonarPaging{PageIndex: 1, PageSize: 10, Total: 1},
-		Issues: []restapi.SonarIssue{
-			{
-				Key:          "I1",
-				Rule:         "rule1",
-				Severity:     restapi.SonarIssueSeverityBLOCKER,
-				Type:         restapi.BUG,
-				Status:       restapi.OPEN,
-				Component:    "comp",
-				Project:      "proj",
-				Message:      "msg",
-				CreationDate: "2026-04-18T00:00:00Z",
-				Tags:         nil,
-			},
-		},
-	}
+	src := &restapi.SonarqubeGetProjectIssuesResponse{}
+	decodeJSON200(t, `{"paging":{"pageIndex":1,"pageSize":10,"total":1},"issues":[`+sonarIssueJSON+`}]}`,
+		&src.JSON200)
 
 	got := mapSonarIssueList(src)
 
@@ -1031,24 +1006,9 @@ func TestMapSonarIssueList_TagsNil(t *testing.T) {
 func TestMapSonarIssueList_TagsNonNil(t *testing.T) {
 	t.Parallel()
 
-	tags := []string{"security", "cwe"}
-	src := &restapi.SonarIssueList{
-		Paging: restapi.SonarPaging{PageIndex: 1, PageSize: 10, Total: 1},
-		Issues: []restapi.SonarIssue{
-			{
-				Key:          "I2",
-				Rule:         "rule2",
-				Severity:     restapi.SonarIssueSeverityCRITICAL,
-				Type:         restapi.VULNERABILITY,
-				Status:       restapi.OPEN,
-				Component:    "comp",
-				Project:      "proj",
-				Message:      "msg",
-				CreationDate: "2026-04-18T00:00:00Z",
-				Tags:         &tags,
-			},
-		},
-	}
+	src := &restapi.SonarqubeGetProjectIssuesResponse{}
+	decodeJSON200(t, `{"paging":{"pageIndex":1,"pageSize":10,"total":1},"issues":[`+sonarIssueJSON+
+		`,"tags":["security","cwe"]}]}`, &src.JSON200)
 
 	got := mapSonarIssueList(src)
 
@@ -1060,7 +1020,7 @@ func TestMapSonarIssueList_TagsNonNil(t *testing.T) {
 func TestQualityGateStatus_Nil(t *testing.T) {
 	t.Parallel()
 
-	var p *restapi.SonarProjectQualityGateStatus
+	var p *restapi.SonarqubeGetProject200QualityGateStatus
 
 	got := qualityGateStatus(p)
 
@@ -1072,7 +1032,7 @@ func TestQualityGateStatus_Nil(t *testing.T) {
 func TestQualityGateStatus_NonNil(t *testing.T) {
 	t.Parallel()
 
-	v := restapi.SonarProjectQualityGateStatusERROR
+	v := restapi.SonarqubeGetProject200QualityGateStatus("ERROR")
 
 	got := qualityGateStatus(&v)
 
