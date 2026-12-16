@@ -2,6 +2,7 @@ package portal
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -165,40 +166,37 @@ type SCAFindingsParams struct {
 // SCAService wraps the generated restapi ScaList/ScaGet/ScaComponents/ScaFindings
 // methods and returns decoupled domain structs.
 type SCAService struct {
-	client *restapi.ClientWithResponses
+	client   *restapi.ClientWithResponses
+	projects *ProjectService
 }
 
-// NewSCAService creates an SCAService over the generated portal client.
-func NewSCAService(client *restapi.ClientWithResponses) *SCAService {
-	return &SCAService{client: client}
+// NewSCAService creates an SCAService over the generated portal client. The
+// namespace scopes the project read that gives the default branch.
+func NewSCAService(client *restapi.ClientWithResponses, namespace string) *SCAService {
+	return &SCAService{client: client, projects: NewProjectService(client, namespace)}
 }
 
-// scaBranchNotFoundErr decodes the 404 body returned by the resolveBranch
-// helper on the Portal side. The body distinguishes `project_not_found` vs
-// `default_branch_missing`; the CLI surfaces a matching human-readable message
-// wrapping ErrNotFound so callers can still match with errors.Is.
-func scaBranchNotFoundErr(err error, body []byte, codebase, branch string) error {
-	if !IsUntaggedNotFound(err) {
-		return err
+// branchOf is branch, or the defaultBranch of the project when branch is empty.
+// A project that is not found or has no default branch gives an error that
+// wraps ErrNotFound.
+func (s *SCAService) branchOf(ctx context.Context, codebase, branch string) (string, error) {
+	if branch != "" {
+		return branch, nil
 	}
 
-	// With an explicit --branch the 404 can only mean the Codebase CR itself
-	// is missing (Portal doesn't lookup default branch in that path). Without
-	// --branch, the Portal may respond 404 for either the missing CR or
-	// missing spec.defaultBranch. Inspect the raw body rather than the wrapped
-	// error text so disambiguation is robust when body is absent.
-	bodyLower := strings.ToLower(string(body))
+	branch, err := s.projects.defaultBranch(ctx, codebase)
+
 	switch {
-	case branch != "":
-		return newRichErr(fmt.Sprintf("project %s not found", codebase), ErrNotFound)
-	case strings.Contains(bodyLower, "default_branch_missing"):
-		return newRichErr(fmt.Sprintf(
+	case IsUntaggedNotFound(err):
+		return "", newRichErr(fmt.Sprintf(
+			"project %s not found — use 'krci sca list --search=%s' to find projects known to Dep-Track",
+			codebase, codebase), ErrNotFound)
+	case errors.Is(err, errNoDefaultBranch):
+		return "", newRichErr(fmt.Sprintf(
 			"project %s has no spec.defaultBranch configured — pass --branch explicitly", codebase),
 			ErrNotFound)
 	default:
-		return newRichErr(fmt.Sprintf(
-			"project %s not found — use 'krci sca list --search=%s' to find projects known to Dep-Track",
-			codebase, codebase), ErrNotFound)
+		return branch, err
 	}
 }
 
@@ -239,17 +237,22 @@ func (s *SCAService) List(ctx context.Context, params SCAListParams) (*SCAProjec
 	return mapSCAProjectList(resp), nil
 }
 
-// Get returns the Dep-Track project overview for a codebase/branch pair.
-// When no project is bound for the pair, Status is SCAStatusNone and Project
-// / Metrics are nil.
+// Get returns the Dep-Track project overview for a codebase/branch pair; an
+// empty branch is the defaultBranch of the project. When no project is bound
+// for the pair, Status is SCAStatusNone and Project / Metrics are nil.
 func (s *SCAService) Get(ctx context.Context, codebase, branch string) (*SCAProjectDetail, error) {
+	branch, err := s.branchOf(ctx, codebase, branch)
+	if err != nil {
+		return nil, err
+	}
+
 	resp, err := s.client.ScaGetWithResponse(ctx, codebase, branch)
 	if err != nil {
 		return nil, fmt.Errorf("calling sca get: %w", err)
 	}
 
 	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, scaBranchNotFoundErr(err, resp.Body, codebase, branch)
+		return nil, err
 	}
 
 	return mapSCAProjectDetail(resp), nil
@@ -270,13 +273,18 @@ func (s *SCAService) Components(ctx context.Context, params SCAComponentsParams)
 		p.Severity = ptr.To(strings.Join(params.Severity, ","))
 	}
 
-	resp, err := s.client.ScaComponentsWithResponse(ctx, params.Codebase, params.Branch, p)
+	branch, err := s.branchOf(ctx, params.Codebase, params.Branch)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := s.client.ScaComponentsWithResponse(ctx, params.Codebase, branch, p)
 	if err != nil {
 		return nil, fmt.Errorf("calling sca components: %w", err)
 	}
 
 	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, scaBranchNotFoundErr(err, resp.Body, params.Codebase, params.Branch)
+		return nil, err
 	}
 
 	return mapSCAComponentList(resp), nil
@@ -294,13 +302,18 @@ func (s *SCAService) Findings(ctx context.Context, params SCAFindingsParams) (*S
 		p.Severity = ptr.To(strings.Join(params.Severity, ","))
 	}
 
-	resp, err := s.client.ScaFindingsWithResponse(ctx, params.Codebase, params.Branch, p)
+	branch, err := s.branchOf(ctx, params.Codebase, params.Branch)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := s.client.ScaFindingsWithResponse(ctx, params.Codebase, branch, p)
 	if err != nil {
 		return nil, fmt.Errorf("calling sca findings: %w", err)
 	}
 
 	if err := checkResponse(resp.StatusCode(), resp.Body); err != nil {
-		return nil, scaBranchNotFoundErr(err, resp.Body, params.Codebase, params.Branch)
+		return nil, err
 	}
 
 	return mapSCAFindingList(resp), nil
@@ -396,24 +409,17 @@ func mapSCAComponentList(resp *restapi.ScaComponentsResponse) *SCAComponentList 
 	return out
 }
 
-// mapSCAComponent: Outdated is a latest version that differs from Version.
+// mapSCAComponent leaves LatestVersion, Outdated and RiskScore unset, as the
+// 2.x Portal output has none of them.
 func mapSCAComponent(src *restapi.ScaComponents_200_Items_Item) SCAComponent {
-	var latest string
-	if src.RepositoryMeta != nil {
-		latest = ptr.Deref(src.RepositoryMeta.LatestVersion, "")
-	}
-
 	return SCAComponent{
-		UUID:          src.Uuid,
-		Name:          src.Name,
-		Version:       src.Version,
-		LatestVersion: latest,
-		Outdated:      latest != "" && latest != src.Version,
-		Group:         ptr.Deref(src.Group, ""),
-		License:       ptr.Deref(src.License, ""),
-		IsInternal:    ptr.Deref(src.IsInternal, false),
-		RiskScore:     ptr.Deref(src.LastInheritedRiskScore, 0),
-		Metrics:       mapSCAMetrics((*restapi.ScaList_200_Items_Metrics)(src.Metrics)),
+		UUID:       src.Uuid,
+		Name:       src.Name,
+		Version:    src.Version,
+		Group:      ptr.Deref(src.Group, ""),
+		License:    ptr.Deref(src.License, ""),
+		IsInternal: ptr.Deref(src.IsInternal, false),
+		Metrics:    mapSCAMetrics((*restapi.ScaList_200_Items_Metrics)(src.Metrics)),
 	}
 }
 

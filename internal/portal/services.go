@@ -51,7 +51,7 @@ func (s *Services) Sonar() *SonarService {
 
 // SCA returns the Dependency-Track service.
 func (s *Services) SCA() *SCAService {
-	return NewSCAService(s.client)
+	return NewSCAService(s.client, s.target.Namespace)
 }
 
 // Project returns the project service of the target.

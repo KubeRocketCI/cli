@@ -53,7 +53,7 @@ The Factory validates all required backend configuration before creating RestCli
 ### Global flags
 
 - `--portal-url` (`KRCI_PORTAL_URL`). Issuer, cluster and default namespace are auto-discovered on login.
-- `--namespace`, `-n`: namespace of the command; never saved. Precedence: `--namespace` > `KRCI_NAMESPACE` > `namespace` in `config.yaml`. `Factory.Services` puts it in `portal.Target.Namespace`; every route that takes a namespace gets it. Sonar and SCA routes take none.
+- `--namespace`, `-n`: namespace of the command; never saved. Precedence: `--namespace` > `KRCI_NAMESPACE` > `namespace` in `config.yaml`. `Factory.Services` puts it in `portal.Target.Namespace`; every route that takes a namespace gets it. Sonar routes and the SCA routes take none; `sca get|components|findings` without `--branch` read the Project in the command namespace.
 
 ### Public OIDC issuer
 

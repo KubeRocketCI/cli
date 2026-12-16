@@ -3,6 +3,7 @@ package portal
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 	"github.com/KubeRocketCI/cli/internal/ptr"
@@ -43,6 +44,25 @@ func (s *ProjectService) Get(ctx context.Context, name string) (*Project, error)
 	}
 
 	return decodeTagged[Project](resp.StatusCode(), resp.Body, "project")
+}
+
+// errNoDefaultBranch: the project has no defaultBranch.
+var errNoDefaultBranch = errors.New("project has no default branch")
+
+// defaultBranch is the defaultBranch of the project read. A project without
+// one gives errNoDefaultBranch; a read error is returned as is.
+func (s *ProjectService) defaultBranch(ctx context.Context, name string) (string, error) {
+	project, err := s.Get(ctx, name)
+	if err != nil {
+		return "", err
+	}
+
+	branch := ptr.Deref(project.DefaultBranch, "")
+	if branch == "" {
+		return "", errNoDefaultBranch
+	}
+
+	return branch, nil
 }
 
 type Project struct {

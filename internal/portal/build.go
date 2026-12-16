@@ -2,6 +2,7 @@ package portal
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
@@ -207,18 +208,16 @@ func (s *ProjectBuildService) Build(ctx context.Context, in BuildInput) (*RunRes
 // defaultBranch errors: a 404 with no reason is ErrProjectNotFound; a project
 // with no default branch is ErrPlatformReject.
 func (s *ProjectBuildService) defaultBranch(ctx context.Context, in BuildInput) (string, error) {
-	project, err := NewProjectService(s.client, s.namespace).Get(ctx, in.Project)
+	branch, err := NewProjectService(s.client, s.namespace).defaultBranch(ctx, in.Project)
 
 	switch {
 	case IsUntaggedNotFound(err):
 		return "", buildReasons[reasonProjectNotFound].err(buildReasonArgs(in)...)
-	case err != nil:
-		return "", err
-	case ptr.Deref(project.DefaultBranch, "") == "":
+	case errors.Is(err, errNoDefaultBranch):
 		return "", newRichErr(fmt.Sprintf("project '%s' has no default branch; pass --branch", in.Project),
 			ErrPlatformReject)
 	default:
-		return *project.DefaultBranch, nil
+		return branch, err
 	}
 }
 

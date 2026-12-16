@@ -38,7 +38,7 @@ func TestSonarService_List_Success(t *testing.T) {
 	t.Parallel()
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/rest/v1/sonar/list" {
+		if r.URL.Path != "/rest/v1/sonar/projects" {
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
 		if r.URL.Query().Get("page") != "2" || r.URL.Query().Get("pageSize") != "25" ||
@@ -97,8 +97,8 @@ func TestSonarService_Get_Success_PassesPullRequest(t *testing.T) {
 	t.Parallel()
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		if got := r.URL.Query().Get("projectKey"); got != testProject {
-			t.Fatalf("projectKey = %q", got)
+		if r.URL.Path != "/rest/v1/sonar/projects/"+testProject {
+			t.Fatalf("path = %q", r.URL.Path)
 		}
 		if got := r.URL.Query().Get("pullRequest"); got != "123" {
 			t.Fatalf("pullRequest = %q", got)
@@ -268,7 +268,7 @@ func TestSonarService_Issues_Success_ForwardsFilters(t *testing.T) {
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		if q.Get("projectKey") != testProject ||
+		if r.URL.Path != "/rest/v1/sonar/projects/"+testProject+"/issues" ||
 			q.Get("severities") != "BLOCKER,CRITICAL" ||
 			q.Get("types") != "BUG" ||
 			q.Get("resolved") != "true" ||
@@ -890,6 +890,61 @@ func TestSonarService_Issues_404_BranchNotFound(t *testing.T) {
 
 	if !strings.Contains(err.Error(), "branch feat/x not found") {
 		t.Errorf("unexpected error message: %v", err)
+	}
+}
+
+func TestSonarService_ProjectKey_IsEscapedInThePath(t *testing.T) {
+	t.Parallel()
+
+	const (
+		key     = "org:app/x y?z"
+		escaped = "/rest/v1/sonar/projects/org:app%2Fx%20y%3Fz"
+	)
+
+	calls := map[string]struct {
+		suffix string
+		body   string
+		call   func(*SonarService) error
+	}{
+		"get": {
+			"", `{"key":"k","name":"n"}`,
+			func(s *SonarService) error { _, err := s.Get(context.Background(), key, SonarScope{}); return err },
+		},
+		"gate": {
+			"/quality-gate", `{"projectStatus":{"status":"OK"}}`,
+			func(s *SonarService) error { _, err := s.Gate(context.Background(), key, SonarScope{}); return err },
+		},
+		"issues": {
+			"/issues", `{"paging":{"pageIndex":1,"pageSize":1,"total":0},"issues":[]}`,
+			func(s *SonarService) error {
+				_, err := s.Issues(context.Background(), SonarIssuesParams{ProjectKey: key})
+				return err
+			},
+		},
+	}
+
+	for name, tt := range calls {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var got string
+
+			client, closer := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				got = r.URL.EscapedPath()
+
+				w.Header().Set("Content-Type", "application/json")
+				w.Write([]byte(tt.body))
+			})
+			defer closer()
+
+			if err := tt.call(NewSonarService(client)); err != nil {
+				t.Fatalf("call: %v", err)
+			}
+
+			if want := escaped + tt.suffix; got != want {
+				t.Errorf("path:\n got  %s\n want %s", got, want)
+			}
+		})
 	}
 }
 

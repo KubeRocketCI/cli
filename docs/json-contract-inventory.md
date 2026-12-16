@@ -238,6 +238,9 @@ Schema: [json-schemas.md](json-schemas.md#krci-sca-get-codebase)
 | detail | `krci sca get my-app -o json` | 0 | envelope | empty |
 | unauthorized | `krci sca get my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci sca get my-app -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| default-branch-project-not-found | `krci sca get my-app -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
+| no-default-branch | `krci sca get my-app -o json` | 1 | error envelope | `Error: project my-app has no spec.defaultBranch configured — pass --branch explicitly` |
+| slash-in-name | `krci sca get my-app --branch release/1.0 -o json` | 0 | envelope | empty |
 
 ## `krci sca components`
 
