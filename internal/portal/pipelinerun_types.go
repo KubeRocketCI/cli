@@ -12,14 +12,14 @@ import (
 // PipelineRun status values of the contract enum. A response can carry a value
 // outside this list.
 const (
-	StatusPending    = string(restapi.Pending)
-	StatusRunning    = string(restapi.Running)
-	StatusCancelling = string(restapi.Cancelling)
-	StatusSucceeded  = string(restapi.Succeeded)
-	StatusFailed     = string(restapi.Failed)
-	StatusTimeout    = string(restapi.Timeout)
-	StatusCancelled  = string(restapi.Cancelled)
-	StatusUnknown    = string(restapi.Unknown)
+	StatusPending    = string(restapi.PipelineRunListParamsStatusPending)
+	StatusRunning    = string(restapi.PipelineRunListParamsStatusRunning)
+	StatusCancelling = string(restapi.PipelineRunListParamsStatusCancelling)
+	StatusSucceeded  = string(restapi.PipelineRunListParamsStatusSucceeded)
+	StatusFailed     = string(restapi.PipelineRunListParamsStatusFailed)
+	StatusTimeout    = string(restapi.PipelineRunListParamsStatusTimeout)
+	StatusCancelled  = string(restapi.PipelineRunListParamsStatusCancelled)
+	StatusUnknown    = string(restapi.PipelineRunListParamsStatusUnknown)
 )
 
 var pipelineRunStatuses = []string{

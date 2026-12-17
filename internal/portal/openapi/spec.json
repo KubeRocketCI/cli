@@ -1,9 +1,9 @@
 {
-  "openapi": "3.0.3",
+  "openapi": "3.1.0",
   "info": {
     "title": "KubeRocketCI Portal API",
     "description": "Contract rule: a client ignores unknown response fields and accepts an unknown enum value in a response.",
-    "version": "3.1.0"
+    "version": "4.0.0"
   },
   "servers": [
     {
@@ -143,37 +143,37 @@
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           },
           {
             "in": "query",
             "name": "limit",
-            "description": "The maximum number of items. Default 50.",
             "schema": {
+              "default": 50,
+              "description": "The maximum number of items. Default 50.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "default": 50,
-              "description": "The maximum number of items. Default 50."
-            }
+              "maximum": 100
+            },
+            "description": "The maximum number of items. Default 50."
           },
           {
             "in": "query",
             "name": "cursor",
-            "description": "The `nextCursor` of the last answer, with the same filters.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 8192,
               "description": "The `nextCursor` of the last answer, with the same filters."
-            }
+            },
+            "description": "The `nextCursor` of the last answer, with the same filters."
           }
         ],
         "responses": {
@@ -196,8 +196,10 @@
                             "type": "string"
                           },
                           "description": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "projects": {
                             "type": "array",
@@ -214,23 +216,29 @@
                             "description": "The Environment names in the Deployment, by the order of the Environment, then by name. The PipelineRun list filter `environment` finds the runs of an Environment whose resource name is `<deployment>-<name>`: the name that the Portal gives."
                           },
                           "status": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "message": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The detailed message of the status."
+                            "description": "The detailed message of the status.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "available": {
                             "type": "boolean",
                             "description": "False until the platform has set up the Deployment."
                           },
                           "portalUrl": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "Link to the Deployment page. Null when the Portal has no cluster name."
+                            "description": "Link to the Deployment page. Null when the Portal has no cluster name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -247,9 +255,11 @@
                       }
                     },
                     "nextCursor": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null at the end of the list."
+                      "description": "Null at the end of the list.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -261,7 +271,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -271,7 +281,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -281,7 +291,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -321,23 +331,23 @@
             "name": "deployment",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           }
         ],
         "responses": {
@@ -355,8 +365,10 @@
                       "type": "string"
                     },
                     "description": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "projects": {
                       "type": "array",
@@ -373,23 +385,29 @@
                       "description": "The Environment names in the Deployment, by the order of the Environment, then by name. The PipelineRun list filter `environment` finds the runs of an Environment whose resource name is `<deployment>-<name>`: the name that the Portal gives."
                     },
                     "status": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The detailed message of the status."
+                      "description": "The detailed message of the status.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "available": {
                       "type": "boolean",
                       "description": "False until the platform has set up the Deployment."
                     },
                     "portalUrl": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Link to the Deployment page. Null when the Portal has no cluster name."
+                      "description": "Link to the Deployment page. Null when the Portal has no cluster name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -408,7 +426,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -418,7 +436,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -428,7 +446,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -478,46 +496,46 @@
             "name": "deployment",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           },
           {
             "in": "query",
             "name": "limit",
-            "description": "The maximum number of items. Default 50.",
             "schema": {
+              "default": 50,
+              "description": "The maximum number of items. Default 50.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "default": 50,
-              "description": "The maximum number of items. Default 50."
-            }
+              "maximum": 100
+            },
+            "description": "The maximum number of items. Default 50."
           },
           {
             "in": "query",
             "name": "cursor",
-            "description": "The `nextCursor` of the last answer, with the same filters.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 8192,
               "description": "The `nextCursor` of the last answer, with the same filters."
-            }
+            },
+            "description": "The `nextCursor` of the last answer, with the same filters."
           }
         ],
         "responses": {
@@ -545,29 +563,39 @@
                             "description": "The place of the Environment in the Deployment."
                           },
                           "cluster": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The target cluster of the deploy. `in-cluster`: the cluster of the platform."
+                            "description": "The target cluster of the deploy. `in-cluster`: the cluster of the platform.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "namespace": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The target namespace of the deploy, not the namespace of the Deployment."
+                            "description": "The target namespace of the deploy, not the namespace of the Deployment.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "triggerType": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "One of: `Auto`, `Manual`, `Auto-stable`."
+                            "description": "One of: `Auto`, `Manual`, `Auto-stable`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "deployPipeline": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The Pipeline of a deploy run. Null when the Pipeline cannot be determined."
+                            "description": "The Pipeline of a deploy run. Null when the Pipeline cannot be determined.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "cleanPipeline": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`."
+                            "description": "The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "qualityGates": {
                             "type": "array",
@@ -582,14 +610,18 @@
                                   "type": "string"
                                 },
                                 "autotestProject": {
-                                  "type": "string",
-                                  "nullable": true,
-                                  "description": "The Project of the autotests. Null for a gate with no autotests."
+                                  "description": "The Project of the autotests. Null for a gate with no autotests.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "autotestBranch": {
-                                  "type": "string",
-                                  "nullable": true,
-                                  "description": "The Git branch name of the autotest Project. Null for a gate with no autotests."
+                                  "description": "The Git branch name of the autotest Project. Null for a gate with no autotests.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 }
                               },
                               "required": [
@@ -601,23 +633,29 @@
                             }
                           },
                           "status": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "message": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The detailed message of the status."
+                            "description": "The detailed message of the status.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "available": {
                             "type": "boolean",
                             "description": "False until the platform has set up the Environment."
                           },
                           "portalUrl": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment."
+                            "description": "Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -638,9 +676,11 @@
                       }
                     },
                     "nextCursor": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null at the end of the list."
+                      "description": "Null at the end of the list.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -652,7 +692,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -662,7 +702,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -672,7 +712,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -722,35 +762,35 @@
             "name": "deployment",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "path",
             "name": "environment",
-            "description": "The Environment name in the Deployment. Two Environments with this name: the answer is the one with a Portal page, else the first of the list.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Environment name in the Deployment. Two Environments with this name: the answer is the one with a Portal page, else the first of the list."
             },
-            "required": true
+            "required": true,
+            "description": "The Environment name in the Deployment. Two Environments with this name: the answer is the one with a Portal page, else the first of the list."
           },
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           }
         ],
         "responses": {
@@ -773,29 +813,39 @@
                       "description": "The place of the Environment in the Deployment."
                     },
                     "cluster": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The target cluster of the deploy. `in-cluster`: the cluster of the platform."
+                      "description": "The target cluster of the deploy. `in-cluster`: the cluster of the platform.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "namespace": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The target namespace of the deploy, not the namespace of the Deployment."
+                      "description": "The target namespace of the deploy, not the namespace of the Deployment.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "triggerType": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "One of: `Auto`, `Manual`, `Auto-stable`."
+                      "description": "One of: `Auto`, `Manual`, `Auto-stable`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "deployPipeline": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The Pipeline of a deploy run. Null when the Pipeline cannot be determined."
+                      "description": "The Pipeline of a deploy run. Null when the Pipeline cannot be determined.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "cleanPipeline": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`."
+                      "description": "The Pipeline of a clean run. Null when the Environment has no clean run, or as for `deployPipeline`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "qualityGates": {
                       "type": "array",
@@ -810,14 +860,18 @@
                             "type": "string"
                           },
                           "autotestProject": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The Project of the autotests. Null for a gate with no autotests."
+                            "description": "The Project of the autotests. Null for a gate with no autotests.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "autotestBranch": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The Git branch name of the autotest Project. Null for a gate with no autotests."
+                            "description": "The Git branch name of the autotest Project. Null for a gate with no autotests.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -829,23 +883,29 @@
                       }
                     },
                     "status": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The detailed message of the status."
+                      "description": "The detailed message of the status.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "available": {
                       "type": "boolean",
                       "description": "False until the platform has set up the Environment."
                     },
                     "portalUrl": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment."
+                      "description": "Link to the Environment page. Null when the Portal has no cluster name or no page for the Environment.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -868,7 +928,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -878,7 +938,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -888,7 +948,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -933,6 +993,7 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -942,16 +1003,16 @@
                 "properties": {
                   "namespace": {
                     "type": "string",
-                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "minLength": 1,
                     "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "description": "Default: the default namespace of the Portal."
                   },
                   "pipeline": {
                     "type": "string",
-                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "minLength": 1,
-                    "maxLength": 253
+                    "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
                   },
                   "params": {
                     "type": "object",
@@ -967,8 +1028,8 @@
                     }
                   },
                   "dryRun": {
-                    "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -991,9 +1052,7 @@
                       "properties": {
                         "kind": {
                           "type": "string",
-                          "enum": [
-                            "created"
-                          ]
+                          "const": "created"
                         },
                         "pipelineRun": {
                           "type": "object",
@@ -1005,48 +1064,68 @@
                               "type": "string"
                             },
                             "project": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "branch": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "Git branch name. For a Review run, the target Branch of the change."
+                              "description": "Git branch name. For a Review run, the target Branch of the change.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "sourceBranch": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change."
+                              "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "changeNumber": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "changeUrl": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "author": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "type": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "pipeline": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "deployment": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "The Deployment of a deploy or clean run."
+                              "description": "The Deployment of a deploy or clean run.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "environment": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "The Environment name in the Deployment: the value that the list filter `environment` takes."
+                              "description": "The Environment name in the Deployment: the value that the list filter `environment` takes.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "status": {
                               "type": "string",
@@ -1063,21 +1142,29 @@
                               "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
                             },
                             "message": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "startTime": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "completionTime": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "commitSha": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "A full commit SHA of 40 hexadecimal characters, or null."
+                              "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "origin": {
                               "type": "string",
@@ -1088,8 +1175,10 @@
                               "description": "`live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read."
                             },
                             "portalUrl": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -1125,9 +1214,7 @@
                       "properties": {
                         "kind": {
                           "type": "string",
-                          "enum": [
-                            "dryRun"
-                          ]
+                          "const": "dryRun"
                         },
                         "manifest": {
                           "type": "object",
@@ -1139,13 +1226,14 @@
                         "manifest"
                       ]
                     }
-                  ]
+                  ],
+                  "type": "object"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -1155,7 +1243,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -1165,7 +1253,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -1211,84 +1299,83 @@
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           },
           {
             "in": "query",
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
-              "maxLength": 63
+              "maxLength": 63,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
             }
           },
           {
             "in": "query",
             "name": "changeNumber",
-            "description": "The number of the merge request or pull request. Matches each run type. Needs `project`. The Portal does not check the number against the Git server.",
             "schema": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
               "description": "The number of the merge request or pull request. Matches each run type. Needs `project`. The Portal does not check the number against the Git server."
-            }
+            },
+            "description": "The number of the merge request or pull request. Matches each run type. Needs `project`. The Portal does not check the number against the Git server."
           },
           {
             "in": "query",
             "name": "author",
-            "description": "The Git author of the change.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Git author of the change."
-            }
+            },
+            "description": "The Git author of the change."
           },
           {
             "in": "query",
             "name": "branch",
-            "description": "The Git branch name, as the Git server names it. For a Review run, the target branch. Needs `project`.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Git branch name, as the Git server names it. For a Review run, the target branch. Needs `project`."
-            }
+            },
+            "description": "The Git branch name, as the Git server names it. For a Review run, the target branch. Needs `project`."
           },
           {
             "in": "query",
             "name": "sourceBranch",
-            "description": "The Git branch that a change comes from, as the Git server names it. Matches each run type with a change number. Needs `project`. The Portal does not check the name against the Git server.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Git branch that a change comes from, as the Git server names it. Matches each run type with a change number. Needs `project`. The Portal does not check the name against the Git server."
-            }
+            },
+            "description": "The Git branch that a change comes from, as the Git server names it. Matches each run type with a change number. Needs `project`. The Portal does not check the name against the Git server."
           },
           {
             "in": "query",
             "name": "type",
-            "description": "The pipeline type, for example `build`, `review`, `deploy`.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 63,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "The pipeline type, for example `build`, `review`, `deploy`."
-            }
+            },
+            "description": "The pipeline type, for example `build`, `review`, `deploy`."
           },
           {
             "in": "query",
             "name": "status",
-            "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.",
             "schema": {
               "type": "string",
               "enum": [
@@ -1302,52 +1389,53 @@
                 "Unknown"
               ],
               "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
-            }
+            },
+            "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
           },
           {
             "in": "query",
             "name": "deployment",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
-              "maxLength": 63
+              "maxLength": 63,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
             }
           },
           {
             "in": "query",
             "name": "environment",
-            "description": "The Environment name in the Deployment. Needs `deployment`.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 63,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "The Environment name in the Deployment. Needs `deployment`."
-            }
+            },
+            "description": "The Environment name in the Deployment. Needs `deployment`."
           },
           {
             "in": "query",
             "name": "limit",
-            "description": "The maximum number of items. Default 10.",
             "schema": {
+              "default": 10,
+              "description": "The maximum number of items. Default 10.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 50,
-              "default": 10,
-              "description": "The maximum number of items. Default 10."
-            }
+              "maximum": 50
+            },
+            "description": "The maximum number of items. Default 10."
           },
           {
             "in": "query",
             "name": "cursor",
-            "description": "The `nextCursor` of the last answer, with the same filters.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 8192,
               "description": "The `nextCursor` of the last answer, with the same filters."
-            }
+            },
+            "description": "The `nextCursor` of the last answer, with the same filters."
           }
         ],
         "responses": {
@@ -1370,48 +1458,68 @@
                             "type": "string"
                           },
                           "project": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "branch": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "Git branch name. For a Review run, the target Branch of the change."
+                            "description": "Git branch name. For a Review run, the target Branch of the change.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "sourceBranch": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change."
+                            "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "changeNumber": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "changeUrl": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "author": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "type": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "pipeline": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "deployment": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The Deployment of a deploy or clean run."
+                            "description": "The Deployment of a deploy or clean run.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "environment": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The Environment name in the Deployment: the value that the list filter `environment` takes."
+                            "description": "The Environment name in the Deployment: the value that the list filter `environment` takes.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "status": {
                             "type": "string",
@@ -1428,21 +1536,29 @@
                             "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
                           },
                           "message": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "startTime": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "completionTime": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "commitSha": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "A full commit SHA of 40 hexadecimal characters, or null."
+                            "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "origin": {
                             "type": "string",
@@ -1453,8 +1569,10 @@
                             "description": "`live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read."
                           },
                           "portalUrl": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -1482,9 +1600,11 @@
                       "description": "Live and archived PipelineRuns, one item for each name, newest first: a live run by its creation time, an archived run by the end of its first Task, so a run of an older Revision can come first. With `project`, `changeNumber` and type `review`, the run of a Revision is the item with its head SHA in `commitSha`. An empty list has two causes: the run does not exist yet, or a filter value is wrong."
                     },
                     "nextCursor": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null at the end of the list."
+                      "description": "Null at the end of the list.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "archive": {
                       "type": "string",
@@ -1506,7 +1626,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -1516,7 +1636,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -1526,7 +1646,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -1586,9 +1706,9 @@
             "name": "name",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           }
@@ -1602,16 +1722,14 @@
                 "properties": {
                   "namespace": {
                     "type": "string",
-                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "minLength": 1,
                     "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "description": "Default: the default namespace of the Portal."
                   },
                   "state": {
                     "type": "string",
-                    "enum": [
-                      "stopped"
-                    ]
+                    "const": "stopped"
                   }
                 },
                 "required": [
@@ -1632,15 +1750,15 @@
                   "properties": {
                     "namespace": {
                       "type": "string",
-                      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                       "minLength": 1,
-                      "maxLength": 253
+                      "maxLength": 253,
+                      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
                     },
                     "name": {
                       "type": "string",
-                      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
                       "minLength": 1,
-                      "maxLength": 253
+                      "maxLength": 253,
+                      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
                     },
                     "result": {
                       "type": "string",
@@ -1671,7 +1789,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -1681,7 +1799,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -1719,23 +1837,23 @@
             "name": "name",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           }
         ],
         "responses": {
@@ -1753,48 +1871,68 @@
                       "type": "string"
                     },
                     "project": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "branch": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Git branch name. For a Review run, the target Branch of the change."
+                      "description": "Git branch name. For a Review run, the target Branch of the change.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "sourceBranch": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change."
+                      "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "changeNumber": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "changeUrl": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "author": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "type": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "pipeline": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "deployment": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The Deployment of a deploy or clean run."
+                      "description": "The Deployment of a deploy or clean run.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "environment": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The Environment name in the Deployment: the value that the list filter `environment` takes."
+                      "description": "The Environment name in the Deployment: the value that the list filter `environment` takes.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
                       "type": "string",
@@ -1811,21 +1949,29 @@
                       "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
                     },
                     "message": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "startTime": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "completionTime": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "commitSha": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "A full commit SHA of 40 hexadecimal characters, or null."
+                      "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "origin": {
                       "type": "string",
@@ -1836,8 +1982,10 @@
                       "description": "`live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read."
                     },
                     "portalUrl": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "results": {
                       "type": "array",
@@ -1881,17 +2029,23 @@
                             "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
                           },
                           "message": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message."
+                            "description": "The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "startTime": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "completionTime": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "retries": {
                             "type": "integer",
@@ -1920,16 +2074,22 @@
                                   "description": "A Step that did not run after an earlier failure is `Cancelled`; its exit code can be 1."
                                 },
                                 "exitCode": {
-                                  "type": "integer",
-                                  "nullable": true
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
                                 },
                                 "startTime": {
-                                  "type": "string",
-                                  "nullable": true
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "completionTime": {
-                                  "type": "string",
-                                  "nullable": true
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 }
                               },
                               "required": [
@@ -1954,28 +2114,38 @@
                       }
                     },
                     "failureCause": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "task": {
-                          "type": "string",
-                          "description": "The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first."
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "task": {
+                              "type": "string",
+                              "description": "The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first."
+                            },
+                            "step": {
+                              "description": "The first Step in sequence with an exit code that is not zero.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "excerpt": {
+                              "description": "The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "task",
+                            "step",
+                            "excerpt"
+                          ]
                         },
-                        "step": {
-                          "type": "string",
-                          "nullable": true,
-                          "description": "The first Step in sequence with an exit code that is not zero."
-                        },
-                        "excerpt": {
-                          "type": "string",
-                          "nullable": true,
-                          "description": "The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read."
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "task",
-                        "step",
-                        "excerpt"
                       ]
                     }
                   },
@@ -2008,7 +2178,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2018,7 +2188,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -2028,7 +2198,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -2088,70 +2258,70 @@
             "name": "name",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           },
           {
             "in": "query",
             "name": "task",
-            "description": "The Task name as the read call of the PipelineRun gives it, not the TaskRun name.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 63,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "The Task name as the read call of the PipelineRun gives it, not the TaskRun name."
             },
-            "required": true
+            "required": true,
+            "description": "The Task name as the read call of the PipelineRun gives it, not the TaskRun name."
           },
           {
             "in": "query",
             "name": "step",
-            "description": "The Step name. With no Step: the log of the full Task, each line with its Step prefix.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9][a-z0-9-]*$",
               "maxLength": 63,
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
               "description": "The Step name. With no Step: the log of the full Task, each line with its Step prefix."
-            }
+            },
+            "description": "The Step name. With no Step: the log of the full Task, each line with its Step prefix."
           },
           {
             "in": "query",
             "name": "lines",
-            "description": "The maximum number of lines, the newest. Default 100.",
             "schema": {
+              "default": 100,
+              "description": "The maximum number of lines, the newest. Default 100.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000,
-              "default": 100,
-              "description": "The maximum number of lines, the newest. Default 100."
-            }
+              "maximum": 1000
+            },
+            "description": "The maximum number of lines, the newest. Default 100."
           },
           {
             "in": "query",
             "name": "contains",
-            "description": "Literal text, not case sensitive. Selects the lines that hold it, before the line limit.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 200,
               "description": "Literal text, not case sensitive. Selects the lines that hold it, before the line limit."
-            }
+            },
+            "description": "Literal text, not case sensitive. Selects the lines that hold it, before the line limit."
           }
         ],
         "responses": {
@@ -2166,9 +2336,7 @@
                       "properties": {
                         "state": {
                           "type": "string",
-                          "enum": [
-                            "available"
-                          ]
+                          "const": "available"
                         },
                         "text": {
                           "type": "string",
@@ -2192,9 +2360,9 @@
                           "description": "False with no `step`, or when no line has the prefix of `step`."
                         },
                         "matchedLines": {
+                          "description": "With `contains`: the lines that hold it.",
                           "type": "integer",
-                          "minimum": 0,
-                          "description": "With `contains`: the lines that hold it."
+                          "minimum": 0
                         }
                       },
                       "required": [
@@ -2211,9 +2379,7 @@
                       "properties": {
                         "state": {
                           "type": "string",
-                          "enum": [
-                            "notReady"
-                          ]
+                          "const": "notReady"
                         },
                         "reason": {
                           "type": "string",
@@ -2224,9 +2390,9 @@
                           "description": "`runInProgress`: the log comes after the end of the PipelineRun; the read call gives its status. `notArchivedYet`: the PipelineRun ended and the run history does not have its log yet."
                         },
                         "retryAfterSeconds": {
+                          "description": "With `notArchivedYet` only.",
                           "type": "integer",
-                          "minimum": 1,
-                          "description": "With `notArchivedYet` only."
+                          "minimum": 1
                         }
                       },
                       "required": [
@@ -2239,9 +2405,7 @@
                       "properties": {
                         "state": {
                           "type": "string",
-                          "enum": [
-                            "unavailable"
-                          ]
+                          "const": "unavailable"
                         },
                         "reason": {
                           "type": "string",
@@ -2262,15 +2426,11 @@
                       "properties": {
                         "state": {
                           "type": "string",
-                          "enum": [
-                            "empty"
-                          ]
+                          "const": "empty"
                         },
                         "totalLines": {
                           "type": "number",
-                          "enum": [
-                            0
-                          ]
+                          "const": 0
                         }
                       },
                       "required": [
@@ -2283,9 +2443,7 @@
                       "properties": {
                         "state": {
                           "type": "string",
-                          "enum": [
-                            "noMatch"
-                          ]
+                          "const": "noMatch"
                         },
                         "searchedLines": {
                           "type": "integer",
@@ -2299,13 +2457,14 @@
                       ]
                     }
                   ],
-                  "description": "A log state is a result, not an error."
+                  "description": "A log state is a result, not an error.",
+                  "type": "object"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2315,7 +2474,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -2325,7 +2484,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -2383,19 +2542,18 @@
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           },
           {
             "in": "query",
             "name": "type",
-            "description": "The exact Project type.",
             "schema": {
               "type": "string",
               "enum": [
@@ -2406,42 +2564,43 @@
                 "system"
               ],
               "description": "The exact Project type."
-            }
+            },
+            "description": "The exact Project type."
           },
           {
             "in": "query",
             "name": "search",
-            "description": "A part of the Project name: letters, digits, hyphens and dots. Not case-sensitive.",
             "schema": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9.-]+$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[A-Za-z0-9.-]+$",
               "description": "A part of the Project name: letters, digits, hyphens and dots. Not case-sensitive."
-            }
+            },
+            "description": "A part of the Project name: letters, digits, hyphens and dots. Not case-sensitive."
           },
           {
             "in": "query",
             "name": "limit",
-            "description": "The maximum number of items. Default 50.",
             "schema": {
+              "default": 50,
+              "description": "The maximum number of items. Default 50.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "default": 50,
-              "description": "The maximum number of items. Default 50."
-            }
+              "maximum": 100
+            },
+            "description": "The maximum number of items. Default 50."
           },
           {
             "in": "query",
             "name": "cursor",
-            "description": "The `nextCursor` of the last answer, with the same filters.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 8192,
               "description": "The `nextCursor` of the last answer, with the same filters."
-            }
+            },
+            "description": "The `nextCursor` of the last answer, with the same filters."
           }
         ],
         "responses": {
@@ -2464,63 +2623,87 @@
                             "type": "string"
                           },
                           "type": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The value that the list filter `type` takes."
+                            "description": "The value that the list filter `type` takes.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "language": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "buildTool": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "framework": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "gitServer": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The name of the Git server that holds the repository."
+                            "description": "The name of the Git server that holds the repository.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "gitUrl": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The web address of the repository. Null until the platform sets it."
+                            "description": "The web address of the repository. Null until the platform sets it.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "defaultBranch": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The Git branch name of the default Branch."
+                            "description": "The Git branch name of the default Branch.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "ciTool": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "`tekton` or `gitlab`. The build call starts a build only for `tekton`."
+                            "description": "`tekton` or `gitlab`. The build call starts a build only for `tekton`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "versioningType": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "status": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "message": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The detailed message of the status."
+                            "description": "The detailed message of the status.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "available": {
                             "type": "boolean",
                             "description": "False until the platform has set up the Project."
                           },
                           "portalUrl": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -2543,9 +2726,11 @@
                       }
                     },
                     "nextCursor": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null at the end of the list."
+                      "description": "Null at the end of the list.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -2557,7 +2742,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2567,7 +2752,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -2577,7 +2762,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -2617,23 +2802,23 @@
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           }
         ],
         "responses": {
@@ -2651,63 +2836,87 @@
                       "type": "string"
                     },
                     "type": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The value that the list filter `type` takes."
+                      "description": "The value that the list filter `type` takes.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "language": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "buildTool": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "framework": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "gitServer": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The name of the Git server that holds the repository."
+                      "description": "The name of the Git server that holds the repository.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "gitUrl": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The web address of the repository. Null until the platform sets it."
+                      "description": "The web address of the repository. Null until the platform sets it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "defaultBranch": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The Git branch name of the default Branch."
+                      "description": "The Git branch name of the default Branch.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "ciTool": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "`tekton` or `gitlab`. The build call starts a build only for `tekton`."
+                      "description": "`tekton` or `gitlab`. The build call starts a build only for `tekton`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "versioningType": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The detailed message of the status."
+                      "description": "The detailed message of the status.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "available": {
                       "type": "boolean",
                       "description": "False until the platform has set up the Project."
                     },
                     "portalUrl": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -2732,7 +2941,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2742,7 +2951,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -2752,7 +2961,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -2803,9 +3012,9 @@
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           }
@@ -2831,23 +3040,23 @@
                   },
                   "buildPipeline": {
                     "type": "string",
-                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
                     "minLength": 1,
                     "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
                     "description": "Default: the Build pipeline of the Default Branch, or the name derived from the Git server and the Project. The call does not check that the Pipeline exists."
                   },
                   "reviewPipeline": {
                     "type": "string",
-                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
                     "minLength": 1,
                     "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
                     "description": "Default: the Review pipeline of the Default Branch, or the name derived from the Git server and the Project. The call does not check that the Pipeline exists."
                   },
                   "namespace": {
                     "type": "string",
-                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "minLength": 1,
                     "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "description": "Default: the default namespace of the Portal."
                   }
                 },
@@ -2882,36 +3091,50 @@
                       "type": "boolean"
                     },
                     "version": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null when the versioning type of the Project gives a Branch no version."
+                      "description": "Null when the versioning type of the Project gives a Branch no version.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "buildPipeline": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "reviewPipeline": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "securityPipeline": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "lastSuccessfulBuild": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Build number. Null before the first successful build."
+                      "description": "Build number. Null before the first successful build.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition."
+                      "description": "The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "available": {
                       "type": "boolean",
@@ -2922,9 +3145,11 @@
                       "description": "True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it."
                     },
                     "portalUrl": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name."
+                      "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -2948,7 +3173,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2958,7 +3183,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -2968,7 +3193,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -3026,46 +3251,46 @@
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           },
           {
             "in": "query",
             "name": "limit",
-            "description": "The maximum number of items. Default 50.",
             "schema": {
+              "default": 50,
+              "description": "The maximum number of items. Default 50.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "default": 50,
-              "description": "The maximum number of items. Default 50."
-            }
+              "maximum": 100
+            },
+            "description": "The maximum number of items. Default 50."
           },
           {
             "in": "query",
             "name": "cursor",
-            "description": "The `nextCursor` of the last answer, with the same filters.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 8192,
               "description": "The `nextCursor` of the last answer, with the same filters."
-            }
+            },
+            "description": "The `nextCursor` of the last answer, with the same filters."
           }
         ],
         "responses": {
@@ -3096,36 +3321,50 @@
                             "type": "boolean"
                           },
                           "version": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "Null when the versioning type of the Project gives a Branch no version."
+                            "description": "Null when the versioning type of the Project gives a Branch no version.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "buildPipeline": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "reviewPipeline": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "securityPipeline": {
-                            "type": "string",
-                            "nullable": true
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "lastSuccessfulBuild": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "Build number. Null before the first successful build."
+                            "description": "Build number. Null before the first successful build.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "status": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "message": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition."
+                            "description": "The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "available": {
                             "type": "boolean",
@@ -3136,9 +3375,11 @@
                             "description": "True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it."
                           },
                           "portalUrl": {
-                            "type": "string",
-                            "nullable": true,
-                            "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name."
+                            "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -3160,9 +3401,11 @@
                       }
                     },
                     "nextCursor": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null at the end of the list."
+                      "description": "Null at the end of the list.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -3174,7 +3417,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -3184,7 +3427,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -3194,7 +3437,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -3244,35 +3487,35 @@
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "path",
             "name": "branch",
-            "description": "The Git branch name. Send each slash as `%2F`.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Git branch name. Send each slash as `%2F`."
             },
-            "required": true
+            "required": true,
+            "description": "The Git branch name. Send each slash as `%2F`."
           },
           {
             "in": "query",
             "name": "namespace",
-            "description": "Default: the default namespace of the Portal.",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
               "description": "Default: the default namespace of the Portal."
-            }
+            },
+            "description": "Default: the default namespace of the Portal."
           }
         ],
         "responses": {
@@ -3298,36 +3541,50 @@
                       "type": "boolean"
                     },
                     "version": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null when the versioning type of the Project gives a Branch no version."
+                      "description": "Null when the versioning type of the Project gives a Branch no version.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "buildPipeline": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "reviewPipeline": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "securityPipeline": {
-                      "type": "string",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "lastSuccessfulBuild": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Build number. Null before the first successful build."
+                      "description": "Build number. Null before the first successful build.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`."
+                      "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition."
+                      "description": "The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "available": {
                       "type": "boolean",
@@ -3338,9 +3595,11 @@
                       "description": "True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it."
                     },
                     "portalUrl": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name."
+                      "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -3364,7 +3623,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -3374,7 +3633,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -3384,7 +3643,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -3445,23 +3704,23 @@
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "path",
             "name": "branch",
-            "description": "The Git branch name. Send each slash as `%2F`.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Git branch name. Send each slash as `%2F`."
             },
-            "required": true
+            "required": true,
+            "description": "The Git branch name. Send each slash as `%2F`."
           }
         ],
         "requestBody": {
@@ -3473,9 +3732,9 @@
                 "properties": {
                   "namespace": {
                     "type": "string",
-                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "minLength": 1,
                     "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                     "description": "Default: the default namespace of the Portal."
                   },
                   "params": {
@@ -3495,8 +3754,8 @@
                     ]
                   },
                   "dryRun": {
-                    "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -3516,9 +3775,7 @@
                       "properties": {
                         "kind": {
                           "type": "string",
-                          "enum": [
-                            "created"
-                          ]
+                          "const": "created"
                         },
                         "pipelineRun": {
                           "type": "object",
@@ -3530,48 +3787,68 @@
                               "type": "string"
                             },
                             "project": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "branch": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "Git branch name. For a Review run, the target Branch of the change."
+                              "description": "Git branch name. For a Review run, the target Branch of the change.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "sourceBranch": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change."
+                              "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "changeNumber": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "changeUrl": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "author": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "type": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "pipeline": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "deployment": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "The Deployment of a deploy or clean run."
+                              "description": "The Deployment of a deploy or clean run.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "environment": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "The Environment name in the Deployment: the value that the list filter `environment` takes."
+                              "description": "The Environment name in the Deployment: the value that the list filter `environment` takes.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "status": {
                               "type": "string",
@@ -3588,21 +3865,29 @@
                               "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
                             },
                             "message": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "startTime": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "completionTime": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "commitSha": {
-                              "type": "string",
-                              "nullable": true,
-                              "description": "A full commit SHA of 40 hexadecimal characters, or null."
+                              "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "origin": {
                               "type": "string",
@@ -3613,8 +3898,10 @@
                               "description": "`live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read."
                             },
                             "portalUrl": {
-                              "type": "string",
-                              "nullable": true
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -3650,9 +3937,7 @@
                       "properties": {
                         "kind": {
                           "type": "string",
-                          "enum": [
-                            "dryRun"
-                          ]
+                          "const": "dryRun"
                         },
                         "manifest": {
                           "type": "object",
@@ -3664,13 +3949,14 @@
                         "manifest"
                       ]
                     }
-                  ]
+                  ],
+                  "type": "object"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -3680,7 +3966,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -3690,7 +3976,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -3751,23 +4037,23 @@
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "path",
             "name": "branch",
-            "description": "The Git branch name. Send each slash as `%2F`.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Git branch name. Send each slash as `%2F`."
             },
-            "required": true
+            "required": true,
+            "description": "The Git branch name. Send each slash as `%2F`."
           }
         ],
         "responses": {
@@ -3787,6 +4073,7 @@
                       "description": "`NONE`: Dependency-Track has no project for the Branch."
                     },
                     "project": {
+                      "description": "Absent with the status `NONE`.",
                       "type": "object",
                       "properties": {
                         "uuid": {
@@ -3810,15 +4097,15 @@
                           "type": "boolean"
                         },
                         "lastBomImport": {
-                          "type": "integer",
-                          "description": "Unix time in milliseconds."
+                          "description": "Unix time in milliseconds.",
+                          "type": "integer"
                         },
                         "lastBomImportFormat": {
                           "type": "string"
                         },
                         "lastVulnerabilityAnalysis": {
-                          "type": "integer",
-                          "description": "Unix time in milliseconds."
+                          "description": "Unix time in milliseconds.",
+                          "type": "integer"
                         },
                         "riskScore": {
                           "type": "number"
@@ -3851,7 +4138,7 @@
                               "type": "integer"
                             }
                           },
-                          "additionalProperties": true,
+                          "additionalProperties": {},
                           "description": "Vulnerability counts of a Dependency-Track project."
                         }
                       },
@@ -3860,10 +4147,10 @@
                         "name",
                         "version"
                       ],
-                      "additionalProperties": true,
-                      "description": "Absent with the status `NONE`."
+                      "additionalProperties": {}
                     },
                     "metrics": {
+                      "description": "The latest snapshot of the project metrics. Absent with the status `NONE`, or with no snapshot.",
                       "type": "object",
                       "properties": {
                         "critical": {
@@ -3891,8 +4178,7 @@
                           "type": "integer"
                         }
                       },
-                      "additionalProperties": true,
-                      "description": "The latest snapshot of the project metrics. Absent with the status `NONE`, or with no snapshot."
+                      "additionalProperties": {}
                     }
                   },
                   "required": [
@@ -3903,7 +4189,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -3913,7 +4199,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -3984,72 +4270,72 @@
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "path",
             "name": "branch",
-            "description": "The Git branch name. Send each slash as `%2F`.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Git branch name. Send each slash as `%2F`."
             },
-            "required": true
+            "required": true,
+            "description": "The Git branch name. Send each slash as `%2F`."
           },
           {
             "in": "query",
             "name": "pageNumber",
-            "description": "The page, counted from 1. Default 1.",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
               "default": 1,
-              "description": "The page, counted from 1. Default 1."
-            }
+              "description": "The page, counted from 1. Default 1.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The page, counted from 1. Default 1."
           },
           {
             "in": "query",
             "name": "pageSize",
-            "description": "The items of a page. Default 25. A value above 100 is lowered to 100.",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
               "default": 25,
-              "description": "The items of a page. Default 25. A value above 100 is lowered to 100."
-            }
+              "description": "The items of a page. Default 25. A value above 100 is lowered to 100.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The items of a page. Default 25. A value above 100 is lowered to 100."
           },
           {
             "in": "query",
             "name": "onlyOutdated",
-            "description": "Only components with a newer version available.",
             "schema": {
               "type": "boolean",
               "description": "Only components with a newer version available."
-            }
+            },
+            "description": "Only components with a newer version available."
           },
           {
             "in": "query",
             "name": "onlyDirect",
-            "description": "Only direct dependencies.",
             "schema": {
               "type": "boolean",
               "description": "Only direct dependencies."
-            }
+            },
+            "description": "Only direct dependencies."
           },
           {
             "in": "query",
             "name": "severity",
-            "description": "Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Filters all components of the project before paging. The Portal reads at most 50 pages of 100 components from Dependency-Track for it and sets `truncated` when more are left.",
             "schema": {
-              "type": "string",
-              "description": "Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Filters all components of the project before paging. The Portal reads at most 50 pages of 100 components from Dependency-Track for it and sets `truncated` when more are left."
-            }
+              "description": "Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Filters all components of the project before paging. The Portal reads at most 50 pages of 100 components from Dependency-Track for it and sets `truncated` when more are left.",
+              "type": "string"
+            },
+            "description": "Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Filters all components of the project before paging. The Portal reads at most 50 pages of 100 components from Dependency-Track for it and sets `truncated` when more are left."
           }
         ],
         "responses": {
@@ -4114,7 +4400,7 @@
                               "licenseId",
                               "name"
                             ],
-                            "additionalProperties": true
+                            "additionalProperties": {}
                           },
                           "repositoryMeta": {
                             "type": "object",
@@ -4123,7 +4409,7 @@
                                 "type": "string"
                               }
                             },
-                            "additionalProperties": true
+                            "additionalProperties": {}
                           },
                           "lastInheritedRiskScore": {
                             "type": "number"
@@ -4159,7 +4445,7 @@
                                 "type": "integer"
                               }
                             },
-                            "additionalProperties": true,
+                            "additionalProperties": {},
                             "description": "Vulnerability counts of a Dependency-Track project."
                           }
                         },
@@ -4168,7 +4454,7 @@
                           "name",
                           "version"
                         ],
-                        "additionalProperties": true
+                        "additionalProperties": {}
                       }
                     },
                     "totalCount": {
@@ -4191,7 +4477,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4201,7 +4487,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -4272,50 +4558,50 @@
             "name": "project",
             "schema": {
               "type": "string",
-              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "minLength": 1,
-              "maxLength": 253
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
             },
             "required": true
           },
           {
             "in": "path",
             "name": "branch",
-            "description": "The Git branch name. Send each slash as `%2F`.",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
               "description": "The Git branch name. Send each slash as `%2F`."
             },
-            "required": true
+            "required": true,
+            "description": "The Git branch name. Send each slash as `%2F`."
           },
           {
             "in": "query",
             "name": "suppressed",
-            "description": "Include the suppressed findings when true.",
             "schema": {
               "type": "boolean",
               "description": "Include the suppressed findings when true."
-            }
+            },
+            "description": "Include the suppressed findings when true."
           },
           {
             "in": "query",
             "name": "source",
-            "description": "Only findings of this vulnerability source, for example `NVD`.",
             "schema": {
               "type": "string",
               "description": "Only findings of this vulnerability source, for example `NVD`."
-            }
+            },
+            "description": "Only findings of this vulnerability source, for example `NVD`."
           },
           {
             "in": "query",
             "name": "severity",
-            "description": "Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Applied before the 1000 findings limit.",
             "schema": {
-              "type": "string",
-              "description": "Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Applied before the 1000 findings limit."
-            }
+              "description": "Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Applied before the 1000 findings limit.",
+              "type": "string"
+            },
+            "description": "Comma-separated severities, case-insensitive: CRITICAL, HIGH, MEDIUM, LOW, INFO, UNASSIGNED. Applied before the 1000 findings limit."
           }
         ],
         "responses": {
@@ -4362,7 +4648,7 @@
                               "uuid",
                               "name"
                             ],
-                            "additionalProperties": true
+                            "additionalProperties": {}
                           },
                           "vulnerability": {
                             "type": "object",
@@ -4409,7 +4695,7 @@
                                     "cweId",
                                     "name"
                                   ],
-                                  "additionalProperties": true
+                                  "additionalProperties": {}
                                 }
                               },
                               "aliases": {
@@ -4428,7 +4714,7 @@
                                     "source",
                                     "vulnId"
                                   ],
-                                  "additionalProperties": true
+                                  "additionalProperties": {}
                                 }
                               },
                               "epssScore": {
@@ -4443,7 +4729,7 @@
                               "source",
                               "severity"
                             ],
-                            "additionalProperties": true
+                            "additionalProperties": {}
                           },
                           "analysis": {
                             "type": "object",
@@ -4459,7 +4745,7 @@
                               "state",
                               "isSuppressed"
                             ],
-                            "additionalProperties": true
+                            "additionalProperties": {}
                           },
                           "attribution": {
                             "type": "object",
@@ -4468,8 +4754,8 @@
                                 "type": "string"
                               },
                               "attributedOn": {
-                                "type": "integer",
-                                "description": "Unix time in milliseconds."
+                                "description": "Unix time in milliseconds.",
+                                "type": "integer"
                               },
                               "alternateIdentifier": {
                                 "type": "string"
@@ -4478,7 +4764,7 @@
                                 "type": "string"
                               }
                             },
-                            "additionalProperties": true
+                            "additionalProperties": {}
                           },
                           "matrix": {
                             "type": "string"
@@ -4489,7 +4775,7 @@
                           "vulnerability",
                           "analysis"
                         ],
-                        "additionalProperties": true
+                        "additionalProperties": {}
                       },
                       "description": "Most severe first, then by component name and vulnerability id."
                     },
@@ -4508,7 +4794,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4518,7 +4804,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -4581,6 +4867,7 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -4695,7 +4982,7 @@
                       "required": [
                         "name"
                       ],
-                      "additionalProperties": true
+                      "additionalProperties": {}
                     },
                     "spec": {
                       "type": "object",
@@ -4711,7 +4998,7 @@
                     "kind",
                     "metadata"
                   ],
-                  "additionalProperties": true
+                  "additionalProperties": {}
                 }
               }
             }
@@ -4770,6 +5057,7 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -4827,33 +5115,32 @@
                     ]
                   },
                   "labels": {
+                    "default": {},
                     "type": "object",
                     "additionalProperties": {
                       "type": "string"
-                    },
-                    "default": {}
+                    }
                   },
                   "limit": {
                     "type": "integer",
-                    "minimum": 0,
-                    "exclusiveMinimum": true,
+                    "exclusiveMinimum": 0,
                     "maximum": 1000
                   },
                   "fieldSelector": {
                     "type": "string",
-                    "pattern": "^[A-Za-z0-9_.]+(?:==|!=|=)[A-Za-z0-9_./-]*(?:,[A-Za-z0-9_.]+(?:==|!=|=)[A-Za-z0-9_./-]*)*$",
-                    "maxLength": 512
+                    "maxLength": 512,
+                    "pattern": "^[A-Za-z0-9_.]+(?:==|!=|=)[A-Za-z0-9_./-]*(?:,[A-Za-z0-9_.]+(?:==|!=|=)[A-Za-z0-9_./-]*)*$"
                   },
                   "names": {
+                    "minItems": 1,
+                    "maxItems": 100,
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$",
                       "minLength": 1,
-                      "maxLength": 253
-                    },
-                    "minItems": 1,
-                    "maxItems": 100
+                      "maxLength": 253,
+                      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"
+                    }
                   }
                 },
                 "required": [
@@ -4924,7 +5211,7 @@
                             "required": [
                               "name"
                             ],
-                            "additionalProperties": true
+                            "additionalProperties": {}
                           },
                           "spec": {
                             "type": "object",
@@ -4938,7 +5225,7 @@
                         "required": [
                           "metadata"
                         ],
-                        "additionalProperties": true
+                        "additionalProperties": {}
                       }
                     }
                   },
@@ -5012,24 +5299,24 @@
           {
             "in": "query",
             "name": "pageNumber",
-            "description": "The page, counted from 1. Default 1.",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
               "default": 1,
-              "description": "The page, counted from 1. Default 1."
-            }
+              "description": "The page, counted from 1. Default 1.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The page, counted from 1. Default 1."
           },
           {
             "in": "query",
             "name": "pageSize",
-            "description": "The items of a page. Default 25. A value above 100 is lowered to 100.",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
               "default": 25,
-              "description": "The items of a page. Default 25. A value above 100 is lowered to 100."
-            }
+              "description": "The items of a page. Default 25. A value above 100 is lowered to 100.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The items of a page. Default 25. A value above 100 is lowered to 100."
           },
           {
             "in": "query",
@@ -5041,22 +5328,22 @@
           {
             "in": "query",
             "name": "onlyRoot",
-            "description": "Skip child projects. Default true.",
             "schema": {
-              "type": "boolean",
               "default": true,
-              "description": "Skip child projects. Default true."
-            }
+              "description": "Skip child projects. Default true.",
+              "type": "boolean"
+            },
+            "description": "Skip child projects. Default true."
           },
           {
             "in": "query",
             "name": "excludeInactive",
-            "description": "Skip inactive projects. Default true.",
             "schema": {
-              "type": "boolean",
               "default": true,
-              "description": "Skip inactive projects. Default true."
-            }
+              "description": "Skip inactive projects. Default true.",
+              "type": "boolean"
+            },
+            "description": "Skip inactive projects. Default true."
           }
         ],
         "responses": {
@@ -5093,15 +5380,15 @@
                             "type": "boolean"
                           },
                           "lastBomImport": {
-                            "type": "integer",
-                            "description": "Unix time in milliseconds."
+                            "description": "Unix time in milliseconds.",
+                            "type": "integer"
                           },
                           "lastBomImportFormat": {
                             "type": "string"
                           },
                           "lastVulnerabilityAnalysis": {
-                            "type": "integer",
-                            "description": "Unix time in milliseconds."
+                            "description": "Unix time in milliseconds.",
+                            "type": "integer"
                           },
                           "riskScore": {
                             "type": "number"
@@ -5134,7 +5421,7 @@
                                 "type": "integer"
                               }
                             },
-                            "additionalProperties": true,
+                            "additionalProperties": {},
                             "description": "Vulnerability counts of a Dependency-Track project."
                           }
                         },
@@ -5143,7 +5430,7 @@
                           "name",
                           "version"
                         ],
-                        "additionalProperties": true
+                        "additionalProperties": {}
                       }
                     },
                     "totalCount": {
@@ -5160,7 +5447,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5170,7 +5457,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -5239,19 +5526,19 @@
             "in": "query",
             "name": "page",
             "schema": {
+              "default": 1,
               "type": "integer",
-              "minimum": 1,
-              "default": 1
+              "minimum": 1
             }
           },
           {
             "in": "query",
             "name": "pageSize",
             "schema": {
+              "default": 50,
               "type": "integer",
               "minimum": 1,
-              "maximum": 500,
-              "default": 50
+              "maximum": 500
             }
           },
           {
@@ -5357,7 +5644,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5367,7 +5654,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -5377,7 +5664,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -5455,12 +5742,12 @@
           {
             "in": "path",
             "name": "projectKey",
-            "description": "SonarQube project key",
             "schema": {
               "type": "string",
               "description": "SonarQube project key"
             },
-            "required": true
+            "required": true,
+            "description": "SonarQube project key"
           },
           {
             "in": "query",
@@ -5543,7 +5830,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5553,7 +5840,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -5563,7 +5850,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -5641,23 +5928,23 @@
           {
             "in": "path",
             "name": "projectKey",
-            "description": "SonarQube project key",
             "schema": {
               "type": "string",
               "description": "SonarQube project key"
             },
-            "required": true
+            "required": true,
+            "description": "SonarQube project key"
           },
           {
             "in": "query",
             "name": "resolved",
             "schema": {
+              "default": "false",
               "type": "string",
               "enum": [
                 "true",
                 "false"
-              ],
-              "default": "false"
+              ]
             }
           },
           {
@@ -5685,19 +5972,19 @@
             "in": "query",
             "name": "p",
             "schema": {
+              "default": 1,
               "type": "integer",
-              "minimum": 1,
-              "default": 1
+              "minimum": 1
             }
           },
           {
             "in": "query",
             "name": "ps",
             "schema": {
+              "default": 25,
               "type": "integer",
               "minimum": 1,
-              "maximum": 500,
-              "default": 25
+              "maximum": 500
             }
           },
           {
@@ -5929,7 +6216,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5939,7 +6226,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -5949,7 +6236,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -6027,12 +6314,12 @@
           {
             "in": "path",
             "name": "projectKey",
-            "description": "SonarQube project key",
             "schema": {
               "type": "string",
               "description": "SonarQube project key"
             },
-            "required": true
+            "required": true,
+            "description": "SonarQube project key"
           },
           {
             "in": "query",
@@ -6121,7 +6408,7 @@
             }
           },
           "400": {
-            "description": "Invalid input data",
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -6131,7 +6418,7 @@
             }
           },
           "401": {
-            "description": "Authorization not provided",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -6141,7 +6428,7 @@
             }
           },
           "403": {
-            "description": "Insufficient access",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -6205,14 +6492,6 @@
     }
   },
   "components": {
-    "securitySchemes": {
-      "bearerAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "OIDC idToken"
-      }
-    },
     "schemas": {
       "error.BAD_GATEWAY": {
         "type": "object",
@@ -7599,6 +7878,14 @@
             "message": "Unsupported Media Type"
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "OIDC idToken"
       }
     }
   }

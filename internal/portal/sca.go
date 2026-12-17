@@ -328,7 +328,7 @@ func mapSCAProjectList(resp *restapi.ScaListResponse) *SCAProjectList {
 	}
 	for i := range src.Items {
 		out.Items = append(out.Items,
-			mapSCAProject(scaProjectOf[restapi.ScaList_200_Items_Metrics](src.Items[i])))
+			mapSCAProject(scaProjectOf[restapi.ScaList200JSONResponseBody_Items_Metrics](src.Items[i])))
 	}
 	return out
 }
@@ -373,7 +373,7 @@ func mapSCAProjectDetail(resp *restapi.ScaGetResponse) *SCAProjectDetail {
 		Status: SCAStatus(src.Status),
 	}
 	if p := src.Project; p != nil {
-		project := mapSCAProject(scaProjectOf[restapi.ScaGet_200_Project_Metrics](*p))
+		project := mapSCAProject(scaProjectOf[restapi.ScaGet200JSONResponseBody_Project_Metrics](*p))
 		out.Project = &project
 	}
 	out.Metrics = mapSCAMetrics(src.Metrics)
@@ -382,17 +382,17 @@ func mapSCAProjectDetail(resp *restapi.ScaGetResponse) *SCAProjectDetail {
 
 // scaMetricsSource lists the generated types that carry the same counts.
 type scaMetricsSource interface {
-	restapi.ScaList_200_Items_Metrics |
-		restapi.ScaGet_200_Metrics |
-		restapi.ScaGet_200_Project_Metrics |
-		restapi.ScaComponents_200_Items_Metrics
+	restapi.ScaList200JSONResponseBody_Items_Metrics |
+		restapi.ScaGet200JSONResponseBody_Metrics |
+		restapi.ScaGet200JSONResponseBody_Project_Metrics |
+		restapi.ScaComponents200JSONResponseBody_Items_Metrics
 }
 
 func mapSCAMetrics[M scaMetricsSource](src *M) *SCAMetrics {
 	if src == nil {
 		return nil
 	}
-	m := restapi.ScaList_200_Items_Metrics(*src)
+	m := restapi.ScaList200JSONResponseBody_Items_Metrics(*src)
 	return &SCAMetrics{
 		Critical:             ptr.Deref(m.Critical, 0),
 		High:                 ptr.Deref(m.High, 0),
@@ -421,7 +421,7 @@ func mapSCAComponentList(resp *restapi.ScaComponentsResponse) *SCAComponentList 
 
 // mapSCAComponent does not map repositoryMeta.latestVersion or
 // lastInheritedRiskScore: LatestVersion, Outdated and RiskScore stay empty.
-func mapSCAComponent(src *restapi.ScaComponents_200_Items_Item) SCAComponent {
+func mapSCAComponent(src *restapi.ScaComponents200JSONResponseBody_Items_Item) SCAComponent {
 	return SCAComponent{
 		UUID:       src.Uuid,
 		Name:       src.Name,
@@ -446,7 +446,7 @@ func mapSCAFindingList(resp *restapi.ScaFindingsResponse) *SCAFindingList {
 	return out
 }
 
-func mapSCAFinding(src *restapi.ScaFindings_200_Items_Item) SCAFinding {
+func mapSCAFinding(src *restapi.ScaFindings200JSONResponseBody_Items_Item) SCAFinding {
 	f := SCAFinding{
 		Component: SCAFindingComponent{
 			UUID:    src.Component.Uuid,

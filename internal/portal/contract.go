@@ -45,7 +45,7 @@ func contractMajor(v string) (major int, ok bool) {
 
 // portalReleases maps an API contract major version to the first portal releases that serve it.
 var portalReleases = map[int]string{
-	3: "KubeRocketCI 3.17 or later, krci-portal 0.11.0 or later",
+	4: "KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later",
 }
 
 // contractLabel returns "API contract <major>.x", followed by the portal releases when known.

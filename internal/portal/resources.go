@@ -41,7 +41,7 @@ const (
 	labelPipeline       = "app.edp.epam.com/pipeline"
 )
 
-type k8sItem = restapi.K8sList_200_Items_Item
+type k8sItem = restapi.K8sList200JSONResponseBody_Items_Item
 
 func buildK8sListBody(
 	clusterName, namespace string,

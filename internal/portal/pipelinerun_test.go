@@ -15,6 +15,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/KubeRocketCI/cli/internal/portal/restapi"
 )
 
 const (
@@ -702,6 +704,15 @@ func TestStatuses_AreTheContractEnum(t *testing.T) {
 	}
 
 	assert.Equal(t, enum, PipelineRunStatuses())
+}
+
+func TestStatuses_AreInTheResponseEnums(t *testing.T) {
+	t.Parallel()
+
+	for _, s := range PipelineRunStatuses() {
+		assert.True(t, restapi.PipelineRunList200JSONResponseBodyItemsStatus(s).Valid(), "list: %s", s)
+		assert.True(t, restapi.PipelineRunGet200JSONResponseBodyStatus(s).Valid(), "get: %s", s)
+	}
 }
 
 func TestCheckResponse_UntaggedErrorFallsBack(t *testing.T) {

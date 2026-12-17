@@ -3,6 +3,18 @@
 Changes of `krci` that a user or a script sees, by release. `CHANGELOG.md` lists
 every commit of a tag; this guide lists what a script or a user must change.
 
+## Unreleased
+
+### All commands
+
+- Changed: krci pins KubeRocketCI API contract 4.0.0: KubeRocketCI 3.17.1 or
+  later (krci-portal 0.12.0 or later). `auth status` with `KRCI_TOKEN`, or
+  with a stored token whose claims cannot be read, refuses a Portal of API
+  contract 3.x; a krci release of API contract 3.x refuses a Portal of API
+  contract 4.x the same way. No other command and no stored session checks the
+  version. Upgrade krci together with the Portal. The `auth status` messages
+  name `krci API contract 4.0.0`. The JSON output and the flags do not change.
+
 ## v0.25.0
 
 ### All commands

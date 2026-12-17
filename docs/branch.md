@@ -18,7 +18,7 @@ stays `null`. `-o` takes `table` (default) or `json`. Schemas:
 [`branch get`](json-schemas.md#krci-branch-get-project-branch),
 [`branch create`](json-schemas.md#krci-branch-create-project-name).
 
-All need KubeRocketCI 3.17 or later. What KubeRocketCI 3.15 and 3.16 answer:
+All need KubeRocketCI 3.17.1 or later. What KubeRocketCI 3.15 and 3.16 answer:
 [Portal version](../README.md#portal-version). `branch create` needs API
 contract 3.1.0; a Portal of API contract 3.0.0 has no route for it.
 

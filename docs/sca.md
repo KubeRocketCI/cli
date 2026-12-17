@@ -21,8 +21,8 @@ calls: they take no namespace. It sets the namespace of the Project read that
 `get`, `components` and `findings` make when `--branch` is omitted. The CLI
 checks its value.
 
-All commands need KubeRocketCI 3.17 or later. What KubeRocketCI 3.15 and 3.16
-answer: [Portal version](../README.md#portal-version).
+All commands need KubeRocketCI 3.17.1 or later. What KubeRocketCI 3.15 and
+3.16 answer: [Portal version](../README.md#portal-version).
 
 ### Codebase + branch addressing
 
