@@ -24,7 +24,7 @@ export GOTOOLCHAIN ?= go$(GO_VERSION)
 # The version is in the file name: a new version installs a new binary.
 GOLANGCI_LINT_VERSION ?= v2.15.0
 GORELEASER_VERSION ?= v2.10.2
-OAPICODEGEN_VERSION ?= v2.4.1
+OAPICODEGEN_VERSION ?= v2.9.0
 GITCHGLOG_VERSION ?= v0.15.4
 GOLANGCI_LINT := $(BIN_DIR)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 GORELEASER := $(BIN_DIR)/goreleaser-$(GORELEASER_VERSION)
@@ -36,7 +36,7 @@ PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
 
 # PORTAL_API_VERSION: the krci-portal commit SHA or release tag of the contract document.
 # SPEC is a byte copy of that document.
-PORTAL_API_VERSION ?= eee8eea98ca187a428ef8a504eb1a7c828f79204
+PORTAL_API_VERSION ?= ada5281ca103f71fb980eec58b13760750f4040e
 PORTAL_SPEC_URL := https://raw.githubusercontent.com/KubeRocketCI/krci-portal/$(PORTAL_API_VERSION)/packages/trpc/api/openapi.json
 SPEC := internal/portal/openapi/spec.json
 GENERATED_CLIENT_DIR := internal/portal/restapi

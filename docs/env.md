@@ -23,7 +23,7 @@ of that namespace.
 
 Every subcommand accepts `-o, --output` with `table` (default) or `json`.
 
-`list` and `get` need KubeRocketCI 3.17 or later; `projects`, `pods` and
+`list` and `get` need KubeRocketCI 3.17.1 or later; `projects`, `pods` and
 `events` also work on 3.15 and 3.16. What KubeRocketCI 3.15 and 3.16 answer:
 [Portal version](../README.md#portal-version).
 

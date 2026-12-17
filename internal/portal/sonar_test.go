@@ -1075,7 +1075,7 @@ func TestMapSonarIssueList_TagsNonNil(t *testing.T) {
 func TestQualityGateStatus_Nil(t *testing.T) {
 	t.Parallel()
 
-	var p *restapi.SonarqubeGetProject200QualityGateStatus
+	var p *restapi.SonarqubeGetProject200JSONResponseBodyQualityGateStatus
 
 	got := qualityGateStatus(p)
 
@@ -1087,7 +1087,7 @@ func TestQualityGateStatus_Nil(t *testing.T) {
 func TestQualityGateStatus_NonNil(t *testing.T) {
 	t.Parallel()
 
-	v := restapi.SonarqubeGetProject200QualityGateStatus("ERROR")
+	v := restapi.SonarqubeGetProject200JSONResponseBodyQualityGateStatus("ERROR")
 
 	got := qualityGateStatus(&v)
 

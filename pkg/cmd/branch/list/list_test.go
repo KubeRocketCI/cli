@@ -2,6 +2,7 @@ package list
 
 import (
 	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -64,13 +65,16 @@ func TestList_EmptyProject(t *testing.T) {
 func TestList_SendsTheLimitAsGiven(t *testing.T) {
 	t.Parallel()
 
-	for argv, want := range map[string]string{
-		"": "namespace=ns", "0": "limit=0&namespace=ns", "-1": "limit=-1&namespace=ns", "101": "limit=101&namespace=ns",
+	for argv, want := range map[string]url.Values{
+		"":    {"namespace": {"ns"}},
+		"0":   {"namespace": {"ns"}, "limit": {"0"}},
+		"-1":  {"namespace": {"ns"}, "limit": {"-1"}},
+		"101": {"namespace": {"ns"}, "limit": {"101"}},
 	} {
-		var query string
+		var query url.Values
 
 		f, _ := cmdtest.NewPortalFactory(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			query = r.URL.RawQuery
+			query = r.URL.Query()
 			cmdtest.PortalReply(http.StatusOK, `{"items":[],"nextCursor":null}`).ServeHTTP(w, r)
 		}))
 

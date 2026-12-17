@@ -1130,8 +1130,8 @@ Rules:
   | Config file holds a value of the wrong type           | `loading config: <cause>`                          |
 
   The version messages show krci at API contract 2.4.1; see
-  [auth.md](auth.md#exit-codes). krci at API contract 3.x adds the portal
-  releases to `API contract 3.x`.
+  [auth.md](auth.md#exit-codes). krci at API contract 4.x adds the portal
+  releases to `API contract 4.x`.
 
 - `groups` is always an array (`[]` when none).
 - `expiresAt` is the ID token's `exp`, or the access-token expiry when the ID
