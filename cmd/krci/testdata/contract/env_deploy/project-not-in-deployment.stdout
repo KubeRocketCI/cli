@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Deployment my-pipeline does not deploy the Project my-lib. Give one item in `versions` for each Project of the Deployment, and no other item."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "the request has no Version for a Project of deployment 'my-pipeline'; give one --version for each Project"
+  }
+}

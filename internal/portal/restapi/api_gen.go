@@ -74,6 +74,90 @@ func (e BranchFind200JSONResponseBodyArchive) Valid() bool {
 	}
 }
 
+// Defines values for PipelineRunDeploy201JSONResponseBody0Kind.
+const (
+	PipelineRunDeploy201JSONResponseBody0KindCreated PipelineRunDeploy201JSONResponseBody0Kind = "created"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunDeploy201JSONResponseBody0Kind enum.
+func (e PipelineRunDeploy201JSONResponseBody0Kind) Valid() bool {
+	switch e {
+	case PipelineRunDeploy201JSONResponseBody0KindCreated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PipelineRunDeploy201JSONResponseBody0PipelineRunOrigin.
+const (
+	PipelineRunDeploy201JSONResponseBody0PipelineRunOriginArchived PipelineRunDeploy201JSONResponseBody0PipelineRunOrigin = "archived"
+	PipelineRunDeploy201JSONResponseBody0PipelineRunOriginLive     PipelineRunDeploy201JSONResponseBody0PipelineRunOrigin = "live"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunDeploy201JSONResponseBody0PipelineRunOrigin enum.
+func (e PipelineRunDeploy201JSONResponseBody0PipelineRunOrigin) Valid() bool {
+	switch e {
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunOriginArchived:
+		return true
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunOriginLive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PipelineRunDeploy201JSONResponseBody0PipelineRunStatus.
+const (
+	PipelineRunDeploy201JSONResponseBody0PipelineRunStatusCancelled  PipelineRunDeploy201JSONResponseBody0PipelineRunStatus = "Cancelled"
+	PipelineRunDeploy201JSONResponseBody0PipelineRunStatusCancelling PipelineRunDeploy201JSONResponseBody0PipelineRunStatus = "Cancelling"
+	PipelineRunDeploy201JSONResponseBody0PipelineRunStatusFailed     PipelineRunDeploy201JSONResponseBody0PipelineRunStatus = "Failed"
+	PipelineRunDeploy201JSONResponseBody0PipelineRunStatusPending    PipelineRunDeploy201JSONResponseBody0PipelineRunStatus = "Pending"
+	PipelineRunDeploy201JSONResponseBody0PipelineRunStatusRunning    PipelineRunDeploy201JSONResponseBody0PipelineRunStatus = "Running"
+	PipelineRunDeploy201JSONResponseBody0PipelineRunStatusSucceeded  PipelineRunDeploy201JSONResponseBody0PipelineRunStatus = "Succeeded"
+	PipelineRunDeploy201JSONResponseBody0PipelineRunStatusTimeout    PipelineRunDeploy201JSONResponseBody0PipelineRunStatus = "Timeout"
+	PipelineRunDeploy201JSONResponseBody0PipelineRunStatusUnknown    PipelineRunDeploy201JSONResponseBody0PipelineRunStatus = "Unknown"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunDeploy201JSONResponseBody0PipelineRunStatus enum.
+func (e PipelineRunDeploy201JSONResponseBody0PipelineRunStatus) Valid() bool {
+	switch e {
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunStatusCancelled:
+		return true
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunStatusCancelling:
+		return true
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunStatusFailed:
+		return true
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunStatusPending:
+		return true
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunStatusRunning:
+		return true
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunStatusSucceeded:
+		return true
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunStatusTimeout:
+		return true
+	case PipelineRunDeploy201JSONResponseBody0PipelineRunStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PipelineRunDeploy201JSONResponseBody1Kind.
+const (
+	PipelineRunDeploy201JSONResponseBody1KindDryRun PipelineRunDeploy201JSONResponseBody1Kind = "dryRun"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunDeploy201JSONResponseBody1Kind enum.
+func (e PipelineRunDeploy201JSONResponseBody1Kind) Valid() bool {
+	switch e {
+	case PipelineRunDeploy201JSONResponseBody1KindDryRun:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PipelineRunListParamsStatus.
 const (
 	PipelineRunListParamsStatusCancelled  PipelineRunListParamsStatus = "Cancelled"
@@ -1644,6 +1728,106 @@ type EnvironmentGetParams struct {
 	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
 }
 
+// PipelineRunDeployJSONBody defines body for PipelineRunDeploy for application/json ContentType.
+type PipelineRunDeployJSONBody struct {
+	DryRun *bool `json:"dryRun,omitempty"`
+
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `json:"namespace,omitempty"`
+
+	// Versions One item for each Project of the Deployment.
+	Versions []struct {
+		// CustomValues No value: the `customValues` of the Project in the projects read of the Environment.
+		CustomValues *bool  `json:"customValues,omitempty"`
+		Project      string `json:"project"`
+
+		// Version A tag of the Version source of the Project in the Environment.
+		Version string `json:"version"`
+	} `json:"versions"`
+}
+
+// PipelineRunDeploy201JSONResponseBody0 defines model for PipelineRunDeploy201JSONResponseBody.0.
+type PipelineRunDeploy201JSONResponseBody0 struct {
+	Kind        PipelineRunDeploy201JSONResponseBody0Kind `json:"kind"`
+	PipelineRun struct {
+		Author nullable.Nullable[string] `json:"author"`
+
+		// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+		AutoDeploy bool `json:"autoDeploy"`
+
+		// Branch Git branch name. For a Review run, the target Branch of the change.
+		Branch       nullable.Nullable[string] `json:"branch"`
+		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
+		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
+
+		// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
+		CommitSha      nullable.Nullable[string] `json:"commitSha"`
+		CompletionTime nullable.Nullable[string] `json:"completionTime"`
+
+		// Deployment The Deployment of a deploy or clean run.
+		Deployment nullable.Nullable[string] `json:"deployment"`
+
+		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+		Environment nullable.Nullable[string] `json:"environment"`
+
+		// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+		GitTag    nullable.Nullable[string] `json:"gitTag"`
+		Message   nullable.Nullable[string] `json:"message"`
+		Name      string                    `json:"name"`
+		Namespace string                    `json:"namespace"`
+
+		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
+		Origin    PipelineRunDeploy201JSONResponseBody0PipelineRunOrigin `json:"origin"`
+		Pipeline  nullable.Nullable[string]                              `json:"pipeline"`
+		PortalUrl nullable.Nullable[string]                              `json:"portalUrl"`
+		Project   nullable.Nullable[string]                              `json:"project"`
+
+		// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+		RerunOf nullable.Nullable[string] `json:"rerunOf"`
+
+		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+		StartTime    nullable.Nullable[string] `json:"startTime"`
+
+		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
+		Status PipelineRunDeploy201JSONResponseBody0PipelineRunStatus `json:"status"`
+		Type   nullable.Nullable[string]                              `json:"type"`
+
+		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+		Versions nullable.Nullable[[]struct {
+			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+			CustomValues nullable.Nullable[bool] `json:"customValues"`
+			Project      string                  `json:"project"`
+
+			// Version The `imageTag` of the payload entry.
+			Version string `json:"version"`
+		}] `json:"versions"`
+	} `json:"pipelineRun"`
+}
+
+// PipelineRunDeploy201JSONResponseBody0Kind defines model for PipelineRunDeploy201JSONResponseBody.0.Kind.
+type PipelineRunDeploy201JSONResponseBody0Kind string
+
+// PipelineRunDeploy201JSONResponseBody0PipelineRunOrigin defines model for PipelineRunDeploy201JSONResponseBody.0.PipelineRun.Origin.
+type PipelineRunDeploy201JSONResponseBody0PipelineRunOrigin string
+
+// PipelineRunDeploy201JSONResponseBody0PipelineRunStatus defines model for PipelineRunDeploy201JSONResponseBody.0.PipelineRun.Status.
+type PipelineRunDeploy201JSONResponseBody0PipelineRunStatus string
+
+// PipelineRunDeploy201JSONResponseBody1 defines model for PipelineRunDeploy201JSONResponseBody.1.
+type PipelineRunDeploy201JSONResponseBody1 struct {
+	Kind     PipelineRunDeploy201JSONResponseBody1Kind `json:"kind"`
+	Manifest map[string]any                            `json:"manifest"`
+}
+
+// PipelineRunDeploy201JSONResponseBody1Kind defines model for PipelineRunDeploy201JSONResponseBody.1.Kind.
+type PipelineRunDeploy201JSONResponseBody1Kind string
+
+// PipelineRunDeploy201JSONResponseBody defines the 201 response body for PipelineRunDeploy for application/json ContentType.
+type PipelineRunDeploy201JSONResponseBody struct {
+	union json.RawMessage
+}
+
 // EnvironmentProjectsParams defines parameters for EnvironmentProjects.
 type EnvironmentProjectsParams struct {
 	// Namespace Default: the default namespace of the Portal.
@@ -2679,6 +2863,9 @@ type SonarqubeGetQualityGateDetails200JSONResponseBodyProjectStatusConditionsSta
 
 // SonarqubeGetQualityGateDetails200JSONResponseBodyProjectStatusStatus defines model for SonarqubeGetQualityGateDetails200JSONResponseBody.ProjectStatus.Status.
 type SonarqubeGetQualityGateDetails200JSONResponseBodyProjectStatusStatus string
+
+// PipelineRunDeployJSONRequestBody defines body for PipelineRunDeploy for application/json ContentType.
+type PipelineRunDeployJSONRequestBody PipelineRunDeployJSONBody
 
 // PipelineRunStartJSONRequestBody defines body for PipelineRunStart for application/json ContentType.
 type PipelineRunStartJSONRequestBody PipelineRunStartJSONBody
@@ -5544,6 +5731,68 @@ func (a ScaList200JSONResponseBody_Items_Item) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// AsPipelineRunDeploy201JSONResponseBody0 returns the union data inside the PipelineRunDeploy201JSONResponseBody as a PipelineRunDeploy201JSONResponseBody0
+func (t PipelineRunDeploy201JSONResponseBody) AsPipelineRunDeploy201JSONResponseBody0() (PipelineRunDeploy201JSONResponseBody0, error) {
+	var body PipelineRunDeploy201JSONResponseBody0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPipelineRunDeploy201JSONResponseBody0 overwrites any union data inside the PipelineRunDeploy201JSONResponseBody as the provided PipelineRunDeploy201JSONResponseBody0
+func (t *PipelineRunDeploy201JSONResponseBody) FromPipelineRunDeploy201JSONResponseBody0(v PipelineRunDeploy201JSONResponseBody0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergePipelineRunDeploy201JSONResponseBody0 performs a merge with any union data inside the PipelineRunDeploy201JSONResponseBody, using the provided PipelineRunDeploy201JSONResponseBody0
+func (t *PipelineRunDeploy201JSONResponseBody) MergePipelineRunDeploy201JSONResponseBody0(v PipelineRunDeploy201JSONResponseBody0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPipelineRunDeploy201JSONResponseBody1 returns the union data inside the PipelineRunDeploy201JSONResponseBody as a PipelineRunDeploy201JSONResponseBody1
+func (t PipelineRunDeploy201JSONResponseBody) AsPipelineRunDeploy201JSONResponseBody1() (PipelineRunDeploy201JSONResponseBody1, error) {
+	var body PipelineRunDeploy201JSONResponseBody1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPipelineRunDeploy201JSONResponseBody1 overwrites any union data inside the PipelineRunDeploy201JSONResponseBody as the provided PipelineRunDeploy201JSONResponseBody1
+func (t *PipelineRunDeploy201JSONResponseBody) FromPipelineRunDeploy201JSONResponseBody1(v PipelineRunDeploy201JSONResponseBody1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergePipelineRunDeploy201JSONResponseBody1 performs a merge with any union data inside the PipelineRunDeploy201JSONResponseBody, using the provided PipelineRunDeploy201JSONResponseBody1
+func (t *PipelineRunDeploy201JSONResponseBody) MergePipelineRunDeploy201JSONResponseBody1(v PipelineRunDeploy201JSONResponseBody1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PipelineRunDeploy201JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PipelineRunDeploy201JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPipelineRunStart201JSONResponseBody0 returns the union data inside the PipelineRunStart201JSONResponseBody as a PipelineRunStart201JSONResponseBody0
 func (t PipelineRunStart201JSONResponseBody) AsPipelineRunStart201JSONResponseBody0() (PipelineRunStart201JSONResponseBody0, error) {
 	var body PipelineRunStart201JSONResponseBody0
@@ -6039,6 +6288,24 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/deployments/{deployment}/environments/{environment} (the `EnvironmentGet` operationId).
 	EnvironmentGet(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PipelineRunDeployWithBody Start a Deploy run of an Environment with one Version for each Project
+	//
+	// Builds the run from the TriggerTemplate of the Environment, as the Portal page does. Answers 201 with `kind` `created` and the new run in `pipelineRun`. With `dryRun` true nothing is created and the answer is also 201, with `kind` `dryRun` and the rendered `manifest`. A dry run skips the create permission check and the check of a Deploy run or a Clean run in progress. Rights of the Caller: `get` on Deployments, TriggerTemplates, Versions and Branches; `list` on Environments; `list` on Applications when an item has no `customValues`; `create` and `list` on PipelineRuns, except on a dry run.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/deployments/{deployment}/environments/{environment}/deploys (the `PipelineRunDeploy` operationId).
+	PipelineRunDeployWithBody(ctx context.Context, deployment string, environment string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PipelineRunDeploy Start a Deploy run of an Environment with one Version for each Project
+	//
+	// Builds the run from the TriggerTemplate of the Environment, as the Portal page does. Answers 201 with `kind` `created` and the new run in `pipelineRun`. With `dryRun` true nothing is created and the answer is also 201, with `kind` `dryRun` and the rendered `manifest`. A dry run skips the create permission check and the check of a Deploy run or a Clean run in progress. Rights of the Caller: `get` on Deployments, TriggerTemplates, Versions and Branches; `list` on Environments; `list` on Applications when an item has no `customValues`; `create` and `list` on PipelineRuns, except on a dry run.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/deployments/{deployment}/environments/{environment}/deploys (the `PipelineRunDeploy` operationId).
+	PipelineRunDeploy(ctx context.Context, deployment string, environment string, body PipelineRunDeployJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// EnvironmentProjects Read the deployed state of an Environment: one row for each Project of the Deployment, by name, with the Deployed version, the health and the sync of its Argo CD application, the Version source, the Latest version and the Stable version
 	//
 	// Corresponds with GET /v1/deployments/{deployment}/environments/{environment}/projects (the `EnvironmentProjects` operationId).
@@ -6325,6 +6592,44 @@ func (c *Client) EnvironmentList(ctx context.Context, deployment string, params 
 // Corresponds with GET /v1/deployments/{deployment}/environments/{environment} (the `EnvironmentGet` operationId).
 func (c *Client) EnvironmentGet(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEnvironmentGetRequest(c.Server, deployment, environment, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PipelineRunDeployWithBody Start a Deploy run of an Environment with one Version for each Project
+//
+// Builds the run from the TriggerTemplate of the Environment, as the Portal page does. Answers 201 with `kind` `created` and the new run in `pipelineRun`. With `dryRun` true nothing is created and the answer is also 201, with `kind` `dryRun` and the rendered `manifest`. A dry run skips the create permission check and the check of a Deploy run or a Clean run in progress. Rights of the Caller: `get` on Deployments, TriggerTemplates, Versions and Branches; `list` on Environments; `list` on Applications when an item has no `customValues`; `create` and `list` on PipelineRuns, except on a dry run.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/deployments/{deployment}/environments/{environment}/deploys (the `PipelineRunDeploy` operationId).
+func (c *Client) PipelineRunDeployWithBody(ctx context.Context, deployment string, environment string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineRunDeployRequestWithBody(c.Server, deployment, environment, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PipelineRunDeploy Start a Deploy run of an Environment with one Version for each Project
+//
+// Builds the run from the TriggerTemplate of the Environment, as the Portal page does. Answers 201 with `kind` `created` and the new run in `pipelineRun`. With `dryRun` true nothing is created and the answer is also 201, with `kind` `dryRun` and the rendered `manifest`. A dry run skips the create permission check and the check of a Deploy run or a Clean run in progress. Rights of the Caller: `get` on Deployments, TriggerTemplates, Versions and Branches; `list` on Environments; `list` on Applications when an item has no `customValues`; `create` and `list` on PipelineRuns, except on a dry run.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/deployments/{deployment}/environments/{environment}/deploys (the `PipelineRunDeploy` operationId).
+func (c *Client) PipelineRunDeploy(ctx context.Context, deployment string, environment string, body PipelineRunDeployJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineRunDeployRequest(c.Server, deployment, environment, body)
 	if err != nil {
 		return nil, err
 	}
@@ -7255,6 +7560,60 @@ func NewEnvironmentGetRequest(server string, deployment string, environment stri
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewPipelineRunDeployRequest calls the generic PipelineRunDeploy builder with application/json body
+func NewPipelineRunDeployRequest(server string, deployment string, environment string, body PipelineRunDeployJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPipelineRunDeployRequestWithBody(server, deployment, environment, "application/json", bodyReader)
+}
+
+// NewPipelineRunDeployRequestWithBody constructs an http.Request for the PipelineRunDeploy method, with any body, and a specified content type
+func NewPipelineRunDeployRequestWithBody(server string, deployment string, environment string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deployment", deployment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/deployments/" + pathParam0 + "/environments/" + pathParam1 + "/deploys"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -9157,6 +9516,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/deployments/{deployment}/environments/{environment} (the `EnvironmentGet` operationId).
 	EnvironmentGetWithResponse(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*EnvironmentGetResponse, error)
 
+	// PipelineRunDeployWithBodyWithResponse Start a Deploy run of an Environment with one Version for each Project
+	//
+	// Builds the run from the TriggerTemplate of the Environment, as the Portal page does. Answers 201 with `kind` `created` and the new run in `pipelineRun`. With `dryRun` true nothing is created and the answer is also 201, with `kind` `dryRun` and the rendered `manifest`. A dry run skips the create permission check and the check of a Deploy run or a Clean run in progress. Rights of the Caller: `get` on Deployments, TriggerTemplates, Versions and Branches; `list` on Environments; `list` on Applications when an item has no `customValues`; `create` and `list` on PipelineRuns, except on a dry run.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/deployments/{deployment}/environments/{environment}/deploys (the `PipelineRunDeploy` operationId).
+	PipelineRunDeployWithBodyWithResponse(ctx context.Context, deployment string, environment string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunDeployResponse, error)
+
+	// PipelineRunDeployWithResponse Start a Deploy run of an Environment with one Version for each Project
+	//
+	// Builds the run from the TriggerTemplate of the Environment, as the Portal page does. Answers 201 with `kind` `created` and the new run in `pipelineRun`. With `dryRun` true nothing is created and the answer is also 201, with `kind` `dryRun` and the rendered `manifest`. A dry run skips the create permission check and the check of a Deploy run or a Clean run in progress. Rights of the Caller: `get` on Deployments, TriggerTemplates, Versions and Branches; `list` on Environments; `list` on Applications when an item has no `customValues`; `create` and `list` on PipelineRuns, except on a dry run.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/deployments/{deployment}/environments/{environment}/deploys (the `PipelineRunDeploy` operationId).
+	PipelineRunDeployWithResponse(ctx context.Context, deployment string, environment string, body PipelineRunDeployJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunDeployResponse, error)
+
 	// EnvironmentProjectsWithResponse Read the deployed state of an Environment: one row for each Project of the Deployment, by name, with the Deployed version, the health and the sync of its Argo CD application, the Version source, the Latest version and the Stable version
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -10246,6 +10623,89 @@ func (r EnvironmentGetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r EnvironmentGetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PipelineRunDeployResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *PipelineRunDeploy201JSONResponseBody
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ErrorBADREQUEST
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *ErrorUNAUTHORIZED
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ErrorFORBIDDEN
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ErrorNOTFOUND
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *ErrorCONFLICT
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r PipelineRunDeployResponse) GetJSON201() *PipelineRunDeploy201JSONResponseBody {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PipelineRunDeployResponse) GetJSON400() *ErrorBADREQUEST {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PipelineRunDeployResponse) GetJSON401() *ErrorUNAUTHORIZED {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PipelineRunDeployResponse) GetJSON403() *ErrorFORBIDDEN {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PipelineRunDeployResponse) GetJSON404() *ErrorNOTFOUND {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PipelineRunDeployResponse) GetJSON409() *ErrorCONFLICT {
+	return r.JSON409
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PipelineRunDeployResponse) GetJSON500() *ErrorINTERNALSERVERERROR {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r PipelineRunDeployResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PipelineRunDeployResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PipelineRunDeployResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PipelineRunDeployResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13064,6 +13524,36 @@ func (c *ClientWithResponses) EnvironmentGetWithResponse(ctx context.Context, de
 	return ParseEnvironmentGetResponse(rsp)
 }
 
+// PipelineRunDeployWithBodyWithResponse Start a Deploy run of an Environment with one Version for each Project
+//
+// Builds the run from the TriggerTemplate of the Environment, as the Portal page does. Answers 201 with `kind` `created` and the new run in `pipelineRun`. With `dryRun` true nothing is created and the answer is also 201, with `kind` `dryRun` and the rendered `manifest`. A dry run skips the create permission check and the check of a Deploy run or a Clean run in progress. Rights of the Caller: `get` on Deployments, TriggerTemplates, Versions and Branches; `list` on Environments; `list` on Applications when an item has no `customValues`; `create` and `list` on PipelineRuns, except on a dry run.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/deployments/{deployment}/environments/{environment}/deploys (the `PipelineRunDeploy` operationId).
+func (c *ClientWithResponses) PipelineRunDeployWithBodyWithResponse(ctx context.Context, deployment string, environment string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunDeployResponse, error) {
+	rsp, err := c.PipelineRunDeployWithBody(ctx, deployment, environment, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineRunDeployResponse(rsp)
+}
+
+// PipelineRunDeployWithResponse Start a Deploy run of an Environment with one Version for each Project
+//
+// Builds the run from the TriggerTemplate of the Environment, as the Portal page does. Answers 201 with `kind` `created` and the new run in `pipelineRun`. With `dryRun` true nothing is created and the answer is also 201, with `kind` `dryRun` and the rendered `manifest`. A dry run skips the create permission check and the check of a Deploy run or a Clean run in progress. Rights of the Caller: `get` on Deployments, TriggerTemplates, Versions and Branches; `list` on Environments; `list` on Applications when an item has no `customValues`; `create` and `list` on PipelineRuns, except on a dry run.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/deployments/{deployment}/environments/{environment}/deploys (the `PipelineRunDeploy` operationId).
+func (c *ClientWithResponses) PipelineRunDeployWithResponse(ctx context.Context, deployment string, environment string, body PipelineRunDeployJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunDeployResponse, error) {
+	rsp, err := c.PipelineRunDeploy(ctx, deployment, environment, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineRunDeployResponse(rsp)
+}
+
 // EnvironmentProjectsWithResponse Read the deployed state of an Environment: one row for each Project of the Deployment, by name, with the Deployed version, the health and the sync of its Argo CD application, the Version source, the Latest version and the Stable version
 //
 // Returns a wrapper object for the known response body format(s).
@@ -14025,6 +14515,74 @@ func ParseEnvironmentGetResponse(rsp *http.Response) (*EnvironmentGetResponse, e
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePipelineRunDeployResponse parses an HTTP response from a PipelineRunDeployWithResponse call
+func ParsePipelineRunDeployResponse(rsp *http.Response) (*PipelineRunDeployResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PipelineRunDeployResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest PipelineRunDeploy201JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorCONFLICT
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ErrorINTERNALSERVERERROR

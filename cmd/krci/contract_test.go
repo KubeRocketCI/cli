@@ -52,6 +52,7 @@ const (
 	cmdProjectBuild     = "project build"
 	cmdEnvGet           = "env get"
 	cmdEnvProjects      = "env projects"
+	cmdEnvDeploy        = "env deploy"
 	cmdEnvPods          = "env pods"
 	cmdEnvEvents        = "env events"
 	cmdAuthStatus       = "auth status"
@@ -136,6 +137,9 @@ const (
 	pathSCAFindings    = pathSCAGet + "/findings"
 
 	pathEnvironments = "/rest/v1/deployments/" + envDeployment + "/environments"
+	pathDeploy       = pathEnvironments + "/" + envName + "/deploys"
+	deployAppVersion = "my-app=main-20260102-100000"
+	deployWebVersion = "my-web=2.0.1"
 	envCursor        = "eyJrIjpbMCwiZGV2Il19"
 	envQA            = "qa"
 	envFailed        = "perf"
@@ -259,7 +263,19 @@ var reasonRows = []reasonRow{
 	{cmdPipelineRunRerun, "branch_not_ready", http.StatusConflict},
 	{cmdPipelineRunRerun, "branch_stale", http.StatusConflict},
 	{cmdPipelineRunRerun, "permission_denied", http.StatusForbidden},
+	{cmdEnvDeploy, "permission_denied", http.StatusForbidden},
+	{cmdEnvDeploy, "deployment_not_found", http.StatusNotFound},
+	{cmdEnvDeploy, "environment_not_found", http.StatusNotFound},
+	{cmdEnvDeploy, "version_not_found", http.StatusBadRequest},
+	{cmdEnvDeploy, "deploy_in_progress", http.StatusConflict},
+	{cmdEnvDeploy, "deploy_template_not_found", http.StatusConflict},
+	{cmdEnvDeploy, "deploy_template_misconfigured", http.StatusConflict},
+	{cmdEnvDeploy, "project_version_missing", http.StatusBadRequest},
+	{cmdEnvDeploy, "project_not_in_deployment", http.StatusBadRequest},
+	{cmdEnvDeploy, "invalid_input", http.StatusBadRequest},
 }
+
+var deployArgs = []string{envDeployment, envName, "--version", deployAppVersion, "--version", deployWebVersion}
 
 func reasonContractRows(rows []reasonRow) []contractRow {
 	out := make([]contractRow, 0, 2*len(rows))
@@ -272,6 +288,8 @@ func reasonContractRows(rows []reasonRow) []contractRow {
 			args = []string{startPipeline}
 		case cmdPipelineRunRerun:
 			args = []string{runFailed}
+		case cmdEnvDeploy:
+			args = deployArgs
 		}
 
 		name := strings.ReplaceAll(r.reason, "_", "-")
@@ -422,6 +440,45 @@ var verbRows = []contractRow{
 		fixture: "env-projects-403", wantExit: 1, name: "permission-denied"},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatUnknown, fixture: "none",
 		wantExit: 1, name: nameUnknownFormat},
+
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatJSON, fixture: "deploy", name: "created"},
+	{cmd: cmdEnvDeploy,
+		args:   slices.Concat(deployArgs, []string{"--custom-values", "my-app=true", "--custom-values", "my-web=false"}),
+		format: formatJSON, fixture: "deploy-custom-values", name: "custom-values"},
+	{cmd: cmdEnvDeploy, args: slices.Concat(deployArgs, []string{"--dry-run"}), format: formatJSON,
+		fixture: "deploy-dry-run", name: "dry-run"},
+	{cmd: cmdEnvDeploy, args: slices.Concat(deployArgs, []string{"-n", selectedNamespace}), format: formatJSON,
+		fixture: "deploy-namespace", name: nameNamespaceFlag},
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatJSON, fixture: "deploy-401", wantExit: 1,
+		name: nameUnauthorized},
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatJSON, fixture: "deploy-404-no-reason", wantExit: 1,
+		name: nameNotFoundNoReason},
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatJSON, fixture: "deploy-404-unknown-reason", wantExit: 1,
+		name: nameUnknownReason},
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatJSON, fixture: "deploy-route-missing", wantExit: 1,
+		name: "route-missing"},
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatJSON, fixture: "deploy-html", wantExit: 1,
+		name: "html-answer"},
+	{cmd: cmdEnvDeploy, args: []string{envDeployment, envName}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "no-version"},
+	{cmd: cmdEnvDeploy, args: []string{envDeployment, envName, "--version", "my-app"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: "version-without-equals"},
+	{cmd: cmdEnvDeploy, args: []string{envDeployment, envName, "--version", "my-app=1", "--version", "my-app=2"},
+		format: formatJSON, fixture: "none", wantExit: 1, name: "project-twice"},
+	{cmd: cmdEnvDeploy, args: []string{envDeployment, envName, "--version", "my-app=feature/x"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: "invalid-version"},
+	{cmd: cmdEnvDeploy, args: slices.Concat(deployArgs, []string{"--custom-values", "my-app=yes"}), format: formatJSON,
+		fixture: "none", wantExit: 1, name: "custom-values-not-boolean"},
+	{cmd: cmdEnvDeploy, args: slices.Concat(deployArgs, []string{"--custom-values", "my-app"}), format: formatJSON,
+		fixture: "none", wantExit: 1, name: "custom-values-without-equals"},
+	{cmd: cmdEnvDeploy, args: slices.Concat(deployArgs, []string{"--custom-values", "my-lib=true"}), format: formatJSON,
+		fixture: "none", wantExit: 1, name: "custom-values-without-version"},
+	{cmd: cmdEnvDeploy, args: []string{"My_Pipeline", envName, "--version", deployAppVersion}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: "invalid-deployment"},
+	{cmd: cmdEnvDeploy, args: []string{envDeployment}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "no-environment"},
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatUnknown, fixture: "none", wantExit: 1,
+		name: nameUnknownFormat},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName, "-n", selectedNamespace}, format: formatJSON,
 		fixture: "env-projects-namespace", name: nameNamespaceFlag},
 	{cmd: cmdEnvPods, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "pods"},
@@ -889,6 +946,8 @@ var verbRows = []contractRow{
 		fixture: "environment-namespace", name: nameEnvNamespace},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, env: inSelectedEnv,
 		fixture: "env-projects-namespace", name: nameEnvNamespace},
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatJSON, env: inSelectedEnv, fixture: "deploy-namespace",
+		name: nameEnvNamespace},
 	{cmd: cmdEnvPods, args: []string{envDeployment, envName}, format: formatJSON, env: inSelectedEnv,
 		fixture: "env-namespace", name: nameEnvNamespace},
 	{cmd: cmdEnvEvents, args: []string{envDeployment, envName}, format: formatJSON, env: inSelectedEnv,
@@ -920,6 +979,8 @@ var verbRows = []contractRow{
 		config: inSelectedConfig, fixture: "environments-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, env: noEnvNamespace,
 		config: inSelectedConfig, fixture: "env-projects-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdEnvDeploy, args: deployArgs, format: formatJSON, env: noEnvNamespace, config: inSelectedConfig,
+		fixture: "deploy-namespace", name: nameConfigFileNamespace},
 
 	{cmd: cmdProjectList, format: formatJSON, env: map[string]string{"KRCI_NAMESPACE": baseNamespace},
 		config: inSelectedConfig, fixture: "projects", name: "env-namespace-over-config-file"},
@@ -1130,6 +1191,21 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	rerunDryRun := rerunOf(runFailed, "rerun-dry-run")
 	rerunDryRun.bodyContains = []string{`"dryRun":true`, `"git-revision":"main"`}
 	cfgRoute := at(http.MethodGet, pathConfig, "config").in("")
+	deployItems := []string{
+		`{"project":"my-app","version":"main-20260102-100000"}`, `{"project":"my-web","version":"2.0.1"}`,
+	}
+	deploy := at(http.MethodPost, pathDeploy, "deploy-created")
+	deploy.status = http.StatusCreated
+	deploy.bodyContains = deployItems
+	deployCustomValues := at(http.MethodPost, pathDeploy, "deploy-custom-values")
+	deployCustomValues.status = http.StatusCreated
+	deployCustomValues.bodyContains = []string{
+		`{"customValues":true,"project":"my-app","version":"main-20260102-100000"}`,
+		`{"customValues":false,"project":"my-web","version":"2.0.1"}`,
+	}
+	deployDryRun := at(http.MethodPost, pathDeploy, "deploy-dry-run")
+	deployDryRun.status = http.StatusCreated
+	deployDryRun.bodyContains = append([]string{`"dryRun":true`}, deployItems...)
 
 	pipeline := at(http.MethodPost, pathGet, "env-cdpipeline")
 	pipeline.kind, pipeline.name = kindCDPipeline, envDeployment
@@ -1524,6 +1600,16 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"rerun-404-unknown-reason": {fail(rerun, http.StatusNotFound, unknownReason)},
 		"rerun-route-missing":      {fail(rerun, http.StatusNotFound, file("rerun-route-missing"))},
 		"rerun-html":               {page(rerun)},
+
+		"deploy":                    {deploy},
+		"deploy-custom-values":      {deployCustomValues},
+		"deploy-dry-run":            {deployDryRun},
+		"deploy-namespace":          {inSelectedNamespace(deploy)},
+		"deploy-401":                {deny(deploy)},
+		"deploy-404-no-reason":      {missing(deploy)},
+		"deploy-404-unknown-reason": {fail(deploy, http.StatusNotFound, unknownReason)},
+		"deploy-route-missing":      {fail(deploy, http.StatusNotFound, file("deploy-route-missing"))},
+		"deploy-html":               {page(deploy)},
 		"rerun-superseded-deploy": {
 			fail(rerunOf(runFailedNoStep, "rerun-created"), http.StatusConflict, file("rerun-superseded-deploy")),
 			runRead(runFailedNoStep, "run-failed-no-step"),
@@ -1542,6 +1628,8 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 			rt = build
 		case cmdPipelineRunRerun:
 			rt = rerun
+		case cmdEnvDeploy:
+			rt = deploy
 		}
 
 		var followUp []route
@@ -1804,6 +1892,7 @@ var oneCallVerbs = map[string]bool{
 	cmdEnvList:         true,
 	cmdEnvGet:          true,
 	cmdEnvProjects:     true,
+	cmdEnvDeploy:       true,
 	cmdProjectList:     true,
 	cmdProjectGet:      true,
 	cmdBranchList:      true,

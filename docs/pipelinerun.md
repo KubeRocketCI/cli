@@ -23,7 +23,7 @@ API. `-o` takes `table` (default) or `json`. `start` has its own flag set
 `--dry-run`, `-o`) — see below.
 
 `list`, `get`, `logs`, `start`, `rerun`, `stop` and `project build` need
-KubeRocketCI 3.17.1 or later (krci-portal 0.12.0 or later, API contract 4.9.0).
+KubeRocketCI 3.17.1 or later (krci-portal 0.12.0 or later, API contract 4.10.0).
 The JSON
 field `rerunOf` and the `get` line `Rerun of` need a Portal of API contract
 4.1.0 or later, the fields `autoDeploy` and `versions` 4.6.0 or later, the

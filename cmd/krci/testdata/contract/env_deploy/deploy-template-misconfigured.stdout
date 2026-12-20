@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The deploy TriggerTemplate deploy-template has no resource template with metadata and spec. A platform administrator corrects the TriggerTemplate."
+  }
+}

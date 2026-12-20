@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "reason": "project_version_missing",
+    "message": "The request has no Version for the Project my-web of the Deployment my-pipeline. Give one item in `versions` for each Project of the Deployment."
+  }
+}

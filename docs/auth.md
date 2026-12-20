@@ -109,7 +109,7 @@ krci at API contract 4.x names the portal releases that serve it after
 For a portal of API contract 2.6.0:
 
 ```text
-portal API contract 2.6.0 does not match krci API contract 4.9.0; upgrade the portal to API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later), or use a krci release for API contract 2.x
+portal API contract 2.6.0 does not match krci API contract 4.10.0; upgrade the portal to API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later), or use a krci release for API contract 2.x
 ```
 
 The stored session comes from `krci auth login` and is checked locally. Its

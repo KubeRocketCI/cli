@@ -84,6 +84,10 @@ func (s *Services) Environment() *EnvironmentService {
 	return NewEnvironmentService(s.client, s.target.Namespace)
 }
 
+func (s *Services) EnvDeploy() *EnvDeployService {
+	return NewEnvDeployService(s.client, s.target.Namespace)
+}
+
 func (s *Services) PipelineRun() *PipelineRunService {
 	return NewPipelineRunService(s.client, s.target.Namespace)
 }

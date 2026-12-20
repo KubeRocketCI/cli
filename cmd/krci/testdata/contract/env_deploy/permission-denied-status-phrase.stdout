@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "permission denied to deploy to environment 'dev' of deployment 'my-pipeline'"
+  }
+}

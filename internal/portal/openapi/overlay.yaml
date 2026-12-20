@@ -1,13 +1,14 @@
 # Applied by oapi-codegen before generation; spec.json stays a byte copy.
 # The generator drops the array of `anyOf: [array, null]`, so a non-null
-# `versions` fails to decode. The items below must equal the items of the
-# contract: internal/portal/overlay_test.go checks them.
+# `versions` fails to decode. Only a `versions` with `anyOf` is patched; a plain
+# array, as in the Deploy request, stays. The items below must equal the items
+# of the contract: internal/portal/overlay_test.go checks them.
 overlay: 1.0.0
 info:
   title: PipelineRun versions as a nullable array
   version: 1.0.0
 actions:
-  - target: $..properties.versions
+  - target: $..[?@.properties.versions.anyOf].properties.versions
     update:
       type: [array, "null"]
       items:

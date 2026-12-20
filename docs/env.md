@@ -7,7 +7,8 @@ cluster and namespace, trigger type, Deploy and Clean pipelines, and quality
 gates. Shows the deployed state of the projects of an environment: deployed
 version, health, sync, and the latest and stable version. For an environment
 on the cluster the Portal runs on, lists the pods of its namespace and the
-Kubernetes events of that namespace.
+Kubernetes events of that namespace. Starts a Deploy run of an environment
+with one Version for each project.
 
 **Alias:** `e`
 
@@ -18,19 +19,21 @@ Kubernetes events of that namespace.
 | `env list <deployment>` (`ls`)              | The environments of one deployment, in order                           |
 | `env get <deployment> <env>`                | One environment: target, pipelines, quality gates, status              |
 | `env projects <deployment> <env>`           | The deployed state of the projects of one environment                  |
+| `env deploy <deployment> <env>`             | Start a Deploy run with one Version for each project                   |
 | `env pods <deployment> <env>`               | The pods of one environment, with the state of every container         |
 | `env events <deployment> <env>`             | The Kubernetes events of one environment, newest first                 |
 
-Every subcommand accepts `-o, --output` with `table` (default) or `json`.
+Every subcommand accepts `-o, --output` with `table` (default) or `json`;
+`deploy` also takes `yaml` with `--dry-run`.
 
-`list`, `get` and `projects` need KubeRocketCI 3.17.1 or later; `pods` and
-`events` also work on 3.15 and 3.16. What KubeRocketCI 3.15 and 3.16 answer:
-[Portal version](../README.md#portal-version).
+`list`, `get`, `projects` and `deploy` need KubeRocketCI 3.17.1 or later;
+`pods` and `events` also work on 3.15 and 3.16. What KubeRocketCI 3.15 and 3.16
+answer: [Portal version](../README.md#portal-version).
 
 Every subcommand works in the namespace of the command: the namespace of the
 deployments and environments. It is `--namespace` (`-n`), else
-`KRCI_NAMESPACE`, else `namespace` in `config.yaml`. `list`, `get` and
-`projects` send it as `namespace`; `pods` and `events` read in it. `pods` and `events`
+`KRCI_NAMESPACE`, else `namespace` in `config.yaml`. `list`, `get`,
+`projects` and `deploy` send it as `namespace`; `pods` and `events` read in it. `pods` and `events`
 read the target namespace of the environment, not this one. See
 [Namespace](../README.md#namespace).
 
@@ -371,6 +374,173 @@ krci env projects my-pipeline prod -o json |
   jq -r '.data.projects[] | .project as $n | (.conditions[] | "\($n): \(.type): \(.message)"),
          (select(.operation != null and .operation.phase != "Succeeded") | "\($n): operation \(.operation.phase): \(.operation.message)")'
 ```
+
+## `env deploy`
+
+```bash
+krci env deploy my-pipeline dev --version my-app=main-20260102-100000 --version my-web=2.0.1
+```
+
+```
+NAME                          STATUS    PROJECT   CHANGE   AUTHOR   TYPE     STARTED   DURATION
+deploy-my-pipeline-dev-x7k2   Pending   -         -        -        deploy   -         -
+```
+
+Start a Deploy run of one environment, the way the Portal's Deploy page does.
+The Portal builds the run from the TriggerTemplate of the environment. One call
+of the KubeRocketCI API
+(`POST /rest/v1/deployments/{deployment}/environments/{environment}/deploys`,
+since API contract 4.10.0); see [Portal version](../README.md#portal-version).
+`<deployment>` and `<env>` follow the rules of `env get`.
+
+The output is the one of [`pipelinerun start`](pipelinerun.md#pipelinerun-start):
+the columns are the `pipelinerun list` columns, and stderr prints the command
+that follows the run, `krci pipelinerun get <name> --wait`. `pipelinerun get`
+shows the requested Versions of the run in the block `Versions`. The printed
+command carries no namespace: for a run that `-n <namespace>` created, add the
+same `-n <namespace>` to `pipelinerun get`.
+
+### Flags
+
+| Flag                | Description                                                                                                  |
+|---------------------|--------------------------------------------------------------------------------------------------------------|
+| `--version`         | `<project>=<version>` (repeatable): one for each project of the deployment, and no other                      |
+| `--custom-values`   | `<project>=true` or `<project>=false` (repeatable): deploy the project with its custom values or without them |
+| `--dry-run`         | Render the manifest of the new run without creating it (YAML by default; `-o json` wraps it in the envelope)  |
+| `-n, --namespace`   | Namespace of the deployment, see [Namespace](../README.md#namespace)                                          |
+| `-o, --output`      | `table` (default), `json`, or `yaml` (only with `--dry-run`, where it is the default)                         |
+
+The request has one `versions` item for each `--version`, in the order of the
+flags, and `customValues` in the item of a project that `--custom-values`
+names. A project that no `--custom-values` names keeps its current value: the
+`customValues` of the project in `krci env projects`.
+
+These are usage errors: nothing is sent.
+
+- `--version` is missing, has no `=`, or names a project twice. A version is
+  letters, digits, `_`, `.` and `-`, starts with a letter, a digit or `_`, and has at
+  most 128 characters.
+- `--custom-values` has no `=`, has a value other than `true` or `false`, names
+  a project twice, or names a project that has no `--version`.
+- More than 500 `--version`.
+
+The Portal refuses a request that has no `--version` for a project of the
+deployment (`project_version_missing`) or names a project that the deployment
+does not deploy (`project_not_in_deployment`), and a Version that does not exist
+for its project in the environment (`version_not_found`).
+
+### Where to find Versions
+
+- `krci env projects <deployment> <env>` shows the deployed Version, the Version
+  source, the Latest version and the Stable version of each project.
+- `krci project versions <project> --branch <branch>` lists the Versions of one
+  Branch.
+
+### Refusals
+
+A dry run is not refused by the checks below and needs no permission to create
+a PipelineRun.
+
+- A Deploy run or a Clean run of the environment is in progress
+  (`deploy_in_progress`). The message names the run.
+- The TriggerTemplate of the environment does not exist
+  (`deploy_template_not_found`) or has no resource template
+  (`deploy_template_misconfigured`). A platform administrator corrects it.
+- The caller has no permission to create PipelineRuns (`permission_denied`).
+
+### Examples
+
+```bash
+# One Version of each project of the deployment
+krci env deploy my-pipeline dev --version my-app=main-20260102-100000 --version my-web=2.0.1
+
+# With the custom values of one project, without those of another
+krci env deploy my-pipeline dev --version my-app=1.0.0 --version my-web=2.0.1 \
+  --custom-values my-app=true --custom-values my-web=false
+
+# Render the manifest of the new run without creating it
+krci env deploy my-pipeline dev --version my-app=1.0.0 --version my-web=2.0.1 --dry-run
+
+# Deploy, wait for the run, then read the deployed state
+run=$(krci env deploy my-pipeline dev --version my-app=1.0.0 --version my-web=2.0.1 -o json | jq -r .data.name)
+krci pipelinerun get "$run" --wait
+krci env projects my-pipeline dev
+```
+
+### Deploy JSON output
+
+`deploy` prints the same envelope as
+[`pipelinerun start`](pipelinerun.md#pipelinerun-start)
+([schema](json-schemas.md#krci-env-deploy-deployment-env)); `data` is the new
+run, with `type` `deploy`:
+
+```json
+{
+  "schemaVersion": "1",
+  "data": {
+    "name": "deploy-my-pipeline-dev-x7k2",
+    "namespace": "ns",
+    "type": "deploy",
+    "pipeline": "deploy",
+    "deployment": "my-pipeline",
+    "environment": "dev",
+    "status": "Pending",
+    "versions": [
+      { "project": "my-app", "version": "main-20260102-100000", "customValues": false },
+      { "project": "my-web", "version": "2.0.1", "customValues": false }
+    ],
+    "origin": "live"
+  }
+}
+```
+
+The example lists the main fields; the run has every field of the
+[PipelineRun object](json-schemas.md#pipelinerun-object). For `--dry-run`,
+`data` is the manifest of the new run. An error prints the
+[error envelope](json-schemas.md#error-envelope) with the message only.
+
+### Deploy errors
+
+All failures exit `1`. The message is the Portal message, also on stderr after
+`Error: `. The Portal message names the objects and the namespace.
+
+| Situation (portal reason)                                      | Message (Portal message)                                                                                                                                  |
+|----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| No RBAC (`permission_denied`)                                  | `The Caller has no permission to create PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| Deployment missing (`deployment_not_found`)                    | `The namespace ns has no Deployment my-pipeline.`                                                                                                         |
+| Environment missing (`environment_not_found`)                  | `The Deployment my-pipeline has no Environment dev.`                                                                                                      |
+| Version missing (`version_not_found`)                          | `The Project my-app has no Version 0.0.0-nope in this Environment: the Version source is the Branch main. The projects read of the Environment gives the Version source and the Latest version.` |
+| Deploy or Clean run running (`deploy_in_progress`)             | `A Deploy run or a Clean run of this Environment is in progress: the PipelineRun deploy-my-pipeline-dev-q9r8 in the namespace ns. Call again after this PipelineRun ends.` |
+| TriggerTemplate missing (`deploy_template_not_found`)          | `The Environment dev of the Deployment my-pipeline names the TriggerTemplate deploy-template, and the namespace ns has no TriggerTemplate with this name. A platform administrator adds the TriggerTemplate or corrects the Environment.` |
+| TriggerTemplate unusable (`deploy_template_misconfigured`)     | `The deploy TriggerTemplate deploy-template has no resource template with metadata and spec. A platform administrator corrects the TriggerTemplate.`      |
+| Project with no Version (`project_version_missing`)            | ``The request has no Version for the Project my-web of the Deployment my-pipeline. Give one item in `versions` for each Project of the Deployment.``      |
+| Project not in the deployment (`project_not_in_deployment`)    | ``The Deployment my-pipeline does not deploy the Project my-lib. Give one item in `versions` for each Project of the Deployment, and no other item.``    |
+| Input not valid (`invalid_input`)                              | The Portal message, which names the field                                                                                                                 |
+
+A Portal that sends only the HTTP status phrase as the message gives the krci
+text of the reason:
+
+| Portal reason                   | Message                                                                                                                  |
+|---------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `permission_denied`             | `permission denied to deploy to environment '<env>' of deployment '<deployment>'`                                         |
+| `deployment_not_found`          | `deployment '<deployment>' not found`                                                                                    |
+| `environment_not_found`         | `environment '<env>' not found in deployment '<deployment>'`                                                              |
+| `version_not_found`             | `a Version of the request does not exist for its Project in environment '<env>' of deployment '<deployment>'`             |
+| `deploy_in_progress`            | `a deploy run or a clean run of environment '<env>' of deployment '<deployment>' is in progress`                          |
+| `deploy_template_not_found`     | `no usable deploy TriggerTemplate for environment '<env>' of deployment '<deployment>' (platform misconfiguration)`       |
+| `deploy_template_misconfigured` | `no usable deploy TriggerTemplate for environment '<env>' of deployment '<deployment>' (platform misconfiguration)`       |
+| `project_version_missing`       | `the request has no Version for a Project of deployment '<deployment>'; give one --version for each Project`              |
+| `project_not_in_deployment`     | `the request names a Project that deployment '<deployment>' does not deploy; give one --version for each Project of the deployment only` |
+| `invalid_input`                 | `the deploy request for environment '<env>' of deployment '<deployment>' is not valid`                                    |
+
+| Other answer                                               | Message                                                                                                                 |
+|------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| A Portal before API contract 4.10.0 (route missing)        | `portal has no endpoint for this command (Route POST:/rest/v1/deployments/my-pipeline/environments/dev/deploys not found); upgrade the portal` |
+| 404 with no reason                                         | `environment 'dev' not found in deployment 'my-pipeline'`                                                               |
+| Not signed in                                              | `authentication required: unauthorized: please run 'krci auth login'`                                                   |
+| Any other reason, also one that krci does not know         | The Portal message as is                                                                                                |
+
+Other messages: [Common messages](json-schemas.md#common-messages).
 
 ## `env pods`
 

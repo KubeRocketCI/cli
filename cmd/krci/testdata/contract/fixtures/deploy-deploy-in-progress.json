@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "CONFLICT",
+    "reason": "deploy_in_progress",
+    "message": "A Deploy run or a Clean run of this Environment is in progress: the PipelineRun deploy-my-pipeline-dev-q9r8 in the namespace ns. Call again after this PipelineRun ends."
+  }
+}
