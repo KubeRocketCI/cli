@@ -29,7 +29,7 @@ func renderDryRun(out io.Writer, format string, manifest map[string]any) error {
 	return output.PrintYAML(out, manifest)
 }
 
-// PresentRun writes the answer of `project build` and `pipelinerun start`.
+// PresentRun writes the answer of a call that creates a run.
 // dryRun is the request; an answer of the other kind is an error.
 func PresentRun(
 	ios *iostreams.IOStreams, format string, dryRun bool, now time.Time, result *portal.RunResult,

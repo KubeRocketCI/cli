@@ -305,6 +305,11 @@ func TestServices_PipelineRunAccessors(t *testing.T) {
 	assert.Same(t, client, start.client)
 	assert.Equal(t, target.Namespace, start.namespace)
 
+	rerun := s.PipelineRunRerun()
+	assert.Same(t, client, rerun.client)
+	assert.Equal(t, target.Namespace, rerun.namespace)
+	assert.Equal(t, target.Namespace, rerun.runs.namespace)
+
 	build := s.ProjectBuild()
 	assert.Same(t, client, build.client)
 	assert.Equal(t, target.Namespace, build.namespace)

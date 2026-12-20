@@ -13,19 +13,21 @@ deploy, release), live and archived, and read the log of a task or a step.
 | `pipelinerun get <name>`       | Read a run: tasks, steps, results and failure cause       |
 | `pipelinerun logs <name>`      | Read the log of a task or a step                          |
 | `pipelinerun start <pipeline>` | Create a new run from a Tekton pipeline name              |
+| `pipelinerun rerun <name>`     | Run a pipeline run again, optionally with other params    |
 | `pipelinerun stop <name>...`   | Stop 1 to 100 runs that are in progress                   |
 
-`list`, `get` and `logs` each send one call of the KubeRocketCI API, `stop`
-one call for each run; their `-o json` output has the field names of the API. `-o` takes `table` (default)
-or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
-`-o`) — see below.
+`list`, `get` and `logs` each send one call of the KubeRocketCI API, `rerun`
+one call, two after a `rerun_superseded` answer, `stop` one call for each run; their `-o json` output has the field names of the
+API. `-o` takes `table` (default) or `json`. `start` has its own flag set
+(`--param`, `--label`, `--dry-run`, `-o`) and `rerun` too (`--param`,
+`--dry-run`, `-o`) — see below.
 
-`list`, `get`, `logs`, `start`, `stop` and `project build` need KubeRocketCI
-3.17.1 or later (krci-portal 0.12.0 or later, API contract 4.6.0). The JSON
+`list`, `get`, `logs`, `start`, `rerun`, `stop` and `project build` need
+KubeRocketCI 3.17.1 or later (krci-portal 0.12.0 or later, API contract 4.6.0).
+The JSON
 field `rerunOf` and the `get` line `Rerun of` need a Portal of API contract
 4.1.0 or later, the fields `autoDeploy` and `versions` 4.6.0 or later; an older
-Portal does not send them and krci prints `null`, `false` and `null`. Only
-`auth status` with `KRCI_TOKEN`
+Portal does not send them and krci prints `null`, `false` and `null`. Only `auth status` with `KRCI_TOKEN`
 checks the Portal version: [auth.md](auth.md#exit-codes). What KubeRocketCI
 3.15 and 3.16 answer: [Portal version](../README.md#portal-version).
 
@@ -43,8 +45,8 @@ krci pipelinerun get build-my-app-main-r2b3c -n team-b
 An error answer of the API with a reason tag shows the message of the API as
 is on stderr, also for a tag that this krci release does not know; the exit
 code is `1`. `list`, `get` and `logs` print nothing on stdout then; `start`
-also prints the message in its `-o json` error envelope; `stop` gives that run
-`failed` with reason `error`, see below.
+and `rerun` also print the message in their `-o json` error envelope; `stop`
+gives that run `failed` with reason `error`, see below.
 
 A run is **live** while the cluster holds it, and **archived** once the run
 history (Tekton Results) holds it. `list` and `get` give the same fields for
@@ -378,6 +380,170 @@ text: `pipeline 'foo-build' not found`,
 `pipeline 'foo-build' references a TriggerTemplate that does not exist`,
 `pipeline 'foo-build' has malformed TriggerTemplate label`. Other messages:
 [Common messages](json-schemas.md#common-messages).
+
+## `pipelinerun rerun`
+
+Run a pipeline run again. The argument is the name of the Source run. The
+Portal copies the Source run into a new run of the same Pipeline with the same
+labels; every param keeps the value of the Source run, and `--param` sets the
+text params it names. One call of the KubeRocketCI API
+(`POST /rest/v1/pipelineruns/{name}/reruns`, since API contract 4.2.0).
+
+```bash
+krci pipelinerun rerun build-my-app-main-f9x8y
+```
+
+```
+NAME                             STATUS    PROJECT   CHANGE   AUTHOR   TYPE    STARTED   DURATION
+r-build-my-app-main-f9x8y-k3m4   Pending   my-app    -        -        build   -         -
+```
+
+The output is the one of [`pipelinerun start`](#pipelinerun-start): the columns
+are the `pipelinerun list` columns, and stderr prints the command that follows
+the run, `krci pipelinerun get <name> --wait`. The new run has the name of the
+Source run in `rerunOf`: `pipelinerun get` shows it in the line `Rerun of` and
+in JSON, and `pipelinerun list -o json` has it for a run in the cluster. The
+`list` table has no column for it, and an archived item of `list` has
+`rerunOf` `null` when its run history record carries no Rerun label: read the
+run with `get`.
+
+### Flags
+
+| Flag                | Description                                                                                                  |
+|---------------------|--------------------------------------------------------------------------------------------------------------|
+| `--param`           | Text param of the Pipeline as `name=value` (repeatable; split on first `=`)                                  |
+| `--dry-run`         | Render the manifest of the new run without creating it (YAML by default; `-o json` wraps it in the envelope) |
+| `-n, --namespace`   | Namespace of the Source run and of the new run, see [Namespace](#namespace)                                   |
+| `-o, --output`      | `table` (default), `json`, or `yaml` (only with `--dry-run`, where it is the default)                        |
+
+A `--param` value without `=`, an empty name, or one name given twice is a
+usage error: nothing is sent. The Portal refuses a param that the Pipeline does
+not declare as a text param (`param_not_declared`) and a param that it manages
+for the run type (`managed_param_override`); `krci pipelinerun start` sets any
+param.
+
+### The revision a Rerun builds
+
+| Source run                                                  | Revision of the new run             |
+|-------------------------------------------------------------|-------------------------------------|
+| GitLab Build run, GitLab Review run                         | The same commit as the Source run   |
+| GitHub run                                                  | The current head of the Branch      |
+| Build run that the Portal started (`krci project build`)    | The current head of the Branch      |
+| Gerrit run, Bitbucket run                                   | Not confirmed                       |
+
+A Review run also starts again with a comment that begins with `/recheck` on
+the pull request or merge request in the Git provider. `krci` posts no comment.
+
+### Refusals
+
+A dry run is not refused by the checks below.
+
+- A Rerun of a Build run is refused when the Branch is not ready
+  (`branch_not_ready`) or stale (`branch_stale`), when a build of the Branch is
+  in progress (`build_in_progress`), and when a newer Build run of the Branch
+  exists (`rerun_superseded`). A Branch that does not exist gives
+  `branch_not_found`.
+- A Rerun of a Deploy run or a Clean run is refused when a Deploy run or a
+  Clean run of the Environment is in progress (`deploy_in_progress`), and when a
+  newer one exists (`rerun_superseded`).
+
+The `rerun_superseded` answer carries no run type. After it, `krci` sends one
+more call, the read of the Source run (`GET /rest/v1/pipelineruns/{name}`), and
+adds the hint `Start a new Build run with krci project build.` when the Source
+run is a Build run. A read that fails leaves the Portal message as it is.
+
+### Examples
+
+```bash
+# Run again with the params of the Source run
+krci pipelinerun rerun build-my-app-main-f9x8y
+
+# Set a text param of the Pipeline
+krci pipelinerun rerun build-my-app-main-f9x8y --param git-revision=develop
+
+# Render the manifest of the new run without creating it
+krci pipelinerun rerun build-my-app-main-f9x8y --dry-run
+
+# The Source run is in another namespace
+krci pipelinerun rerun build-my-app-main-f9x8y -n team-b -o json
+```
+
+### Rerun JSON output
+
+`rerun` prints the same envelope as [`start`](#pipelinerun-start)
+([schema](json-schemas.md#krci-pipelinerun-rerun-name)); `data` is the new run,
+with `rerunOf` set to the Source run:
+
+```json
+{
+  "schemaVersion": "1",
+  "data": {
+    "name": "r-build-my-app-main-f9x8y-k3m4",
+    "namespace": "krci",
+    "project": "my-app",
+    "branch": "main",
+    "type": "build",
+    "pipeline": "my-app-build-semver",
+    "status": "Pending",
+    "rerunOf": "build-my-app-main-f9x8y",
+    "origin": "live"
+  }
+}
+```
+
+The example lists the main fields; the run has every field of the
+[PipelineRun object](json-schemas.md#pipelinerun-object). For `--dry-run`,
+`data` is the manifest of the new run. An error prints the
+[error envelope](json-schemas.md#error-envelope) with the message only.
+
+### Rerun errors
+
+All failures exit `1`. The message is the Portal message, also on stderr after
+`Error: `. For `managed_param_override` and for `rerun_superseded` of a Build
+run, krci adds its hint after one space. The Portal message names the objects
+and the namespace.
+
+| Situation (portal reason)                                    | Message (Portal message, then hint)                                                                                                                  |
+|--------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Managed param (`managed_param_override`)                     | `<Portal message> krci pipelinerun start sets any parameter.`                                                                                         |
+| Param not declared as a text param (`param_not_declared`)    | `The Pipeline my-app-build-semver does not declare the parameter nope as a text parameter. Remove it from the request or choose a declared text parameter.` |
+| Source run missing (`pipelinerun_not_found`)                 | `The namespace krci has no PipelineRun build-my-app-main-f9x8y. The list call gives the PipelineRun names.`                                            |
+| Pipeline missing (`pipeline_not_found`)                      | `The namespace krci has no Pipeline my-app-build-semver.`                                                                                             |
+| Branch missing (`branch_not_found`)                          | `The Project my-app has no Branch main.`                                                                                                              |
+| Project missing (`project_not_found`)                        | `The namespace krci has no Project my-app.`                                                                                                           |
+| Build running (`build_in_progress`)                          | `A build of this Branch is in progress: the PipelineRun build-my-app-main-q1w2e in the namespace krci. Start a new build after this PipelineRun ends.` |
+| Deploy or Clean run running (`deploy_in_progress`)           | `A Deploy run or a Clean run of this Environment is in progress: the PipelineRun deploy-demo-dev-q9r8s in the namespace krci. Call again after this PipelineRun ends.` |
+| Newer run exists (`rerun_superseded`)                        | `<Portal message>`; of a Build run: `<Portal message> Start a new Build run with krci project build.`                                                 |
+| Branch not ready (`branch_not_ready`)                        | `The Branch main of the Project my-app is not ready. A build can start when the status of the Branch is created.`                                     |
+| Branch stale (`branch_stale`)                                | The Portal message, which names the project and the Git branch                                                                                        |
+| No RBAC (`permission_denied`)                                | The Portal message, which names the namespace, the verb and the resource                                                                              |
+
+A Portal that sends only the HTTP status phrase as the message gives the krci
+text of the reason; `<name>` is the Source run:
+
+| Portal reason            | Message                                                                                                                  |
+|--------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `managed_param_override` | `a parameter of the request is managed by the Portal for pipeline run '<name>'; krci pipelinerun start sets any parameter.` |
+| `param_not_declared`     | `a parameter of the request is not declared as a text parameter by the Pipeline of pipeline run '<name>'`                 |
+| `pipelinerun_not_found`  | `pipeline run '<name>' not found`                                                                                        |
+| `pipeline_not_found`     | `pipeline run '<name>' references a pipeline that does not exist`                                                        |
+| `branch_not_found`       | `the branch of pipeline run '<name>' not found`                                                                          |
+| `project_not_found`      | `the project of pipeline run '<name>' not found`                                                                         |
+| `build_in_progress`      | `a build is already running for the branch of pipeline run '<name>'`                                                     |
+| `deploy_in_progress`     | `a deploy run or a clean run of the environment of pipeline run '<name>' is in progress`                                 |
+| `rerun_superseded`       | `a newer run of the branch or environment of pipeline run '<name>' exists`; of a Build run: `a newer run of the branch or environment of pipeline run '<name>' exists. Start a new Build run with krci project build.` |
+| `branch_not_ready`       | `the branch of pipeline run '<name>' is not ready (status must be 'created')`                                            |
+| `branch_stale`           | `the branch of pipeline run '<name>' is stale`                                                                           |
+| `permission_denied`      | `permission denied to rerun pipeline run '<name>'`                                                                       |
+
+| Other answer                                               | Message                                                                                                                 |
+|------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| A Portal before API contract 4.2.0 (route missing)         | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build-my-app-main-f9x8y/reruns not found); upgrade the portal` |
+| 404 with no reason                                         | `pipeline run 'build-my-app-main-f9x8y' not found`                                                                      |
+| Not signed in                                              | `authentication required: unauthorized: please run 'krci auth login'`                                                   |
+| Any other reason, also one that krci does not know         | The Portal message as is                                                                                                |
+
+Other messages: [Common messages](json-schemas.md#common-messages).
 
 ## `pipelinerun stop`
 

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The namespace ns archived the Project my-app. A platform administrator restores it."
+  }
+}

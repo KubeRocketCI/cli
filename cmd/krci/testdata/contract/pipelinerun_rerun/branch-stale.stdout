@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The codebase operator did not find the Git branch main in the Git repository of the Project my-app at its last check. After a push of the Git branch, a build can start at the next check. A restart of the codebase operator starts a check."
+  }
+}

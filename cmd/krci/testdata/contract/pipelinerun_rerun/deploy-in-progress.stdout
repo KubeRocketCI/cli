@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "A Deploy run or a Clean run of this Environment is in progress: the PipelineRun deploy-demo-dev-q9r8s in the namespace ns. Call again after this PipelineRun ends."
+  }
+}

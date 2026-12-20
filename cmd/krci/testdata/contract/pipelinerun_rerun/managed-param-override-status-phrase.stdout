@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "a parameter of the request is managed by the Portal for pipeline run 'build-my-app-main-f9x8y'; krci pipelinerun start sets any parameter."
+  }
+}

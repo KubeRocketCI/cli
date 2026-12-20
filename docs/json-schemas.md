@@ -1330,7 +1330,7 @@ Common messages:
 
 | Condition                                    | Message                                                                                  |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Portal error answer (not 401) with `error.reason` and an `error.message` that is not only the HTTP status phrase, also a reason that krci does not know | `error.message` as is, with no context of the Portal call (`auth status` and `sca` keep their own prefix); `project build` appends a krci hint for some reasons ([Errors](project.md#build-errors)). With only the status phrase, the answer counts as one with no reason; `project build` and `pipelinerun start` then give their own text for a reason they know |
+| Portal error answer (not 401) with `error.reason` and an `error.message` that is not only the HTTP status phrase, also a reason that krci does not know | `error.message` as is, with no context of the Portal call (`auth status` and `sca` keep their own prefix); `project build` appends a krci hint for some reasons ([Errors](project.md#build-errors)). With only the status phrase, the answer counts as one with no reason; `project build`, `pipelinerun start` and `pipelinerun rerun` then give their own text for a reason they know |
 | `--namespace` is empty or not a namespace name | `--namespace must not be empty` or `--namespace is not a valid namespace: <rule>`; no request is sent |
 | No `--namespace`; `KRCI_NAMESPACE`, else `namespace` in `config.yaml`, is not a namespace name | `configured namespace "<namespace>" is not a valid namespace: <rule>`, then how to set it; no request is sent |
 | Portal URL cannot be parsed or has no host   | `invalid portal URL: cannot be parsed` or `invalid portal URL: a host is required`; the URL is not echoed, no request is sent |
@@ -1341,10 +1341,10 @@ Common messages:
 | Portal rejects the token (401)               | `authentication required: [<context>: ]unauthorized: please run 'krci auth login'` |
 | RBAC denied (403) with no reason             | `permission denied`                                                                      |
 | Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
-| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
+| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0, `pipelinerun rerun` before 4.2.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <text>`; `<text>` is the `error.message` of a Portal error envelope, the HTTP status phrase when it has none; any other body is the first 200 bytes of the body, ending with `...` when cut |
-| Portal answers 200, or 201 for `pipelinerun start`, `project build` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
+| Portal answers 200, or 201 for `pipelinerun start`, `pipelinerun rerun`, `project build` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
 | `branch create`: Portal answers a `2xx` other than `201`, e.g. `200` | `creating branch: unexpected portal response: HTTP <status>, not 201` |
 | Portal response body over 64 MiB (1 MiB for the config calls of `auth login`) | the verb's context, then `portal response too large: more than <n> bytes`                |
 | Network failure                              | the verb's context, then the transport error                                             |
@@ -1677,6 +1677,90 @@ All errors exit `1` (per the global rule at the top of this document).
 | Unknown `-o`                                | `unknown output format: <format> (use 'json', 'yaml', or 'table')`                            |
 
 Rejected flags (`--param` / `--label` errors, `-o` errors) are reported on stderr only; no envelope.
+
+## `krci pipelinerun rerun <name>`
+
+Envelope verb. One call of the rerun route of the KubeRocketCI API,
+`POST /rest/v1/pipelineruns/{name}/reruns` (since API contract 4.2.0): the
+Source run is `name` in the path; `namespace` (the namespace of the command),
+`params` (the `--param` pairs, only when given) and `dryRun` (only with
+`--dry-run`) are the body. `data` is the `pipelineRun` object of the answer, the
+run the Portal created: the [PipelineRun object](#pipelinerun-object) of
+`pipelinerun list`, with `rerunOf` set to the Source run. After a
+`rerun_superseded` answer krci sends one more call, the read of the Source run.
+
+### Success envelope
+
+```json
+{
+  "schemaVersion": "1",
+  "data": {
+    "name": "r-build-my-app-main-f9x8y-k3m4",
+    "namespace": "edp",
+    "project": "my-app",
+    "branch": "main",
+    "sourceBranch": null,
+    "changeNumber": null,
+    "changeUrl": null,
+    "author": null,
+    "type": "build",
+    "pipeline": "my-app-build-semver",
+    "deployment": null,
+    "environment": null,
+    "status": "Pending",
+    "message": null,
+    "startTime": null,
+    "completionTime": null,
+    "commitSha": null,
+    "rerunOf": "build-my-app-main-f9x8y",
+    "autoDeploy": false,
+    "versions": null,
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/edp/r-build-my-app-main-f9x8y-k3m4"
+  }
+}
+```
+
+### Dry-run envelope (-o json)
+
+`data` carries the manifest of the new run as a parsed JSON object, as for
+[`pipelinerun start`](#krci-pipelinerun-start). Default and `-o yaml` modes
+emit the same manifest as YAML.
+
+### Error envelope
+
+An error after the flags and the argument are validated prints the envelope
+with the message only; `reason` and `requestId` are not printed.
+
+```json
+{
+  "schemaVersion": "1",
+  "error": { "message": "The namespace edp has no PipelineRun ghost. The list call gives the PipelineRun names." }
+}
+```
+
+### Common messages
+
+All errors exit `1`. Every reason, also one that krci does not know, gives the
+Portal message as is; krci adds a hint after one space for
+`managed_param_override` and for `rerun_superseded` of a Build run. A Portal
+that sends only the HTTP status phrase as the message gives a krci text built
+from the Source run name. The tables of reasons and texts:
+[pipelinerun.md](pipelinerun.md#rerun-errors).
+
+| Condition                                   | Message                                                                                       |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `managed_param_override`                    | `<Portal message> krci pipelinerun start sets any parameter.`                                 |
+| `rerun_superseded` of a Build run           | `<Portal message> Start a new Build run with krci project build.`                             |
+| Another reason (`param_not_declared`, `pipelinerun_not_found`, `pipeline_not_found`, `branch_not_found`, `project_not_found`, `build_in_progress`, `deploy_in_progress`, `rerun_superseded` of another run, `branch_not_ready`, `branch_stale`, `permission_denied`, a reason krci does not know) | The Portal message as is |
+| 404 with no reason                          | `pipeline run '<name>' not found`                                                             |
+| A Portal before API contract 4.2.0 (route missing) | `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/<name>/reruns not found); upgrade the portal` |
+| Duplicate / malformed `--param`             | `duplicate parameter '<k>'` / `parameter must be key=value` / `parameter key must not be empty` |
+| `--dry-run` with `-o table`                 | `--dry-run cannot use -o table (use -o json or -o yaml)`                                      |
+| `-o yaml` without `--dry-run`               | `-o yaml requires --dry-run`                                                                  |
+| Unknown `-o`                                | `unknown output format: <format> (use 'json', 'yaml', or 'table')`                            |
+
+Rejected flags (`--param` errors, `-o` errors) are reported on stderr only; no envelope.
 
 ## `krci pipelinerun stop <name>...`
 

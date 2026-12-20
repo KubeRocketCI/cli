@@ -1,0 +1,5 @@
+Error: requires a pipeline run name
+
+Usage: krci pipelinerun rerun <name> [flags]
+
+Hint: to find run names: krci pipelinerun list

@@ -85,6 +85,56 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-start)
 | malformed-trigger-template-label | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: The Pipeline my-app-release has a TriggerTemplate label that is not a valid name. A platform administrator corrects the label.` |
 | malformed-trigger-template-label-status-phrase | `krci pipelinerun start my-app-release -o json` | 1 | error envelope | `Error: pipeline 'my-app-release' has malformed TriggerTemplate label` |
 
+## `krci pipelinerun rerun`
+
+Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-rerun-name)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| created | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 0 | envelope | empty |
+| two-params | `krci pipelinerun rerun build-my-app-main-f9x8y --param git-revision=main --param extra-args=-DskipTests -o json` | 0 | envelope | empty |
+| dry-run | `krci pipelinerun rerun build-my-app-main-f9x8y --dry-run --param git-revision=main -o json` | 0 | envelope | empty |
+| namespace-flag | `krci pipelinerun rerun build-my-app-main-f9x8y -n team-b -o json` | 0 | envelope | empty |
+| unauthorized | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| not-found-no-reason | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: pipeline run 'build-my-app-main-f9x8y' not found` |
+| unknown-reason | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| route-missing | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/build-my-app-main-f9x8y/reruns not found); upgrade the portal` |
+| html-answer | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: calling pipelinerun rerun: unexpected portal response: HTTP 201 with Content-Type "text/html; charset=utf-8", not JSON` |
+| superseded-deploy-run | `krci pipelinerun rerun deploy-demo-dev-n0p0d -o json` | 1 | error envelope | `Error: A newer Deploy run or Clean run of this Environment exists: the PipelineRun deploy-demo-dev-q9r8s in the namespace ns. A Rerun of the PipelineRun deploy-demo-dev-n0p0d repeats an old request and can undo the newer run. Start a new deploy of the Environment, or Rerun the newer PipelineRun.` |
+| superseded-source-unreadable | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: A newer Build run of this Branch exists: the PipelineRun build-my-app-main-r9e5t in the namespace ns. A Rerun of the PipelineRun build-my-app-main-f9x8y can build an old commit again. Start a new build of the Branch, or Rerun the newer PipelineRun.` |
+| param-without-equals | `krci pipelinerun rerun build-my-app-main-f9x8y --param git-revision -o json` | 1 | empty | `Error: parameter must be key=value` |
+| param-empty-name | `krci pipelinerun rerun build-my-app-main-f9x8y --param =main -o json` | 1 | empty | `Error: parameter key must not be empty` |
+| param-twice | `krci pipelinerun rerun build-my-app-main-f9x8y --param a=1 --param a=2 -o json` | 1 | empty | `Error: duplicate parameter 'a'` |
+| invalid-name | `krci pipelinerun rerun Build_Run -o json` | 1 | empty | `Error: <name> must be a valid DNS-1123 name: lowercase alphanumeric, '-' and '.'` |
+| no-name | `krci pipelinerun rerun -o json` | 1 | empty | `Error: requires a pipeline run name\n\nUsage: krci pipelinerun rerun <name> [flags]\n\nHint: to find run names: krci pipelinerun list` |
+| unknown-format | `krci pipelinerun rerun build-my-app-main-f9x8y -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json', 'yaml', or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 0 | envelope | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci pipelinerun rerun build-my-app-main-f9x8y -o json)` | 0 | envelope | empty |
+| managed-param-override | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The Portal manages the parameter git-source-url for this run type. Remove it from the request. krci pipelinerun start sets any parameter.` |
+| managed-param-override-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: a parameter of the request is managed by the Portal for pipeline run 'build-my-app-main-f9x8y'; krci pipelinerun start sets any parameter.` |
+| param-not-declared | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The Pipeline my-app-build-semver does not declare the parameter nope as a text parameter. Remove it from the request or choose a declared text parameter.` |
+| param-not-declared-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: a parameter of the request is not declared as a text parameter by the Pipeline of pipeline run 'build-my-app-main-f9x8y'` |
+| pipelinerun-not-found | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The namespace ns has no PipelineRun build-my-app-main-f9x8y. The list call gives the PipelineRun names.` |
+| pipelinerun-not-found-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: pipeline run 'build-my-app-main-f9x8y' not found` |
+| pipeline-not-found | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The namespace ns has no Pipeline my-app-build-semver.` |
+| pipeline-not-found-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: pipeline run 'build-my-app-main-f9x8y' references a pipeline that does not exist` |
+| branch-not-found | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The Project my-app has no Branch main.` |
+| branch-not-found-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: the branch of pipeline run 'build-my-app-main-f9x8y' not found` |
+| project-not-found | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
+| project-not-found-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: the project of pipeline run 'build-my-app-main-f9x8y' not found` |
+| build-in-progress | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: A build of this Branch is in progress: the PipelineRun build-my-app-main-q1w2e in the namespace ns. Start a new build after this PipelineRun ends.` |
+| build-in-progress-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: a build is already running for the branch of pipeline run 'build-my-app-main-f9x8y'` |
+| deploy-in-progress | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: A Deploy run or a Clean run of this Environment is in progress: the PipelineRun deploy-demo-dev-q9r8s in the namespace ns. Call again after this PipelineRun ends.` |
+| deploy-in-progress-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: a deploy run or a clean run of the environment of pipeline run 'build-my-app-main-f9x8y' is in progress` |
+| rerun-superseded | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: A newer Build run of this Branch exists: the PipelineRun build-my-app-main-r9e5t in the namespace ns. A Rerun of the PipelineRun build-my-app-main-f9x8y can build an old commit again. Start a new build of the Branch, or Rerun the newer PipelineRun. Start a new Build run with krci project build.` |
+| rerun-superseded-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: a newer run of the branch or environment of pipeline run 'build-my-app-main-f9x8y' exists. Start a new Build run with krci project build.` |
+| branch-not-ready | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The Branch main of the Project my-app is not ready. A build can start when the status of the Branch is created.` |
+| branch-not-ready-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: the branch of pipeline run 'build-my-app-main-f9x8y' is not ready (status must be 'created')` |
+| branch-stale | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The codebase operator did not find the Git branch main in the Git repository of the Project my-app at its last check. After a push of the Git branch, a build can start at the next check. A restart of the codebase operator starts a check.` |
+| branch-stale-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: the branch of pipeline run 'build-my-app-main-f9x8y' is stale` |
+| permission-denied | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: The Caller has no permission to create PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| permission-denied-status-phrase | `krci pipelinerun rerun build-my-app-main-f9x8y -o json` | 1 | error envelope | `Error: permission denied to rerun pipeline run 'build-my-app-main-f9x8y'` |
+
 ## `krci project build`
 
 Schema: [json-schemas.md](json-schemas.md#krci-project-build-name)

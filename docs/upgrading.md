@@ -32,6 +32,23 @@ every commit of a tag; this guide lists what a script or a user must change.
   Source run when `rerunOf` is set, none otherwise. The `list` table is
   unchanged.
 
+### `pipelinerun rerun`
+
+- Added: `pipelinerun rerun <name>` (flags `--param`, `--dry-run`, `-o`, and
+  the namespace flag): one call of `POST /rest/v1/pipelineruns/{name}/reruns`
+  that runs the Source run again. The output is the one of `pipelinerun start`:
+  the created run as a table or in the `-o json` envelope, or the manifest with
+  `--dry-run`. An error after the flags and the argument are validated prints
+  the error envelope with the message only on stdout under `-o json`; a rejected
+  flag or argument prints nothing on stdout. Every failure exits `1`. The route
+  exists since API contract 4.2.0; a Portal before it answers route-not-found:
+  `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/<name>/reruns not found); upgrade the portal`.
+  After a `rerun_superseded` answer krci sends one more call, the read of the
+  Source run, to add the hint `Start a new Build run with krci project build.`
+  to the message of a Build run. See
+  [pipelinerun.md](pipelinerun.md#pipelinerun-rerun) and
+  [json-schemas.md](json-schemas.md#krci-pipelinerun-rerun-name).
+
 ## v0.25.0
 
 ### All commands

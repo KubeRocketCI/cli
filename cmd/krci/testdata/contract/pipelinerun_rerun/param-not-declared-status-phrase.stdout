@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "a parameter of the request is not declared as a text parameter by the Pipeline of pipeline run 'build-my-app-main-f9x8y'"
+  }
+}
