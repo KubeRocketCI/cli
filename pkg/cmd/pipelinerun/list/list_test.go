@@ -1,8 +1,11 @@
 package list
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -176,6 +179,96 @@ func TestList_TableMeasuresARunInProgressToTheFactoryClock(t *testing.T) {
 	for _, want := range []string{"the run history does not answer", "Showing 1 run, newest first; more exist."} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("stderr misses %q:\n%s", want, stderr)
+		}
+	}
+}
+
+// deployPage holds a manual Deploy run, an AutoDeploy run and a Build run.
+const deployPage = `{"items":[
+	{"name":"deploy-demo-dev-m1n2o","namespace":"ns","project":null,"type":"deploy","pipeline":"deploy",
+	 "deployment":"demo","environment":"dev","status":"Succeeded","startTime":"2024-01-01T10:00:00Z",
+	 "completionTime":"2024-01-01T10:01:00Z","rerunOf":null,"autoDeploy":false,
+	 "versions":[{"project":"payments-api","version":"1.4.0-SNAPSHOT.8","customValues":true}],
+	 "origin":"live","portalUrl":null},
+	{"name":"deploy-demo-dev-p3q4r","namespace":"ns","project":null,"type":"deploy","pipeline":"deploy",
+	 "deployment":"demo","environment":"dev","status":"Succeeded","startTime":"2024-01-01T11:00:00Z",
+	 "completionTime":"2024-01-01T11:01:00Z","rerunOf":null,"autoDeploy":true,
+	 "versions":[{"project":"payments-api","version":"1.4.0-SNAPSHOT.9","customValues":null}],
+	 "origin":"live","portalUrl":null},
+	{"name":"build-my-app-main-s5t6u","namespace":"ns","project":"my-app","type":"build","pipeline":"my-app-build",
+	 "status":"Succeeded","startTime":"2024-01-01T12:00:00Z","completionTime":"2024-01-01T12:01:00Z","rerunOf":null,
+	 "autoDeploy":false,"versions":null,"origin":"live","portalUrl":null}
+],"nextCursor":null,"archive":"ready"}`
+
+func TestList_JSONPassesAutoDeployAndVersionsAsTheAPIAnswers(t *testing.T) {
+	t.Parallel()
+
+	f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK, deployPage))
+
+	if err := cmdtest.Execute(NewCmdList, f, []string{"-o", "json"}); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	var got struct {
+		Items []struct {
+			Name       string          `json:"name"`
+			AutoDeploy bool            `json:"autoDeploy"`
+			Versions   json.RawMessage `json:"versions"`
+		} `json:"items"`
+	}
+
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatalf("decode %s: %v", out.String(), err)
+	}
+
+	want := []struct {
+		name       string
+		autoDeploy bool
+		versions   string
+	}{
+		{"deploy-demo-dev-m1n2o", false,
+			`[{"project":"payments-api","version":"1.4.0-SNAPSHOT.8","customValues":true}]`},
+		{"deploy-demo-dev-p3q4r", true,
+			`[{"project":"payments-api","version":"1.4.0-SNAPSHOT.9","customValues":null}]`},
+		{"build-my-app-main-s5t6u", false, `null`},
+	}
+
+	if len(got.Items) != len(want) {
+		t.Fatalf("want %d items, got:\n%s", len(want), out.String())
+	}
+
+	for i, w := range want {
+		var versions bytes.Buffer
+		if err := json.Compact(&versions, got.Items[i].Versions); err != nil {
+			t.Fatalf("versions of %s: %v", w.name, err)
+		}
+
+		if got.Items[i].Name != w.name || got.Items[i].AutoDeploy != w.autoDeploy || versions.String() != w.versions {
+			t.Errorf("item %d: want %s autoDeploy=%v versions=%s, got %s autoDeploy=%v versions=%s",
+				i, w.name, w.autoDeploy, w.versions, got.Items[i].Name, got.Items[i].AutoDeploy, versions.String())
+		}
+	}
+}
+
+func TestList_TableHasNoAutoDeployAndNoVersions(t *testing.T) {
+	t.Parallel()
+
+	f, out := cmdtest.NewPortalFactory(t, cmdtest.PortalReply(http.StatusOK, deployPage))
+
+	if err := cmdtest.Execute(NewCmdList, f, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	header, _, _ := strings.Cut(out.String(), "\n")
+	if got, want := strings.Fields(header), []string{
+		"NAME", "STATUS", "PROJECT", "CHANGE", "AUTHOR", "TYPE", "STARTED", "DURATION",
+	}; !slices.Equal(got, want) {
+		t.Errorf("header = %v, want %v", got, want)
+	}
+
+	for _, unwanted := range []string{"AutoDeploy", "autoDeploy", "1.4.0-SNAPSHOT"} {
+		if strings.Contains(out.String(), unwanted) {
+			t.Errorf("table has %q:\n%s", unwanted, out.String())
 		}
 	}
 }

@@ -31,6 +31,9 @@ every commit of a tag; this guide lists what a script or a user must change.
 - Added: `pipelinerun get` prints the line `Rerun of` with the name of the
   Source run when `rerunOf` is set, none otherwise. The `list` table is
   unchanged.
+- Added: `pipelinerun get` prints the line `AutoDeploy` (`yes` or `no`) for a
+  Deploy run, and the block `Versions` (project, version, custom values) when
+  `versions` is not `null`. The `list` table is unchanged.
 
 ### `pipelinerun rerun`
 

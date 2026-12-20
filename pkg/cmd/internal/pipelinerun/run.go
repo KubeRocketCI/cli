@@ -14,6 +14,8 @@ import (
 
 var RunHeaders = []string{"NAME", "STATUS", "PROJECT", "CHANGE", "AUTHOR", "TYPE", "STARTED", "DURATION"}
 
+const typeDeploy = "deploy"
+
 // NAME has no width limit: it is the argument of the next command.
 const (
 	colWidthProject = 14
@@ -96,6 +98,12 @@ func RenderRun(w io.Writer, isTTY bool, run *portal.PipelineRunDetail, now time.
 		return err
 	}
 
+	if run.Versions != nil {
+		if err := renderVersions(w, isTTY, run.Versions); err != nil {
+			return err
+		}
+	}
+
 	if len(run.Tasks) > 0 {
 		if err := renderTasks(w, isTTY, run.Tasks, now); err != nil {
 			return err
@@ -131,6 +139,7 @@ func runLines(run *portal.PipelineRunDetail, now time.Time) []output.DetailLine 
 		{"Rerun of", run.RerunOf, nil},
 		{"Deployment", run.Deployment, nil},
 		{"Environment", run.Environment, nil},
+		{"AutoDeploy", autoDeploy(&run.PipelineRun), nil},
 		{"Commit", run.CommitSHA, nil},
 		{"Started", run.StartTime, nil},
 	}
@@ -157,6 +166,58 @@ func runLines(run *portal.PipelineRunDetail, now time.Time) []output.DetailLine 
 	}
 
 	return lines
+}
+
+// autoDeploy is nil for a run that is not a Deploy run.
+func autoDeploy(run *portal.PipelineRun) *string {
+	if ptr.Deref(run.Type, "") != typeDeploy {
+		return nil
+	}
+
+	return new(yesNo(run.AutoDeploy))
+}
+
+func yesNo(b bool) string {
+	if b {
+		return "yes"
+	}
+
+	return "no"
+}
+
+func renderVersions(w io.Writer, isTTY bool, versions []portal.PipelineRunVersion) error {
+	if _, err := fmt.Fprintln(w); err != nil {
+		return err
+	}
+
+	if err := output.PrintHeading(w, isTTY, "Versions"); err != nil {
+		return err
+	}
+
+	if len(versions) == 0 {
+		_, err := fmt.Fprintln(w, "  (none)")
+		return err
+	}
+
+	rows := make([][]output.Cell, 0, len(versions))
+
+	for _, v := range versions {
+		rows = append(rows, []output.Cell{
+			output.Text(output.OrDash(v.Project)),
+			output.Text(output.OrDash(v.Version)),
+			output.Text(customValues(v.CustomValues)),
+		})
+	}
+
+	return output.PrintTable(w, isTTY, []string{"PROJECT", "VERSION", "CUSTOM VALUES"}, rows)
+}
+
+func customValues(b *bool) string {
+	if b == nil {
+		return output.EmptyCell
+	}
+
+	return yesNo(*b)
 }
 
 func renderTasks(w io.Writer, isTTY bool, tasks []portal.PipelineRunTask, now time.Time) error {

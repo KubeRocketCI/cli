@@ -3,8 +3,10 @@ package get
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -213,6 +215,152 @@ func TestGet_TableHasNoRerunOfLineForARunThatIsNotARerun(t *testing.T) {
 				t.Errorf("table has a Rerun of line:\n%s", out.String())
 			}
 		})
+	}
+}
+
+func deployJSON(autoDeploy bool, versions string) string {
+	return `{"name":"deploy-demo-dev-k4m2p","namespace":"ns","project":null,"type":"deploy","pipeline":"deploy",
+		"deployment":"demo","environment":"dev","status":"Succeeded","rerunOf":null,"autoDeploy":` +
+		strconv.FormatBool(autoDeploy) + `,"versions":` + versions + `,
+		"origin":"live","results":[],"tasks":[],"failureCause":null}`
+}
+
+const manualVersions = `[{"project":"payments-api","version":"1.4.0-SNAPSHOT.8","customValues":true},
+	{"project":"web","version":"2.0.1","customValues":false}]`
+
+func TestGet_TableShowsAManualDeployRunAndItsVersions(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, deployJSON(false, manualVersions))
+
+	if err := execute(f, "deploy-demo-dev-k4m2p"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	const want = "Name:         deploy-demo-dev-k4m2p\n" +
+		"Status:       Succeeded\n" +
+		"Pipeline:     deploy\n" +
+		"Type:         deploy\n" +
+		"Deployment:   demo\n" +
+		"Environment:  dev\n" +
+		"AutoDeploy:   no\n" +
+		"\n" +
+		"Versions:\n" +
+		"PROJECT        VERSION            CUSTOM VALUES\n" +
+		"payments-api   1.4.0-SNAPSHOT.8   yes\n" +
+		"web            2.0.1              no\n"
+
+	if out.String() != want {
+		t.Errorf("table mismatch:\ngot:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+func TestGet_TableShowsAnAutoDeployRunWithNoCustomValuesFlag(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, deployJSON(true, `[{"project":"payments-api","version":"1.4.0-SNAPSHOT.8","customValues":null}]`))
+
+	if err := execute(f, "deploy-demo-dev-k4m2p"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	for _, want := range []string{
+		"AutoDeploy:   yes\n",
+		"Versions:\nPROJECT        VERSION            CUSTOM VALUES\npayments-api   1.4.0-SNAPSHOT.8   -\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("want %q in:\n%s", want, out.String())
+		}
+	}
+}
+
+func TestGet_TableOfADeployRunWithUnreadableVersionsHasNoVersionsBlock(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, deployJSON(false, "null"))
+
+	if err := execute(f, "deploy-demo-dev-k4m2p"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if !strings.Contains(out.String(), "AutoDeploy:   no\n") || strings.Contains(out.String(), "Versions") {
+		t.Errorf("want the AutoDeploy line and no Versions block, got:\n%s", out.String())
+	}
+}
+
+func TestGet_TableOfADeployRunWithAnEmptyVersionListSaysNone(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, deployJSON(false, "[]"))
+
+	if err := execute(f, "deploy-demo-dev-k4m2p"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if want := "Versions:\n  (none)\n"; !strings.Contains(out.String(), want) {
+		t.Errorf("want %q in:\n%s", want, out.String())
+	}
+}
+
+func TestGet_TableShowsADashForAnEmptyVersion(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, deployJSON(false, `[{"project":"payments-api","version":"","customValues":false}]`))
+
+	if err := execute(f, "deploy-demo-dev-k4m2p"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if want := "payments-api   -         no\n"; !strings.Contains(out.String(), want) {
+		t.Errorf("want %q in:\n%s", want, out.String())
+	}
+}
+
+func TestGet_TableOfABuildRunHasNoAutoDeployLineAndNoVersionsBlock(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, rerunJSON("null"))
+
+	if err := execute(f, "build-my-app-main-r9e5t"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	for _, unwanted := range []string{"AutoDeploy", "Versions"} {
+		if strings.Contains(out.String(), unwanted) {
+			t.Errorf("table has %q for a Build run:\n%s", unwanted, out.String())
+		}
+	}
+}
+
+func TestGet_JSONPassesAutoDeployAndVersionsAsTheAPIAnswers(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, deployJSON(true, manualVersions))
+
+	if err := execute(f, "deploy-demo-dev-k4m2p", "-o", "json"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	var got struct {
+		AutoDeploy bool            `json:"autoDeploy"`
+		Versions   json.RawMessage `json:"versions"`
+	}
+
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatalf("decode %s: %v", out.String(), err)
+	}
+
+	var want, versions bytes.Buffer
+	if err := json.Compact(&want, []byte(manualVersions)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := json.Compact(&versions, got.Versions); err != nil {
+		t.Fatalf("versions %q: %v", got.Versions, err)
+	}
+
+	if !got.AutoDeploy || versions.String() != want.String() {
+		t.Errorf("want autoDeploy true and versions %s, got:\n%s", want.String(), out.String())
 	}
 }
 

@@ -186,6 +186,43 @@ of its immediate Source run; a run that is not a Rerun has none. The Source run
 of a Rerun of a Rerun is the Rerun before it: read it with `get` to trace the
 chain.
 
+A Deploy run (type `deploy`) has the line `AutoDeploy`: `yes` when AutoDeploy
+started the run, `no` for a run that a user started. When `versions` is not
+`null`, the block `Versions` lists the Versions that the run requests, one row
+for each project: the project, the version, and `CUSTOM VALUES` (`yes`, `no`,
+or `-` when the request does not say); a request with no project prints
+`(none)`. Compare them with `krci env projects <deployment> <env>`. A Deploy
+run whose request the Portal cannot read has the line `AutoDeploy` and no
+block; a run of another type has neither. The line and the block need API
+contract 4.6.0 or later: a Portal that sends neither field gives the line
+`AutoDeploy: no` and no block. The `-o json` output has the fields `autoDeploy`
+and `versions` of every run, as the Portal answers them.
+
+```
+Name:         deploy-demo-dev-k4m2p
+Status:       Succeeded
+Pipeline:     deploy
+Type:         deploy
+Deployment:   demo
+Environment:  dev
+AutoDeploy:   no
+Started:      2026-01-02T10:00:00Z
+Duration:     1m 20s
+
+Versions:
+PROJECT   VERSION            CUSTOM VALUES
+my-app    1.4.0-SNAPSHOT.8   yes
+my-web    2.0.1              no
+
+Tasks:
+  deploy-app   Succeeded  1m 10s
+```
+
+`list` passes `autoDeploy` and `versions` in `-o json`; its table is unchanged.
+An archived item of `list` can show `autoDeploy` `false` for a run that
+AutoDeploy started, and has `versions` `null`: read the run by name for the
+stored values.
+
 A task can fail with no failed step, for example when its pod cannot be
 created. The message of the task is then the cause, the failure cause names
 the task only, and the task has no log lines:

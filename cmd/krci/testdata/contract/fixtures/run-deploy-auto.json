@@ -1,0 +1,51 @@
+{
+  "name": "deploy-demo-dev-p3q4r",
+  "namespace": "ns",
+  "project": null,
+  "branch": null,
+  "sourceBranch": null,
+  "changeNumber": null,
+  "changeUrl": null,
+  "author": null,
+  "type": "deploy",
+  "pipeline": "deploy",
+  "deployment": "demo",
+  "environment": "dev",
+  "status": "Succeeded",
+  "message": null,
+  "startTime": "2026-01-02T11:00:00Z",
+  "completionTime": "2026-01-02T11:01:10Z",
+  "commitSha": null,
+  "rerunOf": null,
+  "autoDeploy": true,
+  "versions": [
+    {
+      "project": "my-app",
+      "version": "1.4.0-SNAPSHOT.9",
+      "customValues": null
+    }
+  ],
+  "origin": "live",
+  "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/deploy-demo-dev-p3q4r",
+  "results": [],
+  "tasks": [
+    {
+      "name": "deploy-app",
+      "status": "Succeeded",
+      "message": "All Steps have completed executing",
+      "startTime": "2026-01-02T11:00:05Z",
+      "completionTime": "2026-01-02T11:01:05Z",
+      "retries": 0,
+      "steps": [
+        {
+          "name": "deploy",
+          "status": "Succeeded",
+          "exitCode": 0,
+          "startTime": "2026-01-02T11:00:06Z",
+          "completionTime": "2026-01-02T11:01:05Z"
+        }
+      ]
+    }
+  ],
+  "failureCause": null
+}

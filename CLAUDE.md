@@ -66,6 +66,9 @@ at `PORTAL_API_VERSION` (Makefile); `internal/portal/restapi/api_gen.go` is gene
 from it. **Never hand-edit them.** To move to a new contract: set `PORTAL_API_VERSION`
 to the krci-portal commit SHA or release tag, run `make generate`, commit both files.
 `make verify-spec` (CI) fails when the copy or the client differs from that ref.
+`internal/portal/openapi/overlay.yaml` patches the spec in memory for a schema the
+generator reads wrongly; `config.yaml` names it, and `strict` fails the generate
+when an action matches nothing. Check each action on a new contract.
 
 The binary embeds `spec.json`; `portal.ContractVersion` is its `info.version`.
 On a new `info.version`, set it in `README.md`, `docs/pipelinerun.md` and

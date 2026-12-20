@@ -1614,7 +1614,7 @@ type PipelineRunStart201JSONResponseBody0 struct {
 		Type   nullable.Nullable[string]                             `json:"type"`
 
 		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-		Versions nullable.Nullable[struct {
+		Versions nullable.Nullable[[]struct {
 			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 			CustomValues nullable.Nullable[bool] `json:"customValues"`
 			Project      string                  `json:"project"`
@@ -1833,7 +1833,7 @@ type PipelineRunRerun201JSONResponseBody0 struct {
 		Type   nullable.Nullable[string]                             `json:"type"`
 
 		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-		Versions nullable.Nullable[struct {
+		Versions nullable.Nullable[[]struct {
 			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 			CustomValues nullable.Nullable[bool] `json:"customValues"`
 			Project      string                  `json:"project"`
@@ -1984,7 +1984,7 @@ type PipelineRunBuild201JSONResponseBody0 struct {
 		Type   nullable.Nullable[string]                             `json:"type"`
 
 		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-		Versions nullable.Nullable[struct {
+		Versions nullable.Nullable[[]struct {
 			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 			CustomValues nullable.Nullable[bool] `json:"customValues"`
 			Project      string                  `json:"project"`
@@ -9899,7 +9899,7 @@ type PipelineRunListResponse struct {
 			Type   nullable.Nullable[string]                     `json:"type"`
 
 			// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-			Versions nullable.Nullable[struct {
+			Versions nullable.Nullable[[]struct {
 				// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 				CustomValues nullable.Nullable[bool] `json:"customValues"`
 				Project      string                  `json:"project"`
@@ -9974,7 +9974,7 @@ func (r PipelineRunListResponse) GetJSON200() *struct {
 		Type   nullable.Nullable[string]                     `json:"type"`
 
 		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-		Versions nullable.Nullable[struct {
+		Versions nullable.Nullable[[]struct {
 			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 			CustomValues nullable.Nullable[bool] `json:"customValues"`
 			Project      string                  `json:"project"`
@@ -10208,7 +10208,7 @@ type PipelineRunGetResponse struct {
 		Type nullable.Nullable[string] `json:"type"`
 
 		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-		Versions nullable.Nullable[struct {
+		Versions nullable.Nullable[[]struct {
 			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 			CustomValues nullable.Nullable[bool] `json:"customValues"`
 			Project      string                  `json:"project"`
@@ -10311,7 +10311,7 @@ func (r PipelineRunGetResponse) GetJSON200() *struct {
 	Type nullable.Nullable[string] `json:"type"`
 
 	// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-	Versions nullable.Nullable[struct {
+	Versions nullable.Nullable[[]struct {
 		// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 		CustomValues nullable.Nullable[bool] `json:"customValues"`
 		Project      string                  `json:"project"`
@@ -13674,7 +13674,7 @@ func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse,
 				Type   nullable.Nullable[string]                     `json:"type"`
 
 				// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-				Versions nullable.Nullable[struct {
+				Versions nullable.Nullable[[]struct {
 					// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 					CustomValues nullable.Nullable[bool] `json:"customValues"`
 					Project      string                  `json:"project"`
@@ -13894,7 +13894,7 @@ func ParsePipelineRunGetResponse(rsp *http.Response) (*PipelineRunGetResponse, e
 			Type nullable.Nullable[string] `json:"type"`
 
 			// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-			Versions nullable.Nullable[struct {
+			Versions nullable.Nullable[[]struct {
 				// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
 				CustomValues nullable.Nullable[bool] `json:"customValues"`
 				Project      string                  `json:"project"`
