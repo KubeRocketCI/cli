@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1",
   "error": {
-    "message": "deployment \"my-pipeline\" not found"
+    "message": "The namespace ns has no Deployment my-pipeline."
   }
 }

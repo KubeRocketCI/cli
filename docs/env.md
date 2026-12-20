@@ -4,10 +4,10 @@ Inspect KRCI environments — the `Stage` resources surfaced as
 "environments" in the Portal — without leaving the terminal. Lists the
 environments of one deployment in order or shows one environment: target
 cluster and namespace, trigger type, Deploy and Clean pipelines, and quality
-gates. Shows the projects deployed in an environment with health, sync,
-version, image digest, and ingress URLs. For an environment on the cluster
-the Portal runs on, lists the pods of its namespace and the Kubernetes events
-of that namespace.
+gates. Shows the deployed state of the projects of an environment: deployed
+version, health, sync, and the latest and stable version. For an environment
+on the cluster the Portal runs on, lists the pods of its namespace and the
+Kubernetes events of that namespace.
 
 **Alias:** `e`
 
@@ -17,20 +17,20 @@ of that namespace.
 |---------------------------------------------|------------------------------------------------------------------------|
 | `env list <deployment>` (`ls`)              | The environments of one deployment, in order                           |
 | `env get <deployment> <env>`                | One environment: target, pipelines, quality gates, status              |
-| `env projects <deployment> <env>`           | The projects deployed in one environment, with their Argo CD state     |
+| `env projects <deployment> <env>`           | The deployed state of the projects of one environment                  |
 | `env pods <deployment> <env>`               | The pods of one environment, with the state of every container         |
 | `env events <deployment> <env>`             | The Kubernetes events of one environment, newest first                 |
 
 Every subcommand accepts `-o, --output` with `table` (default) or `json`.
 
-`list` and `get` need KubeRocketCI 3.17.1 or later; `projects`, `pods` and
+`list`, `get` and `projects` need KubeRocketCI 3.17.1 or later; `pods` and
 `events` also work on 3.15 and 3.16. What KubeRocketCI 3.15 and 3.16 answer:
 [Portal version](../README.md#portal-version).
 
 Every subcommand works in the namespace of the command: the namespace of the
 deployments and environments. It is `--namespace` (`-n`), else
-`KRCI_NAMESPACE`, else `namespace` in `config.yaml`. `list` and `get` send it
-as `namespace`; `projects`, `pods` and `events` read in it. `pods` and `events`
+`KRCI_NAMESPACE`, else `namespace` in `config.yaml`. `list`, `get` and
+`projects` send it as `namespace`; `pods` and `events` read in it. `pods` and `events`
 read the target namespace of the environment, not this one. See
 [Namespace](../README.md#namespace).
 
@@ -200,22 +200,22 @@ krci env projects my-pipeline prod
 
 ```
 Projects (3):
-PROJECT  STATUS    SYNC        VERSION   IMAGE_SHA          INGRESS
-foo      healthy   synced      1.2.0     sha256:abc12345    foo.prod.example.com
-bar      healthy   synced      2.0.1     sha256:def34567    bar.prod.example.com
-                                                            bar-admin.prod.example.com
-baz      -         -           -         -                  -
+PROJECT   DEPLOYED_VERSION   HEALTH     SYNC        LATEST   STABLE
+foo       1.2.0              Healthy    Synced      1.3.0    1.2.0
+bar       2.0.1              Degraded   OutOfSync   2.0.1    -
+baz       -                  -          -           0.1.0    -
 ```
 
-The projects that the deployment registers, with the Argo CD state of each
-in this environment. It reads the Stages, the CDPipeline and the Argo CD
-Applications through the resource routes of the Portal. `<deployment>` and
-`<env>` follow the rules of `env get`.
+The deployed state of the projects of one environment: one call of the
+KubeRocketCI API, one row for each project of the deployment, in the order
+of the API. The route needs API contract 4.5.0 or later; see
+[Portal version](../README.md#portal-version). `<deployment>` and `<env>`
+follow the rules of `env get`.
 
 ### Output blocks
 
-1. **Projects sub-table** — column order: `PROJECT`, `STATUS`, `SYNC`,
-   `VERSION`, `IMAGE_SHA`, `INGRESS`. Sorted by project name ascending.
+1. **Projects table** — column order: `PROJECT`, `DEPLOYED_VERSION`,
+   `HEALTH`, `SYNC`, `LATEST`, `STABLE`.
 2. **Conditions** — printed only when a project carries an Argo CD condition
    or a sync operation that did not succeed:
 
@@ -225,40 +225,44 @@ Applications through the resource routes of the Portal. `<deployment>` and
      - foo: operation Error: ComparisonError: Failed to load target state
    ```
 
-   This is where the reason behind an `unknown` or `degraded` status lives:
+   This is where the reason behind an `Unknown` or `Degraded` health lives:
    an unreachable target cluster, a chart that fails to render, a
    `build/<version>` revision that does not exist. Multi-line messages are
    collapsed to one row.
 
-Projects sub-table semantics:
+Projects table semantics:
 
-- **STATUS** — ArgoCD health: `healthy` (green), `degraded` / `missing` (red),
-  `progressing` (blue, same color as a running pipeline run); `-` when the
-  project is registered in `CDPipeline.spec.applications` but no `Application`
-  exists yet
-- **VERSION** — helm `image.tag` parameter (or `targetRevision` last segment
-  when helm is absent)
-- **IMAGE_SHA** — short content digest (`sha256:` + first 8 hex chars =
-  15 visible chars). Full digest under `imageDigest` in `-o json`
-- **INGRESS** — hostnames from `status.summary.externalURLs`. Multiple URLs
-  stack across visual rows (the project name appears only on the first row);
-  hostnames are truncated at 50 chars but the OSC 8 hyperlink target keeps
-  the full URL — `cmd-click` opens it
+- **DEPLOYED_VERSION** — `deployedVersion`, the Version that Argo CD is told
+  to run; `-` for a project that is not deployed
+- **HEALTH** — `health`, as Argo CD reports it: `Healthy` (green),
+  `Degraded` / `Missing` (red), `Progressing` (blue, same color as a running
+  pipeline run); `-` when the project has no Argo CD application
+- **SYNC** — `sync`, as Argo CD reports it: `Synced`, `OutOfSync`, `Unknown`;
+  `-` when the project has no Argo CD application
+- **LATEST** — `latestVersion`, the newest Version of the Version source: the
+  Branch that the project is built from, or the Stable versions of the
+  previous environment; `-` when the source has none
+- **STABLE** — `stableVersion`, the newest Version that this environment
+  promoted; `-` when it promoted none
 
-### Not-found errors
+The image digest, the ingress URLs, the Argo CD link, the Version source and
+the custom values flag are in `-o json`.
+
+### Errors
 
 ```bash
 $ krci env projects nope dev
-Error: deployment "nope" not found
+Error: The namespace ns has no Deployment nope.
 
 $ krci env projects my-pipeline wat
-Error: environment "wat" not found in deployment "my-pipeline"
+Error: The Deployment my-pipeline has no Environment wat.
 ```
 
-Both exit `1`. Under `-o json` the message is also written to stdout as
+Both exit `1`; the message is the one of the API. An answer of 404 with no
+reason reads `environment "wat" not found in deployment "my-pipeline"`. A
+missing permission is exit `1` with the message of the API. Under `-o json` the
+message is also written to stdout as
 `{"schemaVersion":"1","error":{"message":"…"}}`.
-When several reads fail, the first of these is reported: a missing deployment, a
-failed Stage list, a missing environment, a failed Applications read.
 
 ### JSON envelope
 
@@ -272,35 +276,39 @@ krci env projects my-pipeline prod -o json
   "data": {
     "projects": [
       {
-        "name": "foo",
-        "status": "healthy",
-        "sync": "synced",
-        "version": "1.2.0",
-        "imageTag": "1.2.0",
+        "project": "foo",
+        "deployed": true,
+        "deployedVersion": "1.2.0",
+        "health": "Healthy",
+        "sync": "Synced",
+        "customValues": false,
         "imageDigest": "sha256:abc12345...",
-        "ingressUrls": ["https://foo.prod.example.com"],
-        "argocdUrl": "/applications/my-pipeline-my-pipeline-prod-foo",
-        "deployedAt": "2026-04-25T08:00:00Z",
-        "valuesOverride": false,
-        "conditions": [],
+        "versionSource": { "branch": "main" },
+        "latestVersion": "1.3.0",
+        "stableVersion": "1.2.0",
         "operation": {
           "phase": "Succeeded",
           "message": "successfully synced (all tasks run)",
           "startedAt": "2026-04-25T07:59:40Z",
           "finishedAt": "2026-04-25T08:00:00Z"
-        }
+        },
+        "conditions": [],
+        "ingressUrls": ["https://foo.prod.example.com"],
+        "argocdUrl": "/applications/my-pipeline-prod-foo",
+        "deployedAt": "2026-04-25T08:00:00Z"
       },
       {
-        "name": "bar",
-        "status": "unknown",
-        "sync": "unknown",
-        "version": "2.0.1",
-        "imageTag": "2.0.1",
+        "project": "bar",
+        "deployed": true,
+        "deployedVersion": "2.0.1",
+        "health": "Degraded",
+        "sync": "OutOfSync",
+        "customValues": true,
         "imageDigest": null,
-        "ingressUrls": [],
-        "argocdUrl": "/applications/my-pipeline-my-pipeline-prod-bar",
-        "deployedAt": null,
-        "valuesOverride": false,
+        "versionSource": { "environment": "qa" },
+        "latestVersion": "2.0.1",
+        "stableVersion": null,
+        "operation": null,
         "conditions": [
           {
             "type": "ComparisonError",
@@ -308,56 +316,59 @@ krci env projects my-pipeline prod -o json
             "lastTransitionTime": "2026-04-25T08:03:12Z"
           }
         ],
-        "operation": null
+        "ingressUrls": [],
+        "argocdUrl": "/applications/my-pipeline-prod-bar",
+        "deployedAt": null
       },
       {
-        "name": "baz",
-        "status": null,
+        "project": "baz",
+        "deployed": false,
+        "deployedVersion": null,
+        "health": null,
         "sync": null,
-        "version": null,
-        "imageTag": null,
+        "customValues": false,
         "imageDigest": null,
+        "versionSource": { "branch": "main" },
+        "latestVersion": "0.1.0",
+        "stableVersion": null,
+        "operation": null,
+        "conditions": [],
         "ingressUrls": [],
         "argocdUrl": null,
-        "deployedAt": null,
-        "valuesOverride": null,
-        "conditions": [],
-        "operation": null
+        "deployedAt": null
       }
     ]
   }
 }
 ```
 
-Field absence rules:
-
-- Per-project dynamic fields (`status`, `sync`, `version`, `imageTag`,
-  `imageDigest`, `argocdUrl`, `deployedAt`, `valuesOverride`) → `null` for
-  registered-but-not-deployed projects. `ingressUrls` is always an array,
-  `[]` when none.
-- `conditions[]` is always an array, `[]` when the Application has none;
-  each entry carries `type`, `message`, and `lastTransitionTime` (`null`
-  when Argo CD omits it). `operation` → `null` for
-  registered-but-not-deployed projects and for Applications never synced;
-  otherwise `phase`, `message`, `startedAt`, `finishedAt`, each of the last
-  three `null` when absent.
-- In `-o json`, `imageDigest` is the FULL `sha256:...`. The table view
-  shortens it to 15 visible characters under `IMAGE_SHA`.
+The rows are the rows of the API, with every field it sends. Field rules:
+[json-schemas.md](json-schemas.md#krci-env-projects-deployment-env). A project
+that was never deployed has `deployed: false` and `deployedVersion: null`.
+`health` and `sync` keep the case of Argo CD.
 
 ### Scripting examples
 
 ```bash
 # Projects that aren't healthy in this env
 krci env projects my-pipeline prod -o json |
-  jq -r '.data.projects[] | select(.status != "healthy" and .status != null) | "\(.name): \(.status)"'
+  jq -r '.data.projects[] | select(.health != "Healthy" and .health != null) | "\(.project): \(.health)"'
+
+# Projects that are not deployed yet
+krci env projects my-pipeline prod -o json |
+  jq -r '.data.projects[] | select(.deployed | not) | .project'
+
+# Projects that run an older Version than the latest of their source
+krci env projects my-pipeline prod -o json |
+  jq -r '.data.projects[] | select(.deployed and .latestVersion != .deployedVersion) | "\(.project): \(.deployedVersion) -> \(.latestVersion)"'
 
 # All ingress URLs for one project in this env
 krci env projects my-pipeline prod -o json |
-  jq -r '.data.projects[] | select(.name=="foo") | .ingressUrls[]'
+  jq -r '.data.projects[] | select(.project=="foo") | .ingressUrls[]'
 
-# Why is a project unknown or degraded? Argo CD conditions and the last operation
+# Why is a project Unknown or Degraded? Argo CD conditions and the last operation
 krci env projects my-pipeline prod -o json |
-  jq -r '.data.projects[] | .name as $n | (.conditions[] | "\($n): \(.type): \(.message)"),
+  jq -r '.data.projects[] | .project as $n | (.conditions[] | "\($n): \(.type): \(.message)"),
          (select(.operation != null and .operation.phase != "Succeeded") | "\($n): operation \(.operation.phase): \(.operation.message)")'
 ```
 
@@ -379,8 +390,8 @@ Details (1):
 ```
 
 Lists every pod in the namespace of the environment (`namespace` of
-`env get`), sorted by name. This is where the reason behind a `degraded`
-or `progressing` project of `env projects` shows: a crash loop, an image that
+`env get`), sorted by name. This is where the reason behind a `Degraded`
+or `Progressing` project of `env projects` shows: a crash loop, an image that
 cannot be pulled, a pod that cannot be scheduled.
 
 Columns:
@@ -427,7 +438,9 @@ Multi-line messages are collapsed to one row.
 
 - Container logs are not part of the output. The `message` of a terminated
   container is its termination message, which most images leave empty.
-- A missing deployment or environment is reported like `env projects` does.
+- A missing deployment is reported as `deployment "<deployment>" not found`, a
+  missing environment as `environment "<env>" not found in deployment
+  "<deployment>"`.
 - An empty namespace is success: `data.pods: []`, exit `0`, with
   `No pods found in namespace <namespace>.` to stderr in table mode.
 
@@ -674,6 +687,9 @@ krci env events my-pipeline dev --warnings -o json |
 
 ## Status colors (TTY only)
 
+The match ignores case: `env projects` prints `Healthy`, the other commands
+print `healthy`.
+
 | Value           | Color   | Same as             |
 |-----------------|---------|---------------------|
 | `healthy`       | green   | —                   |
@@ -700,5 +716,5 @@ krci env list my-pipeline -o json |
 
 # Pre-deploy sanity check — every project healthy in prod?
 krci env projects my-pipeline prod -o json |
-  jq -e 'all(.data.projects[]; .status == "healthy" or .status == null)' >/dev/null
+  jq -e 'all(.data.projects[]; .health == "Healthy" or .health == null)' >/dev/null
 ```

@@ -186,11 +186,15 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-projects-deployment-env)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | detail | `krci env projects my-pipeline dev -o json` | 0 | envelope | empty |
+| promoted | `krci env projects my-pipeline qa -o json` | 0 | envelope | empty |
+| new-field | `krci env projects my-pipeline dev -o json` | 0 | envelope | empty |
 | unauthorized | `krci env projects my-pipeline dev -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| permission-denied | `krci env projects my-pipeline dev -o json` | 1 | error envelope | `Error: The Caller has no permission to get Deployments in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
 | unknown-format | `krci env projects my-pipeline dev -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
 | namespace-flag | `krci env projects my-pipeline dev -n team-b -o json` | 0 | envelope | empty |
-| deployment-not-found | `krci env projects my-pipeline dev -o json` | 1 | error envelope | `Error: deployment "my-pipeline" not found` |
-| env-not-found | `krci env projects my-pipeline prod -o json` | 1 | error envelope | `Error: environment "prod" not found in deployment "my-pipeline"` |
+| deployment-not-found | `krci env projects my-pipeline dev -o json` | 1 | error envelope | `Error: The namespace ns has no Deployment my-pipeline.` |
+| env-not-found | `krci env projects my-pipeline prod -o json` | 1 | error envelope | `Error: The Deployment my-pipeline has no Environment prod.` |
+| not-found-no-reason | `krci env projects my-pipeline dev -o json` | 1 | error envelope | `Error: environment "dev" not found in deployment "my-pipeline"` |
 | long-deployment-name | `krci env projects llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll dev -o json` | 1 | empty | `Error: <deployment> is not a valid deployment name: use at most 63 characters` |
 | long-env-name | `krci env projects my-pipeline llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll -o json` | 1 | empty | `Error: <env> is not a valid environment name: use at most 63 characters` |
 | env-namespace | `KRCI_NAMESPACE=team-b krci env projects my-pipeline dev -o json` | 0 | envelope | empty |

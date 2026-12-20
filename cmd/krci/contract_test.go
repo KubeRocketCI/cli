@@ -404,9 +404,16 @@ var verbRows = []contractRow{
 	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", ".."}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "dot-segment-branch"},
 
-	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "detail"},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env-projects",
+		name: "detail"},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envQA}, format: formatJSON, fixture: "env-projects-promoted",
+		name: "promoted"},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON,
-		fixture: "env-applications-401", wantExit: 1, name: nameUnauthorized},
+		fixture: "env-projects-new-field", name: "new-field"},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON,
+		fixture: "env-projects-401", wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON,
+		fixture: "env-projects-403", wantExit: 1, name: "permission-denied"},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatUnknown, fixture: "none",
 		wantExit: 1, name: nameUnknownFormat},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, envName, "-n", selectedNamespace}, format: formatJSON,
@@ -417,10 +424,12 @@ var verbRows = []contractRow{
 	{cmd: cmdEnvEvents, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env", name: "events"},
 	{cmd: cmdEnvEvents, args: []string{envDeployment, envName}, format: formatJSON, fixture: "env-events-401",
 		wantExit: 1, name: nameUnauthorized},
-	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON, fixture: "cdpipeline-404",
-		wantExit: 1, name: nameDeploymentNotFound},
-	{cmd: cmdEnvProjects, args: []string{envDeployment, missingEnv}, format: formatJSON, fixture: "env",
-		wantExit: 1, name: nameEnvNotFound},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON,
+		fixture: "env-projects-404-deployment", wantExit: 1, name: nameDeploymentNotFound},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, missingEnv}, format: formatJSON,
+		fixture: "env-projects-404-environment", wantExit: 1, name: nameEnvNotFound},
+	{cmd: cmdEnvProjects, args: []string{envDeployment, envName}, format: formatJSON,
+		fixture: "env-projects-404-no-reason", wantExit: 1, name: nameNotFoundNoReason},
 	{cmd: cmdEnvProjects, args: []string{longName, envName}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "long-deployment-name"},
 	{cmd: cmdEnvProjects, args: []string{envDeployment, longName}, format: formatJSON, fixture: "none",
@@ -1078,10 +1087,9 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	pipeline.kind, pipeline.name = kindCDPipeline, envDeployment
 
 	stages := list("Stage", "env-stages")
-	apps := list("Application", "env-applications")
 	pods := list("Pod", "env-pods").in(envNamespace)
 	events := list("Event", "env-events").in(envNamespace)
-	env := []route{stages, pipeline, apps, pods, events}
+	env := []route{stages, pipeline, pods, events}
 
 	labelled := func(rt route, key, value string) route {
 		rt.bodyContains = []string{`"` + key + `":"` + value + `"`}
@@ -1146,6 +1154,10 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	environmentFailed := typed(pathEnvironments+"/"+envFailed, url.Values{}, "environment-failed")
 	environmentMissing := fail(typed(pathEnvironments+"/"+missingEnv, url.Values{}, "environment-qa"),
 		http.StatusNotFound, file("environments-environment-not-found"))
+	envProjectsOf := func(environment, body string) route {
+		return typed(pathEnvironments+"/"+environment+"/projects", url.Values{}, body)
+	}
+	envProjects := envProjectsOf(envName, "env-projects-page")
 
 	projects := typed(pathProjects, url.Values{}, "projects-page")
 	projectsWith := func(params url.Values, body string) route { return typed(pathProjects, params, body) }
@@ -1238,7 +1250,6 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"project-no-default-branch": {typed(pathProjects+"/"+projectName, url.Values{}, "project-no-default-branch")},
 		"build-release":             {buildOf(branchRelease, "release%2F1.0")},
 		"env":                       env,
-		"env-applications-401":      append([]route{deny(apps)}, env...),
 		"env-pods-401":              append([]route{deny(pods)}, env...),
 		"env-events-401":            append([]route{deny(events)}, env...),
 		"cdpipeline-404":            append([]route{missing(pipeline)}, env...),
@@ -1275,12 +1286,21 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"stop-401":       {deny(stopA), deny(stopB)},
 		"stop-404":       {stopA, fail(stopB, http.StatusNotFound, file("stop-route-missing"))},
 
-		"env-projects-namespace": {
-			inSelectedNamespace(stages), inSelectedNamespace(pipeline), inSelectedNamespace(apps),
-		},
+		"env-projects":           {envProjects},
+		"env-projects-promoted":  {envProjectsOf(envQA, "env-projects-promoted")},
+		"env-projects-new-field": {envProjectsOf(envName, "env-projects-new-field")},
+		"env-projects-namespace": {inSelectedNamespace(envProjects)},
+		"env-projects-401":       {deny(envProjects)},
+		"env-projects-403":       {fail(envProjects, http.StatusForbidden, environmentsDenied)},
+		"env-projects-404-deployment": {
+			fail(envProjects, http.StatusNotFound, deploymentNotFound)},
+		"env-projects-404-environment": {
+			fail(envProjectsOf(missingEnv, "env-projects-page"), http.StatusNotFound,
+				file("environments-environment-not-found"))},
+		"env-projects-404-no-reason": {missing(envProjects)},
 		// pods and events stay in the target namespace of the environment.
 		"env-namespace": {
-			inSelectedNamespace(stages), inSelectedNamespace(pipeline), inSelectedNamespace(apps), pods, events,
+			inSelectedNamespace(stages), inSelectedNamespace(pipeline), pods, events,
 		},
 		"project-namespace": {
 			inSelectedNamespace(codebase), inSelectedNamespace(streams), inSelectedNamespace(branches),
@@ -1704,6 +1724,7 @@ var oneCallVerbs = map[string]bool{
 	cmdPipelineRunLogs: true,
 	cmdEnvList:         true,
 	cmdEnvGet:          true,
+	cmdEnvProjects:     true,
 	cmdProjectList:     true,
 	cmdProjectGet:      true,
 	cmdBranchList:      true,

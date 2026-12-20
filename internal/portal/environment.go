@@ -16,6 +16,25 @@ func (s *EnvironmentService) Get(ctx context.Context, deployment, environment st
 	return decodeTagged[Environment](resp.StatusCode(), resp.Body, "environment")
 }
 
+func (s *EnvironmentService) Projects(
+	ctx context.Context, deployment, environment string,
+) (*EnvProjectsPayload, error) {
+	resp, err := s.client.EnvironmentProjectsWithResponse(ctx, deployment, environment,
+		&restapi.EnvironmentProjectsParams{Namespace: s.namespaceParam()})
+	if err != nil {
+		return nil, withContext(err, "reading the deployed state of the environment")
+	}
+
+	answer, err := decodeTagged[struct {
+		Items []EnvProject `json:"items"`
+	}](resp.StatusCode(), resp.Body, "environment projects")
+	if err != nil {
+		return nil, err
+	}
+
+	return &EnvProjectsPayload{Projects: append([]EnvProject{}, answer.Items...)}, nil
+}
+
 func (s *EnvironmentService) List(ctx context.Context, deployment string, q PageQuery) (*EnvironmentPage, error) {
 	resp, err := s.client.EnvironmentListWithResponse(ctx, deployment, &restapi.EnvironmentListParams{
 		Namespace: s.namespaceParam(),

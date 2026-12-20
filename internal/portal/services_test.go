@@ -230,10 +230,18 @@ func TestServices_Accessors(t *testing.T) {
 		{
 			name: "env",
 			call: func(ctx context.Context, s *Services) error {
-				_, err := s.Env().Projects(ctx, "my-pipeline", "dev")
+				_, err := s.Env().Pods(ctx, "my-pipeline", "dev")
 				return err
 			},
 			path: pathK8sResources,
+		},
+		{
+			name: "environment projects",
+			call: func(ctx context.Context, s *Services) error {
+				_, err := s.Environment().Projects(ctx, "my-pipeline", "dev")
+				return err
+			},
+			path: "/rest/v1/deployments/my-pipeline/environments/dev/projects",
 		},
 	}
 

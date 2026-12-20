@@ -35,6 +35,39 @@ every commit of a tag; this guide lists what a script or a user must change.
   Deploy run, and the block `Versions` (project, version, custom values) when
   `versions` is not `null`. The `list` table is unchanged.
 
+### `env projects`
+
+- Changed: `env projects <deployment> <env>` makes one call of
+  `GET /rest/v1/deployments/{deployment}/environments/{environment}/projects`
+  and no longer reads the Stages, the CDPipeline and the Argo CD Applications
+  through the resource routes. The route needs API contract 4.5.0; an older
+  Portal answers `portal has no endpoint for this command (Route
+  GET:/rest/v1/deployments/<deployment>/environments/<env>/projects not
+  found); upgrade the portal`. The command sends the namespace as `namespace`.
+- Changed: each entry of `data.projects` is a row of the route, with every
+  field the route sends: `project`, `deployed`, `deployedVersion`, `health`,
+  `sync`, `customValues`, `imageDigest`, `versionSource`, `latestVersion`,
+  `stableVersion`, `operation`, `conditions`, `ingressUrls`, `argocdUrl`,
+  `deployedAt`. The envelope `{schemaVersion, data: {projects}}` is the same.
+  A script that reads the removed fields must change; see
+  [json-schemas.md](json-schemas.md#krci-env-projects-deployment-env).
+- Removed: `name` (now `project`), `status` (now `health`), `version` (now
+  `deployedVersion`), `valuesOverride` (now `customValues`) and `imageTag`,
+  which has no replacement. `health` and `sync` keep the case of Argo CD:
+  `Healthy` and `OutOfSync`, not `healthy` and `outofsync`.
+- Added: `deployed`, `versionSource`, `latestVersion` and `stableVersion`. A
+  project that was never deployed has `deployed: false` and `deployedVersion:
+  null`, not the placeholder `NaN`.
+- Changed: `projects` is in the order of the Portal; krci no longer sorts it.
+- Changed: the table has the columns `PROJECT`, `DEPLOYED_VERSION`, `HEALTH`,
+  `SYNC`, `LATEST` and `STABLE`, not `PROJECT`, `STATUS`, `SYNC`, `VERSION`,
+  `IMAGE_SHA` and `INGRESS`. The `Conditions` block is the same.
+- Changed: a missing deployment or environment prints the message of the
+  Portal, e.g. `The Deployment my-pipeline has no Environment wat.`, not
+  `environment "wat" not found in deployment "my-pipeline"`; the old text is
+  the message of an answer with no reason. The exit codes are the same.
+  See [env.md](env.md#env-projects).
+
 ### `pipelinerun rerun`
 
 - Added: `pipelinerun rerun <name>` (flags `--param`, `--dry-run`, `-o`, and

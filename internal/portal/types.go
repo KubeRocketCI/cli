@@ -1,9 +1,9 @@
 package portal
 
 // ArgoHealthStatus is one of ArgoCD's documented health-status values for an
-// Application's `status.health.status` field. The CLI surfaces these in
-// lowercase across `env projects` and `project deployments`; renderers use the
-// constants below to dispatch coloring without raw-string switches.
+// Application's `status.health.status` field. Renderers lowercase the value
+// and use the constants below to dispatch coloring without raw-string
+// switches.
 type ArgoHealthStatus string
 
 const (
@@ -34,31 +34,9 @@ type AppOperation struct {
 	FinishedAt *string `json:"finishedAt"`
 }
 
-// EnvProjectsPayload is the envelope `data` block for
-// `krci env projects <deployment> <env>`.
-type EnvProjectsPayload struct {
-	Projects []EnvProject `json:"projects"`
-}
-
-// EnvProject is one row in EnvProjectsPayload.Projects. Conditions is always
-// an array and Operation is null until the Application has been synced once.
-type EnvProject struct {
-	Name           string         `json:"name"`
-	Status         *string        `json:"status"`
-	Sync           *string        `json:"sync"`
-	Version        *string        `json:"version"`
-	ImageTag       *string        `json:"imageTag"`
-	ImageDigest    *string        `json:"imageDigest"`
-	IngressURLs    []string       `json:"ingressUrls"`
-	ArgocdURL      *string        `json:"argocdUrl"`
-	DeployedAt     *string        `json:"deployedAt"`
-	ValuesOverride *bool          `json:"valuesOverride"`
-	Conditions     []AppCondition `json:"conditions"`
-	Operation      *AppOperation  `json:"operation"`
-}
-
 // ProjectDeploymentRow is one row in `krci project deployments <project>`.
-// Conditions and Operation follow the EnvProject rules.
+// Conditions is always an array and Operation is null until the Application
+// has been synced once.
 type ProjectDeploymentRow struct {
 	Deployment  string         `json:"deployment"`
 	Env         string         `json:"env"`

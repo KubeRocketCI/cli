@@ -498,22 +498,33 @@ Rules:
 
 ## `krci env projects <deployment> <env>`
 
+Envelope verb. `data.projects` holds the rows of the deployed state of the
+environment: one call of the KubeRocketCI API
+(`GET /rest/v1/deployments/{deployment}/environments/{environment}/projects`),
+one row for each project of the deployment, in the order of the API.
+
 ```json
 {
   "schemaVersion": "1",
   "data": {
     "projects": [
       {
-        "name": "foo",
-        "status": "healthy",
-        "sync": "synced",
-        "version": "1.2.0",
-        "imageTag": "1.2.0",
+        "project": "foo",
+        "deployed": true,
+        "deployedVersion": "1.2.0",
+        "health": "Degraded",
+        "sync": "OutOfSync",
+        "customValues": false,
         "imageDigest": "sha256:abc12345...",
-        "ingressUrls": ["https://foo.prod.example.com"],
-        "argocdUrl": "/applications/my-pipeline-prod-foo",
-        "deployedAt": "2026-04-25T08:00:00Z",
-        "valuesOverride": false,
+        "versionSource": { "branch": "main" },
+        "latestVersion": "1.3.0",
+        "stableVersion": "1.2.0",
+        "operation": {
+          "phase": "Error",
+          "message": "ComparisonError: Failed to load target state",
+          "startedAt": "2026-04-25T08:03:00Z",
+          "finishedAt": "2026-04-25T08:03:12Z"
+        },
         "conditions": [
           {
             "type": "ComparisonError",
@@ -521,43 +532,66 @@ Rules:
             "lastTransitionTime": "2026-04-25T08:03:12Z"
           }
         ],
-        "operation": {
-          "phase": "Error",
-          "message": "ComparisonError: Failed to load target state",
-          "startedAt": "2026-04-25T08:03:00Z",
-          "finishedAt": "2026-04-25T08:03:12Z"
-        }
+        "ingressUrls": ["https://foo.prod.example.com"],
+        "argocdUrl": "/applications/my-pipeline-prod-foo",
+        "deployedAt": "2026-04-25T08:03:12Z"
+      },
+      {
+        "project": "bar",
+        "deployed": false,
+        "deployedVersion": null,
+        "health": null,
+        "sync": null,
+        "customValues": false,
+        "imageDigest": null,
+        "versionSource": { "environment": "qa" },
+        "latestVersion": "2.0.1",
+        "stableVersion": null,
+        "operation": null,
+        "conditions": [],
+        "ingressUrls": [],
+        "argocdUrl": null,
+        "deployedAt": null
       }
     ]
   }
 }
 ```
 
-Field absence rules:
+Every row has every field. Field rules:
 
-- Per-project dynamic fields (`status`, `sync`, `version`, `imageTag`,
-  `imageDigest`, `argocdUrl`, `deployedAt`, `valuesOverride`) are `null` for
-  projects registered in `CDPipeline.spec.applications` but without a matching
-  `Application` resource. `ingressUrls` is always an array (`[]` when none).
-- `conditions[]` is always an array (`[]` when none); `lastTransitionTime` is
-  `null` when Argo CD omits it. `operation` is `null` for
-  registered-but-not-deployed projects and for Applications never synced;
-  `message`, `startedAt`, `finishedAt` are `null` when absent.
-- In `-o json`, `imageDigest` carries the FULL `sha256:...` digest. The table
-  view shortens it to `sha256:` plus the first 8 hex chars (15 visible chars)
-  under the `IMAGE_SHA` column.
-- `projects[]` is sorted by name ascending.
-- In table mode, the `INGRESS` column stacks one URL per visual row when a
-  project carries multiple ingresses (project name appears only on the first
-  row); each hostname is truncated to 50 chars with a trailing `...` when
-  longer, but the OSC 8 hyperlink target retains the full URL. JSON output is
-  unaffected by this rendering — `ingressUrls` is always the full array.
+| Field | Value |
+|---|---|
+| `project` | The name of the project |
+| `deployed` | `false` when the project has no Argo CD application, or the application names no version |
+| `deployedVersion` | The Version that Argo CD is told to run; `null` when `deployed` is `false` |
+| `health` | `status.health.status` of the application, as Argo CD reports it: `Healthy`, `Progressing`, `Degraded`, `Suspended`, `Missing`, `Unknown`; `null` with no application |
+| `sync` | `status.sync.status` of the application, as Argo CD reports it: `Synced`, `OutOfSync`, `Unknown`; `null` with no application |
+| `customValues` | `true` when the application has more than one source |
+| `imageDigest` | The full `sha256:...` digest in `status.summary.images` for the image of the project; `null` when Argo CD reports none |
+| `versionSource` | Where the environment takes the Versions of the project, with exactly one field: `branch` (the Git branch name of the Branch that the project is built from) or `environment` (the previous environment, whose Stable versions the project takes); `null` when the source cannot be determined |
+| `latestVersion` | The newest Version of the Version source; `null` when the source has none |
+| `stableVersion` | The newest Version that this environment promoted; `null` when it promoted none |
+| `operation` | The last Argo CD operation: `phase` (`Running`, `Succeeded`, `Failed`, `Error`, `Terminating`), `message`, `startedAt` and `finishedAt` (`null` while it runs), each `null` when absent; `null` when Argo CD ran none |
+| `conditions` | The Argo CD conditions: `type`, `message`, `lastTransitionTime` (`null` when Argo CD omits it); always an array, `[]` when none |
+| `ingressUrls` | The external URLs that Argo CD reports, in full; always an array, `[]` when none. No URL of an HTTPRoute that a Gateway serves |
+| `argocdUrl` | The link to the Argo CD page of the application; `null` with no application, no Argo CD QuickLink, or a QuickLink with no usable URL |
+| `deployedAt` | The finish time of the last Argo CD operation; `null` when there is none |
 
-Errors: when several reads fail, the first of these is reported: the CDPipeline
-get, the Stage list, a missing environment, the Applications list. `env pods`
-and `env events` report the CDPipeline get before the Stage list. A deployment
-or environment name over 63 characters fails before any Portal call, with no
-JSON envelope: `<deployment> is not a valid deployment name: use at most 63 characters`.
+- The row is the row of the API, a field that the API adds included.
+- A never-deployed project has `deployed: false` and `deployedVersion: null`.
+- The fields `name`, `status`, `version`, `imageTag` and `valuesOverride` of
+  earlier releases are not in the rows; see [upgrading.md](upgrading.md).
+- The table has the columns `PROJECT`, `DEPLOYED_VERSION`, `HEALTH`, `SYNC`,
+  `LATEST` and `STABLE`, and a `Conditions` block for the conditions and for
+  an operation that did not succeed.
+
+Errors (exit 1, the error envelope under `-o json`): the message is the one of
+the API, e.g. `The Deployment my-pipeline has no Environment prod.`; a 404
+with no reason reads `environment "<env>" not found in deployment
+"<deployment>"`. A deployment or environment name over 63 characters fails
+before any Portal call, with no JSON envelope:
+`<deployment> is not a valid deployment name: use at most 63 characters`.
 
 ## `krci env pods <deployment> <env>`
 
@@ -687,6 +721,9 @@ Errors (exit 1, the error envelope under `-o json`):
 | Environment on another cluster             | `environment "<env>" of deployment "<deployment>" runs on cluster "<cluster>"; the Portal reads pods and events only on its own cluster` |
 | The Stage names no namespace               | `environment "<env>" of deployment "<deployment>" has no namespace`                                                                      |
 | No right to list pods in the namespace     | `listing pods in namespace "<namespace>": permission denied`                                                                             |
+
+When several reads fail, the first of these is reported: the CDPipeline get, the
+Stage list, a missing environment.
 
 ## `krci env events <deployment> <env>`
 
@@ -958,7 +995,11 @@ Rules:
   from the Stage so the user sees the full footprint of the project even when
   no `Application` resource exists yet. Dynamic fields are `null`,
   `ingressUrls` and `conditions` are `[]`, `operation` is `null`.
-- `conditions[]` and `operation` follow the `krci env projects` rules above.
+- `conditions[]` is always an array, `[]` when the Application has none; each
+  entry carries `type`, `message` and `lastTransitionTime` (`null` when Argo CD
+  omits it). `operation` is `null` for a row with no Application and for an
+  Application never synced; otherwise `phase`, `message`, `startedAt` and
+  `finishedAt`, each of the last three `null` when absent.
 - An empty result is success: `data.rows: []`, exit 0, with
   `No deployments found for project <name>.` written to stderr in table mode.
 - "Project missing" and "project deployed nowhere" are indistinguishable from
@@ -1341,7 +1382,7 @@ Common messages:
 | Portal rejects the token (401)               | `authentication required: [<context>: ]unauthorized: please run 'krci auth login'` |
 | RBAC denied (403) with no reason             | `permission denied`                                                                      |
 | Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
-| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0, `pipelinerun rerun` before 4.2.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
+| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0, `pipelinerun rerun` before 4.2.0, `env projects` before 4.5.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <text>`; `<text>` is the `error.message` of a Portal error envelope, the HTTP status phrase when it has none; any other body is the first 200 bytes of the body, ending with `...` when cut |
 | Portal answers 200, or 201 for `pipelinerun start`, `pipelinerun rerun`, `project build` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |

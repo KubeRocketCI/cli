@@ -12,6 +12,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/iostreams"
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
+	"github.com/KubeRocketCI/cli/internal/ptr"
 	envinternal "github.com/KubeRocketCI/cli/pkg/cmd/env/internal"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/discovery"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
@@ -37,9 +38,13 @@ func NewCmdProjects(f *cmdutil.Factory, runF func(*ProjectsOptions) error) *cobr
 	cmd := &cobra.Command{
 		Use:   "projects <deployment> <env>",
 		Short: "Show the deployed state of the projects of one environment",
-		Long: `Show the projects that a deployment registers, in one environment, with their
-Argo CD state: health, sync, version, image digest, ingress URLs, Argo CD link,
-last-deployed timestamp, conditions and the last sync operation.
+		Long: `Show the deployed state of the projects of one environment, read from one call
+of the KubeRocketCI API. Each project of the deployment has a row: the deployed
+version, the health and sync of its Argo CD application, the version source, the
+latest and the stable version, the image digest, ingress URLs, Argo CD link,
+deploy time, conditions and the last sync operation. A project that was never
+deployed has "deployed": false and no version. The JSON rows are the rows of
+the API.
 
 ` + envinternal.TargetHelp,
 		Args: envinternal.TargetArgs("projects"),
@@ -51,7 +56,7 @@ last-deployed timestamp, conditions and the last sync operation.
 
   # Scripting — list all degraded projects in this env
   krci env projects my-pipeline prod -o json |
-    jq -r '.data.projects[] | select(.status=="degraded") | .name'`,
+    jq -r '.data.projects[] | select(.health=="Degraded") | .project'`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Deployment = args[0]
 			opts.Env = args[1]
@@ -79,9 +84,13 @@ func projectsRun(ctx context.Context, opts *ProjectsOptions) error {
 		return render.HandleError(opts.IO, opts.OutputFormat, err)
 	}
 
-	payload, err := services.Env().Projects(ctx, opts.Deployment, opts.Env)
+	payload, err := services.Environment().Projects(ctx, opts.Deployment, opts.Env)
 	if err != nil {
-		return render.HandleError(opts.IO, opts.OutputFormat, envinternal.MapNotFound(err, opts.Deployment, opts.Env))
+		if portal.IsUntaggedNotFound(err) {
+			err = cmdutil.Rewritef(err, "environment %q not found in deployment %q", opts.Env, opts.Deployment)
+		}
+
+		return render.HandleError(opts.IO, opts.OutputFormat, err)
 	}
 
 	return render.Render(opts.IO, opts.OutputFormat, payload, func(w io.Writer, isTTY bool) error {
@@ -107,18 +116,18 @@ func renderProjects(w io.Writer, isTTY bool, projects []portal.EnvProject) error
 		return err
 	}
 
-	headers := []string{"PROJECT", "STATUS", "SYNC", "VERSION", "IMAGE_SHA", "INGRESS"}
+	headers := []string{"PROJECT", "DEPLOYED_VERSION", "HEALTH", "SYNC", "LATEST", "STABLE"}
 	rows := make([][]output.Cell, 0, len(projects))
 
 	for _, p := range projects {
-		cells := []output.Cell{
-			output.Text(p.Name),
-			discovery.OptStatusCell(p.Status),
+		rows = append(rows, []output.Cell{
+			output.Text(p.Project),
+			output.Text(discovery.OptCell(p.DeployedVersion)),
+			discovery.OptStatusCell(p.Health),
 			output.Text(discovery.OptCell(p.Sync)),
-			output.Text(discovery.OptCell(p.Version)),
-			output.Text(discovery.ShortDigestCell(p.ImageDigest)),
-		}
-		rows = append(rows, discovery.ExpandIngressRows(cells, discovery.IngressLines(p.IngressURLs))...)
+			output.Text(discovery.OptCell(p.LatestVersion)),
+			output.Text(discovery.OptCell(p.StableVersion)),
+		})
 	}
 
 	return output.PrintTable(w, isTTY, headers, rows)
@@ -137,17 +146,22 @@ func conditionLines(projects []portal.EnvProject) []string {
 
 	for _, p := range projects {
 		for _, c := range p.Conditions {
-			lines = append(lines, discovery.Bullet(fmt.Sprintf("%s: %s: %s", p.Name, c.Type, c.Message)))
+			lines = append(lines, discovery.Bullet(fmt.Sprintf("%s: %s: %s", p.Project, c.Type, c.Message)))
 		}
 
 		op := p.Operation
-		if op == nil || op.Phase == "" || op.Phase == "Succeeded" {
+		if op == nil {
 			continue
 		}
 
-		line := fmt.Sprintf("%s: operation %s", p.Name, op.Phase)
-		if op.Message != nil && *op.Message != "" {
-			line += ": " + *op.Message
+		phase := ptr.Deref(op.Phase, "")
+		if phase == "" || phase == "Succeeded" {
+			continue
+		}
+
+		line := fmt.Sprintf("%s: operation %s", p.Project, phase)
+		if message := ptr.Deref(op.Message, ""); message != "" {
+			line += ": " + message
 		}
 
 		lines = append(lines, discovery.Bullet(line))

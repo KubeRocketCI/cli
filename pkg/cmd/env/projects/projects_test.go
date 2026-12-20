@@ -2,26 +2,74 @@ package projects
 
 import (
 	"bytes"
+	"encoding/json"
+	"net/http"
 	"strings"
+	"sync"
 	"testing"
 
-	"github.com/KubeRocketCI/cli/internal/portal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/KubeRocketCI/cli/pkg/cmd/env/internal/envtestutil"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/cmdtest"
 )
 
 var newFactory = cmdtest.NewFactory
 
+const (
+	routePath = "/v1/deployments/my-pipeline/environments/dev/projects"
+
+	deployedRow = `{"project":"my-api","deployed":true,"deployedVersion":"1.4.0","health":"Healthy","sync":"Synced",
+	  "customValues":true,"imageDigest":"sha256:0123456789abcdef","versionSource":{"branch":"main"},
+	  "latestVersion":"1.5.0","stableVersion":"1.3.0","operation":null,"conditions":[],
+	  "ingressUrls":["https://my-api.example.com"],"argocdUrl":"/applications/my-pipeline-dev-my-api",
+	  "deployedAt":"2026-01-02T09:00:30Z"}`
+
+	neverDeployedRow = `{"project":"my-app","deployed":false,"deployedVersion":null,"health":null,"sync":null,
+	  "customValues":false,"imageDigest":null,"versionSource":{"branch":"main"},"latestVersion":"0.1.0",
+	  "stableVersion":null,"operation":null,"conditions":[],"ingressUrls":[],"argocdUrl":null,"deployedAt":null}`
+
+	promotedRow = `{"project":"my-lib","deployed":true,"deployedVersion":"2.0.0","health":"Degraded","sync":"OutOfSync",
+	  "customValues":false,"imageDigest":null,"versionSource":{"environment":"qa"},"latestVersion":"2.0.0",
+	  "stableVersion":null,
+	  "operation":{"phase":"Failed","message":"one or more objects failed to apply","startedAt":null,"finishedAt":null},
+	  "conditions":[{"type":"SyncError","message":"apply failed","lastTransitionTime":null}],
+	  "ingressUrls":[],"argocdUrl":null,"deployedAt":null}`
+
+	rowsAnswer = `{"items":[` + deployedRow + `,` + neverDeployedRow + `,` + promotedRow + `]}`
+)
+
+type recordingPortal struct {
+	status   int
+	body     string
+	mu       sync.Mutex
+	requests []string
+}
+
+func (p *recordingPortal) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	p.mu.Lock()
+	p.requests = append(p.requests, r.Method+" "+r.URL.RequestURI())
+	p.mu.Unlock()
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(p.status)
+	_, _ = w.Write([]byte(p.body))
+}
+
+func runProjects(t *testing.T, p *recordingPortal, args ...string) (stdout string, err error) {
+	t.Helper()
+
+	f, out := cmdtest.NewPortalFactory(t, p)
+	err = cmdtest.Execute(NewCmdProjects, f, append([]string{"my-pipeline", "dev"}, args...))
+
+	return out.String(), err
+}
+
 func TestProjects_RejectsInvalidInput(t *testing.T) {
 	t.Parallel()
 
 	envtestutil.CheckInvalidTarget(t, NewCmdProjects)
-}
-
-func TestProjectsRun_NotFound(t *testing.T) {
-	t.Parallel()
-
-	envtestutil.CheckNotFound(t, NewCmdProjects, "Application", "")
 }
 
 func TestProjects_AcceptsValidArgs(t *testing.T) {
@@ -56,66 +104,141 @@ func TestProjects_AcceptsValidArgs(t *testing.T) {
 	}
 }
 
-func TestRenderTable_ConditionsBlock(t *testing.T) {
+func TestProjects_HelpDescribesTheDeployedState(t *testing.T) {
 	t.Parallel()
 
-	opMsg := "cluster unreachable"
-	unknown := "unknown"
-	healthy := "healthy"
+	cmd := NewCmdProjects(newFactory(), nil)
 
-	projects := []portal.EnvProject{
-		{Name: "bar", Status: &healthy, Sync: &healthy, IngressURLs: []string{}, Conditions: []portal.AppCondition{}},
-		{
-			Name: "foo", Status: &unknown, Sync: &unknown, IngressURLs: []string{},
-			Conditions: []portal.AppCondition{{Type: "ComparisonError", Message: "Failed to load live state"}},
-			Operation:  &portal.AppOperation{Phase: "Error", Message: &opMsg},
+	assert.Contains(t, cmd.Long, "deployed state")
+	assert.NotContains(t, cmd.Long, "Show the projects that a deployment registers")
+}
+
+func TestProjectsRun_JSONIsTheRowsOfTheRouteInOneCall(t *testing.T) {
+	t.Parallel()
+
+	p := &recordingPortal{status: http.StatusOK, body: rowsAnswer}
+
+	stdout, err := runProjects(t, p, "-o", "json")
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"GET " + routePath + "?namespace=ns"}, p.requests, "one call, no resources route")
+
+	var rows struct {
+		Items json.RawMessage `json:"items"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(rowsAnswer), &rows))
+	assert.JSONEq(t, `{"schemaVersion":"1","data":{"projects":`+string(rows.Items)+`}}`, stdout)
+}
+
+func TestProjectsRun_JSONNeverDeployedProjectHasNoVersion(t *testing.T) {
+	t.Parallel()
+
+	p := &recordingPortal{status: http.StatusOK, body: `{"items":[` + neverDeployedRow + `]}`}
+
+	stdout, err := runProjects(t, p, "-o", "json")
+	require.NoError(t, err)
+
+	var out struct {
+		Data struct {
+			Projects []map[string]any `json:"projects"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(stdout), &out))
+	require.Len(t, out.Data.Projects, 1)
+
+	row := out.Data.Projects[0]
+	assert.Equal(t, false, row["deployed"])
+	assert.Nil(t, row["deployedVersion"])
+	assert.NotContains(t, stdout, "NaN")
+
+	for _, gone := range []string{"name", "status", "version", "imageTag", "valuesOverride"} {
+		assert.NotContains(t, row, gone)
+	}
+}
+
+func TestProjectsRun_TableShowsTheDeployedStateOfEachProject(t *testing.T) {
+	t.Parallel()
+
+	p := &recordingPortal{status: http.StatusOK, body: rowsAnswer}
+
+	stdout, err := runProjects(t, p)
+	require.NoError(t, err)
+
+	want := `Projects (3):
+PROJECT   DEPLOYED_VERSION   HEALTH     SYNC        LATEST   STABLE
+my-api    1.4.0              Healthy    Synced      1.5.0    1.3.0
+my-app    -                  -          -           0.1.0    -
+my-lib    2.0.0              Degraded   OutOfSync   2.0.0    -
+
+Conditions (2):
+  - my-lib: SyncError: apply failed
+  - my-lib: operation Failed: one or more objects failed to apply
+`
+	assert.Equal(t, want, stdout)
+}
+
+func TestProjectsRun_TableWithoutProjects(t *testing.T) {
+	t.Parallel()
+
+	p := &recordingPortal{status: http.StatusOK, body: `{"items":[]}`}
+
+	stdout, err := runProjects(t, p)
+	require.NoError(t, err)
+	assert.Equal(t, "Projects (0):\n  (none)\n", stdout)
+}
+
+func TestProjectsRun_TableHidesASucceededOperation(t *testing.T) {
+	t.Parallel()
+
+	row := strings.Replace(promotedRow,
+		`"operation":{"phase":"Failed","message":"one or more objects failed to apply","startedAt":null,"finishedAt":null},
+	  "conditions":[{"type":"SyncError","message":"apply failed","lastTransitionTime":null}]`,
+		`"operation":{"phase":"Succeeded","message":null,"startedAt":null,"finishedAt":null},"conditions":[]`, 1)
+	require.NotEqual(t, promotedRow, row)
+
+	p := &recordingPortal{status: http.StatusOK, body: `{"items":[` + row + `]}`}
+
+	stdout, err := runProjects(t, p)
+	require.NoError(t, err)
+	assert.NotContains(t, stdout, "Conditions")
+}
+
+func TestProjectsRun_ErrorsKeepThePortalMessage(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		status int
+		body   string
+		want   string
+	}{
+		"deployment not found": {
+			http.StatusNotFound,
+			`{"error":{"code":"NOT_FOUND","reason":"deployment_not_found","message":"The namespace ns has no Deployment my-pipeline."}}`,
+			"The namespace ns has no Deployment my-pipeline.",
+		},
+		"environment not found": {
+			http.StatusNotFound,
+			`{"error":{"code":"NOT_FOUND","reason":"environment_not_found","message":"The Deployment my-pipeline has no Environment dev."}}`,
+			"The Deployment my-pipeline has no Environment dev.",
+		},
+		"not found without a reason": {
+			http.StatusNotFound,
+			`{"error":{"code":"NOT_FOUND","message":"Not Found"}}`,
+			`environment "dev" not found in deployment "my-pipeline"`,
+		},
+		"permission denied": {
+			http.StatusForbidden,
+			`{"error":{"code":"FORBIDDEN","reason":"permission_denied","message":"The Caller has no permission to get Deployments in the namespace ns."}}`,
+			"The Caller has no permission to get Deployments in the namespace ns.",
 		},
 	}
 
-	var buf bytes.Buffer
-	if err := renderTable(&buf, false, projects); err != nil {
-		t.Fatalf("renderTable error: %v", err)
-	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	out := buf.String()
-	for _, want := range []string{
-		"Conditions (2):",
-		"  - foo: ComparisonError: Failed to load live state",
-		"  - foo: operation Error: cluster unreachable",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("output missing %q:\n%s", want, out)
-		}
-	}
-}
-
-func TestRenderTable_NoConditionsBlock(t *testing.T) {
-	t.Parallel()
-
-	healthy := "healthy"
-	projects := []portal.EnvProject{
-		{Name: "bar", Status: &healthy, Sync: &healthy, IngressURLs: []string{}, Conditions: []portal.AppCondition{}},
-	}
-
-	var buf bytes.Buffer
-	if err := renderTable(&buf, false, projects); err != nil {
-		t.Fatalf("renderTable error: %v", err)
-	}
-
-	if out := buf.String(); strings.Contains(out, "Conditions") {
-		t.Errorf("output should not contain Conditions without diagnostics:\n%s", out)
-	}
-}
-
-func TestRenderTable_NoProjects(t *testing.T) {
-	t.Parallel()
-
-	var buf bytes.Buffer
-	if err := renderTable(&buf, false, []portal.EnvProject{}); err != nil {
-		t.Fatalf("renderTable error: %v", err)
-	}
-
-	if got, want := buf.String(), "Projects (0):\n  (none)\n"; got != want {
-		t.Errorf("renderTable = %q, want %q", got, want)
+			cmdtest.CheckErrorOutput(t, NewCmdProjects, cmdtest.PortalReply(tc.status, tc.body),
+				[]string{"my-pipeline", "dev"}, tc.want)
+		})
 	}
 }
