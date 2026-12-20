@@ -677,6 +677,7 @@ func TestTypes_MatchTheContractCopy(t *testing.T) {
 	for call, path := range map[string]string{
 		"build": "/v1/projects/{project}/branches/{branch}/builds",
 		"start": "/v1/pipelineruns",
+		"rerun": "/v1/pipelineruns/{name}/reruns",
 	} {
 		answer := responseSchema(t, spec, path, "post", "201")
 		created := answer["oneOf"].([]any)[0].(map[string]any)

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Pipeline my-app-build-semver does not declare the parameter nope as a text parameter. Remove it from the request or choose a declared text parameter."
+  }
+}

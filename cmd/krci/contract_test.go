@@ -48,6 +48,7 @@ const (
 	cmdPipelineRunGet   = "pipelinerun get"
 	cmdPipelineRunLogs  = "pipelinerun logs"
 	cmdPipelineRunStart = "pipelinerun start"
+	cmdPipelineRunRerun = "pipelinerun rerun"
 	cmdProjectBuild     = "project build"
 	cmdEnvGet           = "env get"
 	cmdEnvProjects      = "env projects"
@@ -238,6 +239,18 @@ var reasonRows = []reasonRow{
 	{cmdPipelineRunStart, "pipeline_not_found", http.StatusNotFound},
 	{cmdPipelineRunStart, "trigger_template_not_found", http.StatusNotFound},
 	{cmdPipelineRunStart, "malformed_trigger_template_label", http.StatusBadRequest},
+	{cmdPipelineRunRerun, "managed_param_override", http.StatusBadRequest},
+	{cmdPipelineRunRerun, "param_not_declared", http.StatusBadRequest},
+	{cmdPipelineRunRerun, "pipelinerun_not_found", http.StatusNotFound},
+	{cmdPipelineRunRerun, "pipeline_not_found", http.StatusNotFound},
+	{cmdPipelineRunRerun, "branch_not_found", http.StatusNotFound},
+	{cmdPipelineRunRerun, "project_not_found", http.StatusNotFound},
+	{cmdPipelineRunRerun, "build_in_progress", http.StatusConflict},
+	{cmdPipelineRunRerun, "deploy_in_progress", http.StatusConflict},
+	{cmdPipelineRunRerun, "rerun_superseded", http.StatusConflict},
+	{cmdPipelineRunRerun, "branch_not_ready", http.StatusConflict},
+	{cmdPipelineRunRerun, "branch_stale", http.StatusConflict},
+	{cmdPipelineRunRerun, "permission_denied", http.StatusForbidden},
 }
 
 func reasonContractRows(rows []reasonRow) []contractRow {
@@ -245,8 +258,12 @@ func reasonContractRows(rows []reasonRow) []contractRow {
 
 	for _, r := range rows {
 		args := []string{buildProject, "--branch", "main"}
-		if r.cmd == cmdPipelineRunStart {
+
+		switch r.cmd {
+		case cmdPipelineRunStart:
 			args = []string{startPipeline}
+		case cmdPipelineRunRerun:
+			args = []string{runFailed}
 		}
 
 		name := strings.ReplaceAll(r.reason, "_", "-")
@@ -326,6 +343,40 @@ var verbRows = []contractRow{
 		wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdPipelineRunStart, args: []string{startPipeline}, format: formatUnknown, fixture: "none",
 		wantExit: 1, name: nameUnknownFormat},
+
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON, fixture: "rerun", name: "created"},
+	{cmd: cmdPipelineRunRerun,
+		args:   []string{runFailed, "--param", "git-revision=main", "--param", "extra-args=-DskipTests"},
+		format: formatJSON, fixture: "rerun-params", name: "two-params"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed, "--dry-run", "--param", "git-revision=main"},
+		format: formatJSON, fixture: "rerun-dry-run", name: "dry-run"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed, "-n", selectedNamespace}, format: formatJSON,
+		fixture: "rerun-namespace", name: nameNamespaceFlag},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON, fixture: "rerun-401", wantExit: 1,
+		name: nameUnauthorized},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON, fixture: "rerun-404-no-reason",
+		wantExit: 1, name: nameNotFoundNoReason},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON, fixture: "rerun-404-unknown-reason",
+		wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON, fixture: "rerun-route-missing",
+		wantExit: 1, name: "route-missing"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON, fixture: "rerun-html", wantExit: 1,
+		name: "html-answer"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailedNoStep}, format: formatJSON,
+		fixture: "rerun-superseded-deploy", wantExit: 1, name: "superseded-deploy-run"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON,
+		fixture: "rerun-superseded-unreadable-source", wantExit: 1, name: "superseded-source-unreadable"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed, "--param", "git-revision"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: "param-without-equals"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed, "--param", "=main"}, format: formatJSON, fixture: "none",
+		wantExit: 1, name: "param-empty-name"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed, "--param", "a=1", "--param", "a=2"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: "param-twice"},
+	{cmd: cmdPipelineRunRerun, args: []string{"Build_Run"}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "invalid-name"},
+	{cmd: cmdPipelineRunRerun, format: formatJSON, fixture: "none", wantExit: 1, name: "no-name"},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatUnknown, fixture: "none", wantExit: 1,
+		name: nameUnknownFormat},
 
 	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", "main"}, format: formatJSON, fixture: "build",
 		name: "created"},
@@ -750,6 +801,8 @@ var verbRows = []contractRow{
 		fixture: "logs-namespace", name: nameEnvNamespace},
 	{cmd: cmdPipelineRunStart, args: []string{startPipeline, "--param", "git-revision=main"}, format: formatJSON,
 		env: inSelectedEnv, fixture: "start-namespace", name: nameEnvNamespace},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON, env: inSelectedEnv,
+		fixture: "rerun-namespace", name: nameEnvNamespace},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA}, format: formatJSON, env: inSelectedEnv,
 		fixture: "stop-namespace", name: nameEnvNamespace},
 	{cmd: cmdProjectBuild, args: []string{buildProject, "--branch", "main"}, format: formatJSON, env: inSelectedEnv,
@@ -787,6 +840,8 @@ var verbRows = []contractRow{
 		fixture: "runs-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdPipelineRunStart, args: []string{startPipeline, "--param", "git-revision=main"}, format: formatJSON,
 		env: noEnvNamespace, config: inSelectedConfig, fixture: "start-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdPipelineRunRerun, args: []string{runFailed}, format: formatJSON, env: noEnvNamespace,
+		config: inSelectedConfig, fixture: "rerun-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdPipelineRunStop, args: []string{stopRunA}, format: formatJSON, env: noEnvNamespace,
 		config: inSelectedConfig, fixture: "stop-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdProjectList, format: formatJSON, env: noEnvNamespace, config: inSelectedConfig,
@@ -998,6 +1053,17 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return rt
 	}
 	build := buildOf("main", "main")
+	rerunOf := func(name, body string) route {
+		rt := at(http.MethodPost, pathRuns+"/"+name+"/reruns", body)
+		rt.status = http.StatusCreated
+
+		return rt
+	}
+	rerun := rerunOf(runFailed, "rerun-created")
+	rerunParams := rerun
+	rerunParams.bodyContains = []string{`"git-revision":"main"`, `"extra-args":"-DskipTests"`}
+	rerunDryRun := rerunOf(runFailed, "rerun-dry-run")
+	rerunDryRun.bodyContains = []string{`"dryRun":true`, `"git-revision":"main"`}
 	cfgRoute := at(http.MethodGet, pathConfig, "config").in("")
 
 	pipeline := at(http.MethodPost, pathGet, "env-cdpipeline")
@@ -1338,17 +1404,45 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 			fail(deployment(envDeployment), http.StatusForbidden, file("deployment-permission-denied"))},
 		"deployment-401":  {deny(deployment(envDeployment))},
 		"deployment-html": {page(deployment(envDeployment))},
+
+		"rerun":                    {rerun},
+		"rerun-params":             {rerunParams},
+		"rerun-dry-run":            {rerunDryRun},
+		"rerun-namespace":          {inSelectedNamespace(rerun)},
+		"rerun-401":                {deny(rerun)},
+		"rerun-404-no-reason":      {missing(rerun)},
+		"rerun-404-unknown-reason": {fail(rerun, http.StatusNotFound, unknownReason)},
+		"rerun-route-missing":      {fail(rerun, http.StatusNotFound, file("rerun-route-missing"))},
+		"rerun-html":               {page(rerun)},
+		"rerun-superseded-deploy": {
+			fail(rerunOf(runFailedNoStep, "rerun-created"), http.StatusConflict, file("rerun-superseded-deploy")),
+			runRead(runFailedNoStep, "run-failed-no-step"),
+		},
+		"rerun-superseded-unreadable-source": {
+			fail(rerun, http.StatusConflict, file("rerun-rerun-superseded")),
+			fail(runRead(runFailed, "run-failed"), http.StatusNotFound, file("run-not-found")),
+		},
 	}
 
 	for _, r := range reasonRows {
 		rt := start
-		if r.cmd == cmdProjectBuild {
+
+		switch r.cmd {
+		case cmdProjectBuild:
 			rt = build
+		case cmdPipelineRunRerun:
+			rt = rerun
+		}
+
+		var followUp []route
+		if r.cmd == cmdPipelineRunRerun && r.reason == "rerun_superseded" {
+			followUp = []route{runRead(runFailed, "run-failed")}
 		}
 
 		body := file(r.fixture())
-		tables[r.fixture()] = []route{fail(rt, r.status, body)}
-		tables[r.fixture()+statusPhraseSuffix] = []route{fail(rt, r.status, withStatusPhrase(t, body, r.status))}
+		tables[r.fixture()] = append([]route{fail(rt, r.status, body)}, followUp...)
+		tables[r.fixture()+statusPhraseSuffix] = append(
+			[]route{fail(rt, r.status, withStatusPhrase(t, body, r.status))}, followUp...)
 	}
 
 	return tables, files
@@ -1499,6 +1593,10 @@ func runContractRow(t *testing.T, row contractRow) {
 		}
 	}
 
+	if row.cmd == cmdPipelineRunRerun {
+		assertRerunCalls(t, row, res)
+	}
+
 	message, isErrorEnvelope := errorEnvelopeMessage(res.stdout)
 	if isErrorEnvelope {
 		assert.Equal(t, "Error: "+message+"\n", res.stderr, "the error envelope has the message of stderr")
@@ -1514,6 +1612,21 @@ func runContractRow(t *testing.T, row contractRow) {
 
 	if row.cmd == cmdPipelineRunStop && res.stdout != "" {
 		assertStopResultsAreTheAnswers(t, res)
+	}
+}
+
+func assertRerunCalls(t *testing.T, row contractRow, res stubResult) {
+	t.Helper()
+
+	want := 1
+	if strings.Contains(row.fixture, "superseded") {
+		want = 2
+	}
+
+	assert.LessOrEqual(t, len(res.served), want, "%s sends %d API calls at most", row.cmd, want)
+
+	if row.wantExit == 0 || res.stdout != "" {
+		assert.Len(t, res.served, want, "%s sends %d API calls", row.cmd, want)
 	}
 }
 

@@ -6,13 +6,13 @@ import (
 	"fmt"
 )
 
-// RunResult is the answer of the build and start calls. It has exactly one field set.
+// RunResult is the answer of a call that creates a run. It has exactly one field set.
 type RunResult struct {
 	PipelineRun    *PipelineRun
 	DryRunManifest map[string]any
 }
 
-// Discriminator values of the oneOf answer of the build and start calls.
+// Discriminator values of the oneOf answer of a call that creates a run.
 const (
 	runKindCreated = "created"
 	runKindDryRun  = "dryRun"

@@ -1,10 +1,10 @@
 # `krci pipelinerun` — e2e test cases
 
 Covers the `pipelinerun` command group (alias `run`) and its subcommands
-`list` (alias `ls`), `get`, `logs` and `start`. Source: `pkg/cmd/pipelinerun/`,
-`docs/pipelinerun.md` and `docs/json-schemas.md`. `list`, `get` and `logs`
-print the bare API answer with `-o json` (no `schemaVersion` envelope); `start`
-uses the envelope.
+`list` (alias `ls`), `get`, `logs`, `start`, `rerun` and `stop`. Source:
+`pkg/cmd/pipelinerun/`, `docs/pipelinerun.md` and `docs/json-schemas.md`.
+`list`, `get` and `logs` print the bare API answer with `-o json` (no
+`schemaVersion` envelope); `start` and `rerun` use the envelope.
 
 Every row is a self-contained contract a Haiku agent can execute. See
 `../runner.md` for the agent brief and the **expect grammar** reference.
@@ -427,3 +427,50 @@ exit `1`.
 
 - [x] `stop` help, no names, a name that is not a DNS-1123 subdomain, unknown `-o`
 - [x] `stop`: `stopping`, `skipped` (`already_done`, `not_found`), more than 100 names, rejected token
+
+### `pipelinerun rerun`
+
+Source: `pkg/cmd/pipelinerun/rerun/rerun.go` and `internal/portal/rerun.go`.
+`-o json` uses the envelope of `start`. The portal rows create a PipelineRun
+like the `start` rows do. The Source run is `{{SUCCEEDED_RUN_NAME}}` (a run of
+`{{PIPELINE_OK}}`, live or in the run history) or `{{BUILD_RUN_NAME}}` (a build
+run: `app.edp.epam.com/pipelinetype: build`, no Project and Branch labels, so
+the Branch checks of the portal do not apply). Run the rows in any order. The
+name of a Rerun is `r-`, the Source name without its own leading `r-` cut to
+56 characters, and a random suffix of 4 characters: `{{SUCCEEDED_RUN_NAME}}`
+and `{{BUILD_RUN_NAME}}` must not start with `r-` and must not be longer than
+56 characters, or the rows that match `^r-<name>-` fail.
+
+| ID       | Command                                                                                  | Env     | Setup | Expect                                                                                   |
+|----------|------------------------------------------------------------------------------------------|---------|-------|------------------------------------------------------------------------------------------|
+| PR-RR-01 | `krci pipelinerun rerun --help`                                                          | offline | —     | `exit=0; stdout~/^\s+krci pipelinerun rerun <name> \[flags\]$/; stdout~/--param stringArray/; stdout~/--dry-run/; stdout~/-o, --output string/; stdout~/\/recheck/` |
+| PR-RR-02 | `krci pipelinerun rerun`                                                                 | offline | —     | `exit=1; stderr~/requires a pipeline run name/; stderr~/Hint: to find run names: krci pipelinerun list/` |
+| PR-RR-03 | `krci pipelinerun rerun My_Run -o json`                                                  | offline | —     | `exit=1; stdout_empty; stderr~/<name> must be a valid DNS-1123 name/` _(rejected before the call)_ |
+| PR-RR-04 | `krci pipelinerun rerun some-run --param keywithoutvalue`                                | offline | —     | `exit=1; stdout_empty; stderr~/parameter must be key=value/`                              |
+| PR-RR-05 | `krci pipelinerun rerun some-run --param =value`                                         | offline | —     | `exit=1; stdout_empty; stderr~/parameter key must not be empty/`                          |
+| PR-RR-06 | `krci pipelinerun rerun some-run --param k=v1 --param k=v2`                              | offline | —     | `exit=1; stdout_empty; stderr~/duplicate parameter 'k'/`                                  |
+| PR-RR-07 | `krci pipelinerun rerun some-run --param --dry-run`                                      | offline | —     | `exit=1; stdout_empty; stderr~/flag needs an argument: --param/`                          |
+| PR-RR-08 | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun rerun some-run -o xml` | offline | — | `exit=1; stderr~/unknown output format: xml/; stderr!~/invalid\.example\.invalid/` |
+| PR-RR-09 | `krci pipelinerun rerun some-run --dry-run -o table`                                     | offline | —     | `exit=1; stdout_empty; stderr~/--dry-run cannot use -o table/`                            |
+| PR-RR-10 | `krci pipelinerun rerun some-run -o yaml`                                                | offline | —     | `exit=1; stdout_empty; stderr~/-o yaml requires --dry-run/`                               |
+| PR-RR-11 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}}`                                          | portal  | —     | `exit=0; stdout~/NAME\s+STATUS\s+PROJECT\s+CHANGE\s+AUTHOR\s+TYPE\s+STARTED\s+DURATION/; stdout~/^r-{{SUCCEEDED_RUN_NAME}}-/; stderr~/follow the run: krci pipelinerun get r-{{SUCCEEDED_RUN_NAME}}-\S+ --wait/` |
+| PR-RR-12 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} -o json`                                  | portal  | —     | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.rerunOf={{SUCCEEDED_RUN_NAME}}; stdout_json.data.pipeline={{PIPELINE_OK}}; stdout_json.data.origin=live; stdout_json.data.name~/^r-{{SUCCEEDED_RUN_NAME}}-/` |
+| PR-RR-13 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} --param {{PARAM_KNOWN_KEY}}={{PARAM_KNOWN_VALUE}} -o json` | portal | then `kubectl get pipelinerun <data.name> -n <namespace> -o jsonpath='{.spec.params[?(@.name=="{{PARAM_KNOWN_KEY}}")].value}'` | `exit=0; stdout_json.data.rerunOf={{SUCCEEDED_RUN_NAME}}`; the kubectl value equals `{{PARAM_KNOWN_VALUE}}` |
+| PR-RR-14 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} --dry-run`                                | portal  | —     | `exit=0; stdout~/^kind: PipelineRun$/; stdout~/dashboard\.tekton\.dev\/rerunOf: {{SUCCEEDED_RUN_NAME}}/` _(creates nothing)_ |
+| PR-RR-15 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} --dry-run --param {{PARAM_KNOWN_KEY}}={{PARAM_KNOWN_VALUE}} -o json` | portal | — | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.kind=PipelineRun; stdout_json.data.metadata.labels."dashboard.tekton.dev/rerunOf"={{SUCCEEDED_RUN_NAME}}; stdout~/"value": "{{PARAM_KNOWN_VALUE}}"/` _(creates nothing)_ |
+| PR-RR-16 | `krci pipelinerun rerun ghost-{{NONCE}}`                                                 | portal  | —     | `exit=1; stdout_empty; stderr~/The namespace \S+ has no PipelineRun ghost-{{NONCE}}\./`   |
+| PR-RR-17 | `krci pipelinerun rerun ghost-{{NONCE}} -o json`                                         | portal  | —     | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message~/The namespace \S+ has no PipelineRun ghost-{{NONCE}}\./`; stderr `Error: ` followed by `stdout_json.error.message` |
+| PR-RR-18 | `krci pipelinerun rerun {{BUILD_RUN_NAME}} --param git-source-url=x`                     | portal  | —     | `exit=1; stdout_empty; stderr~/The Portal manages the parameter git-source-url/; stderr~/krci pipelinerun start sets any parameter\.$/` |
+| PR-RR-19 | `krci pipelinerun rerun {{BUILD_RUN_NAME}} --param nope-{{NONCE}}=1 -o json`             | portal  | —     | `exit=1; stdout_json.error.message~/does not declare the parameter nope-{{NONCE}} as a text parameter/` |
+| PR-RR-20 | `KRCI_TOKEN=not-a-token krci pipelinerun rerun some-run`                                 | portal  | the portal rejects the token | `exit=1; stderr~/authentication required/; stderr~/krci auth login/` |
+
+Not in e2e, covered by the contract test (`cmd/krci/contract_test.go`) and the
+unit tests of `internal/portal/rerun.go`: the refusals of the Branch and
+Environment checks (`branch_not_ready`, `branch_stale`, `build_in_progress`,
+`deploy_in_progress`, `rerun_superseded` with the Build hint, `branch_not_found`),
+which need a Source run with Project and Branch labels, and `permission_denied`.
+
+- [x] `rerun` help, no name, a name that is not a DNS-1123 subdomain
+- [x] `rerun` rejected `--param` (no `=`, empty name, twice, a flag as the value), unknown `-o`, `--dry-run -o table`, `-o yaml` without `--dry-run`
+- [x] `rerun`: created run (table, JSON), `--param` override, dry run (YAML, JSON), `rerunOf`
+- [x] `rerun`: unknown Source run, managed param, undeclared param, rejected token

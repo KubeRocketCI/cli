@@ -44,6 +44,8 @@ var (
 	// handling.
 	ErrPipelineNotFound = fmt.Errorf("pipeline %w", ErrNotFound)
 
+	ErrPipelineRunNotFound = fmt.Errorf("pipeline run %w", ErrNotFound)
+
 	// ErrTriggerTemplateNotFound is returned by `pipelinerun start` when the
 	// Pipeline carries a TriggerTemplate label but the named TriggerTemplate
 	// does not exist.

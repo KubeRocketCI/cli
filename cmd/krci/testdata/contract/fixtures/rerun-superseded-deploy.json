@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "CONFLICT",
+    "reason": "rerun_superseded",
+    "message": "A newer Deploy run or Clean run of this Environment exists: the PipelineRun deploy-demo-dev-q9r8s in the namespace ns. A Rerun of the PipelineRun deploy-demo-dev-n0p0d repeats an old request and can undo the newer run. Start a new deploy of the Environment, or Rerun the newer PipelineRun."
+  }
+}

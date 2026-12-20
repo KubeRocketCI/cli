@@ -93,6 +93,10 @@ func (s *Services) PipelineRunStart() *PipelineRunStartService {
 	return NewPipelineRunStartService(s.client, s.target.Namespace)
 }
 
+func (s *Services) PipelineRunRerun() *PipelineRunRerunService {
+	return NewPipelineRunRerunService(s.client, s.target.Namespace)
+}
+
 func (s *Services) Branch() *BranchService {
 	return NewBranchService(s.client, s.target.Namespace)
 }

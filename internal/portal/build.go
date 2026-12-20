@@ -51,6 +51,8 @@ const (
 	reasonListTruncated              = "list_truncated"
 )
 
+const startSetsAnyParamHint = "krci pipelinerun start sets any parameter."
+
 const triggerTemplateFormat = "no usable build TriggerTemplate for project '%[1]s' (platform misconfiguration)"
 
 // buildReasons renders format and hint with the args of buildReasonArgs:
@@ -59,7 +61,7 @@ var buildReasons = reasonTable{
 	reasonManagedParamOverride: {
 		sentinel: ErrManagedParam,
 		format:   "%[3]s",
-		hint:     "krci pipelinerun start sets any parameter.",
+		hint:     startSetsAnyParamHint,
 	},
 	reasonProjectNotFound: {
 		sentinel: ErrProjectNotFound,

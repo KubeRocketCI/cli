@@ -14,7 +14,7 @@ const (
 )
 
 // DryRunFlagUsage and OutputFlagUsage are the help texts for `--dry-run` and
-// `-o` of `pipelinerun start` and `project build`.
+// `-o` of the commands that create a run.
 const (
 	DryRunFlagUsage = "Render the would-be PipelineRun without creating it " +
 		"(YAML by default; -o json wraps it in the JSON envelope)"

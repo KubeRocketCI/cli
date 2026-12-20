@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "reason": "pipeline_not_found",
+    "message": "The namespace ns has no Pipeline my-app-build-semver."
+  }
+}

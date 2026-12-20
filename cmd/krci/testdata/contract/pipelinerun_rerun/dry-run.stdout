@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1",
+  "data": {
+    "apiVersion": "tekton.dev/v1",
+    "kind": "PipelineRun",
+    "metadata": {
+      "labels": {
+        "dashboard.tekton.dev/rerunOf": "build-my-app-main-f9x8y"
+      },
+      "name": "r-build-my-app-main-f9x8y-k3m4",
+      "namespace": "ns"
+    },
+    "spec": {
+      "params": [
+        {
+          "name": "git-revision",
+          "value": "main"
+        }
+      ],
+      "pipelineRef": {
+        "name": "my-app-build-semver"
+      }
+    }
+  }
+}

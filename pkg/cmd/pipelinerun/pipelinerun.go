@@ -8,6 +8,7 @@ import (
 	"github.com/KubeRocketCI/cli/pkg/cmd/pipelinerun/get"
 	"github.com/KubeRocketCI/cli/pkg/cmd/pipelinerun/list"
 	"github.com/KubeRocketCI/cli/pkg/cmd/pipelinerun/logs"
+	"github.com/KubeRocketCI/cli/pkg/cmd/pipelinerun/rerun"
 	"github.com/KubeRocketCI/cli/pkg/cmd/pipelinerun/start"
 	"github.com/KubeRocketCI/cli/pkg/cmd/pipelinerun/stop"
 )
@@ -24,6 +25,7 @@ func NewCmdPipelineRun(f *cmdutil.Factory) *cobra.Command {
 		get.NewCmdGet(f, nil),
 		logs.NewCmdLogs(f, nil),
 		start.NewCmdStart(f, nil),
+		rerun.NewCmdRerun(f, nil),
 		stop.NewCmdStop(f, nil),
 	)
 
