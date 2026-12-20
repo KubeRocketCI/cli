@@ -32,15 +32,16 @@ func ContractVersion() string {
 
 var semver = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 
-func contractMajor(v string) (major int, ok bool) {
+func parseContract(v string) (major, minor int, ok bool) {
 	m := semver.FindStringSubmatch(v)
 	if m == nil {
-		return 0, false
+		return 0, 0, false
 	}
 
-	major, err := strconv.Atoi(m[1])
+	major, errMajor := strconv.Atoi(m[1])
+	minor, errMinor := strconv.Atoi(m[2])
 
-	return major, err == nil
+	return major, minor, errMajor == nil && errMinor == nil
 }
 
 // portalReleases maps an API contract major version to the first portal releases that serve it.
@@ -57,9 +58,10 @@ func contractLabel(major int) string {
 	return fmt.Sprintf("API contract %d.x", major)
 }
 
-// checkContractVersion does not echo a portal value that is not major.minor.patch.
+// checkContractVersion ignores the patch version. It does not echo a portal
+// value that is not major.minor.patch.
 func checkContractVersion(own, portal string) error {
-	ownMajor, ok := contractMajor(own)
+	ownMajor, ownMinor, ok := parseContract(own)
 	if !ok {
 		return newRichErr(fmt.Sprintf("krci has no valid API contract version %q", own), ErrContractVersion)
 	}
@@ -71,7 +73,7 @@ func checkContractVersion(own, portal string) error {
 			ErrContractVersion)
 	}
 
-	portalMajor, ok := contractMajor(portal)
+	portalMajor, portalMinor, ok := parseContract(portal)
 
 	switch {
 	case !ok:
@@ -87,6 +89,11 @@ func checkContractVersion(own, portal string) error {
 			"portal API contract %s does not match krci API contract %s; "+
 				"upgrade krci to a release for API contract %d.x",
 			portal, own, portalMajor), ErrContractVersion)
+	case portalMinor < ownMinor:
+		return newRichErr(fmt.Sprintf(
+			"portal API contract %s is older than krci API contract %s; "+
+				"upgrade the portal to API contract %d.%d.0 or later",
+			portal, own, ownMajor, ownMinor), ErrContractVersion)
 	default:
 		return nil
 	}

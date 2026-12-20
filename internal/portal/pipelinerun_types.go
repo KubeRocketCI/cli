@@ -73,8 +73,18 @@ type PipelineRun struct {
 	StartTime      *string `json:"startTime"`
 	CompletionTime *string `json:"completionTime"`
 	CommitSHA      *string `json:"commitSha"`
-	Origin         string  `json:"origin"`
-	PortalURL      *string `json:"portalUrl"`
+	RerunOf        *string `json:"rerunOf"`
+	AutoDeploy     bool    `json:"autoDeploy"`
+	// Versions: nil unless the run is a Deploy run with a readable payload.
+	Versions  []PipelineRunVersion `json:"versions"`
+	Origin    string               `json:"origin"`
+	PortalURL *string              `json:"portalUrl"`
+}
+
+type PipelineRunVersion struct {
+	Project      string `json:"project"`
+	Version      string `json:"version"`
+	CustomValues *bool  `json:"customValues"`
 }
 
 type PipelineRunPage struct {

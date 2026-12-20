@@ -18,6 +18,9 @@
     "startTime": "2026-01-02T10:00:00Z",
     "completionTime": null,
     "commitSha": null,
+    "rerunOf": null,
+    "autoDeploy": false,
+    "versions": null,
     "origin": "live",
     "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/my-app-release-k8s7q"
   }

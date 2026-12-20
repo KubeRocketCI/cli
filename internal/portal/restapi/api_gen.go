@@ -527,6 +527,90 @@ func (e PipelineRunLogs200JSONResponseBody4State) Valid() bool {
 	}
 }
 
+// Defines values for PipelineRunRerun201JSONResponseBody0Kind.
+const (
+	PipelineRunRerun201JSONResponseBody0KindCreated PipelineRunRerun201JSONResponseBody0Kind = "created"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunRerun201JSONResponseBody0Kind enum.
+func (e PipelineRunRerun201JSONResponseBody0Kind) Valid() bool {
+	switch e {
+	case PipelineRunRerun201JSONResponseBody0KindCreated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PipelineRunRerun201JSONResponseBody0PipelineRunOrigin.
+const (
+	PipelineRunRerun201JSONResponseBody0PipelineRunOriginArchived PipelineRunRerun201JSONResponseBody0PipelineRunOrigin = "archived"
+	PipelineRunRerun201JSONResponseBody0PipelineRunOriginLive     PipelineRunRerun201JSONResponseBody0PipelineRunOrigin = "live"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunRerun201JSONResponseBody0PipelineRunOrigin enum.
+func (e PipelineRunRerun201JSONResponseBody0PipelineRunOrigin) Valid() bool {
+	switch e {
+	case PipelineRunRerun201JSONResponseBody0PipelineRunOriginArchived:
+		return true
+	case PipelineRunRerun201JSONResponseBody0PipelineRunOriginLive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PipelineRunRerun201JSONResponseBody0PipelineRunStatus.
+const (
+	PipelineRunRerun201JSONResponseBody0PipelineRunStatusCancelled  PipelineRunRerun201JSONResponseBody0PipelineRunStatus = "Cancelled"
+	PipelineRunRerun201JSONResponseBody0PipelineRunStatusCancelling PipelineRunRerun201JSONResponseBody0PipelineRunStatus = "Cancelling"
+	PipelineRunRerun201JSONResponseBody0PipelineRunStatusFailed     PipelineRunRerun201JSONResponseBody0PipelineRunStatus = "Failed"
+	PipelineRunRerun201JSONResponseBody0PipelineRunStatusPending    PipelineRunRerun201JSONResponseBody0PipelineRunStatus = "Pending"
+	PipelineRunRerun201JSONResponseBody0PipelineRunStatusRunning    PipelineRunRerun201JSONResponseBody0PipelineRunStatus = "Running"
+	PipelineRunRerun201JSONResponseBody0PipelineRunStatusSucceeded  PipelineRunRerun201JSONResponseBody0PipelineRunStatus = "Succeeded"
+	PipelineRunRerun201JSONResponseBody0PipelineRunStatusTimeout    PipelineRunRerun201JSONResponseBody0PipelineRunStatus = "Timeout"
+	PipelineRunRerun201JSONResponseBody0PipelineRunStatusUnknown    PipelineRunRerun201JSONResponseBody0PipelineRunStatus = "Unknown"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunRerun201JSONResponseBody0PipelineRunStatus enum.
+func (e PipelineRunRerun201JSONResponseBody0PipelineRunStatus) Valid() bool {
+	switch e {
+	case PipelineRunRerun201JSONResponseBody0PipelineRunStatusCancelled:
+		return true
+	case PipelineRunRerun201JSONResponseBody0PipelineRunStatusCancelling:
+		return true
+	case PipelineRunRerun201JSONResponseBody0PipelineRunStatusFailed:
+		return true
+	case PipelineRunRerun201JSONResponseBody0PipelineRunStatusPending:
+		return true
+	case PipelineRunRerun201JSONResponseBody0PipelineRunStatusRunning:
+		return true
+	case PipelineRunRerun201JSONResponseBody0PipelineRunStatusSucceeded:
+		return true
+	case PipelineRunRerun201JSONResponseBody0PipelineRunStatusTimeout:
+		return true
+	case PipelineRunRerun201JSONResponseBody0PipelineRunStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PipelineRunRerun201JSONResponseBody1Kind.
+const (
+	PipelineRunRerun201JSONResponseBody1KindDryRun PipelineRunRerun201JSONResponseBody1Kind = "dryRun"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunRerun201JSONResponseBody1Kind enum.
+func (e PipelineRunRerun201JSONResponseBody1Kind) Valid() bool {
+	switch e {
+	case PipelineRunRerun201JSONResponseBody1KindDryRun:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectListParamsType.
 const (
 	Application    ProjectListParamsType = "application"
@@ -1421,6 +1505,12 @@ type EnvironmentGetParams struct {
 	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
 }
 
+// EnvironmentProjectsParams defines parameters for EnvironmentProjects.
+type EnvironmentProjectsParams struct {
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
 // PipelineRunListParams defines parameters for PipelineRunList.
 type PipelineRunListParams struct {
 	// Namespace Default: the default namespace of the Portal.
@@ -1485,6 +1575,9 @@ type PipelineRunStart201JSONResponseBody0 struct {
 	PipelineRun struct {
 		Author nullable.Nullable[string] `json:"author"`
 
+		// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+		AutoDeploy bool `json:"autoDeploy"`
+
 		// Branch Git branch name. For a Review run, the target Branch of the change.
 		Branch       nullable.Nullable[string] `json:"branch"`
 		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
@@ -1509,6 +1602,9 @@ type PipelineRunStart201JSONResponseBody0 struct {
 		PortalUrl nullable.Nullable[string]                             `json:"portalUrl"`
 		Project   nullable.Nullable[string]                             `json:"project"`
 
+		// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+		RerunOf nullable.Nullable[string] `json:"rerunOf"`
+
 		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
 		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
 		StartTime    nullable.Nullable[string] `json:"startTime"`
@@ -1516,6 +1612,16 @@ type PipelineRunStart201JSONResponseBody0 struct {
 		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 		Status PipelineRunStart201JSONResponseBody0PipelineRunStatus `json:"status"`
 		Type   nullable.Nullable[string]                             `json:"type"`
+
+		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+		Versions nullable.Nullable[struct {
+			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+			CustomValues nullable.Nullable[bool] `json:"customValues"`
+			Project      string                  `json:"project"`
+
+			// Version The `imageTag` of the payload entry.
+			Version string `json:"version"`
+		}] `json:"versions"`
 	} `json:"pipelineRun"`
 }
 
@@ -1673,6 +1779,94 @@ type PipelineRunLogs200JSONResponseBody struct {
 	union json.RawMessage
 }
 
+// PipelineRunRerunJSONBody defines body for PipelineRunRerun for application/json ContentType.
+type PipelineRunRerunJSONBody struct {
+	DryRun *bool `json:"dryRun,omitempty"`
+
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string            `json:"namespace,omitempty"`
+	Params    *map[string]string `json:"params,omitempty"`
+}
+
+// PipelineRunRerun201JSONResponseBody0 defines model for PipelineRunRerun201JSONResponseBody.0.
+type PipelineRunRerun201JSONResponseBody0 struct {
+	Kind        PipelineRunRerun201JSONResponseBody0Kind `json:"kind"`
+	PipelineRun struct {
+		Author nullable.Nullable[string] `json:"author"`
+
+		// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+		AutoDeploy bool `json:"autoDeploy"`
+
+		// Branch Git branch name. For a Review run, the target Branch of the change.
+		Branch       nullable.Nullable[string] `json:"branch"`
+		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
+		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
+
+		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+		CommitSha      nullable.Nullable[string] `json:"commitSha"`
+		CompletionTime nullable.Nullable[string] `json:"completionTime"`
+
+		// Deployment The Deployment of a deploy or clean run.
+		Deployment nullable.Nullable[string] `json:"deployment"`
+
+		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+		Environment nullable.Nullable[string] `json:"environment"`
+		Message     nullable.Nullable[string] `json:"message"`
+		Name        string                    `json:"name"`
+		Namespace   string                    `json:"namespace"`
+
+		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
+		Origin    PipelineRunRerun201JSONResponseBody0PipelineRunOrigin `json:"origin"`
+		Pipeline  nullable.Nullable[string]                             `json:"pipeline"`
+		PortalUrl nullable.Nullable[string]                             `json:"portalUrl"`
+		Project   nullable.Nullable[string]                             `json:"project"`
+
+		// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+		RerunOf nullable.Nullable[string] `json:"rerunOf"`
+
+		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+		StartTime    nullable.Nullable[string] `json:"startTime"`
+
+		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
+		Status PipelineRunRerun201JSONResponseBody0PipelineRunStatus `json:"status"`
+		Type   nullable.Nullable[string]                             `json:"type"`
+
+		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+		Versions nullable.Nullable[struct {
+			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+			CustomValues nullable.Nullable[bool] `json:"customValues"`
+			Project      string                  `json:"project"`
+
+			// Version The `imageTag` of the payload entry.
+			Version string `json:"version"`
+		}] `json:"versions"`
+	} `json:"pipelineRun"`
+}
+
+// PipelineRunRerun201JSONResponseBody0Kind defines model for PipelineRunRerun201JSONResponseBody.0.Kind.
+type PipelineRunRerun201JSONResponseBody0Kind string
+
+// PipelineRunRerun201JSONResponseBody0PipelineRunOrigin defines model for PipelineRunRerun201JSONResponseBody.0.PipelineRun.Origin.
+type PipelineRunRerun201JSONResponseBody0PipelineRunOrigin string
+
+// PipelineRunRerun201JSONResponseBody0PipelineRunStatus defines model for PipelineRunRerun201JSONResponseBody.0.PipelineRun.Status.
+type PipelineRunRerun201JSONResponseBody0PipelineRunStatus string
+
+// PipelineRunRerun201JSONResponseBody1 defines model for PipelineRunRerun201JSONResponseBody.1.
+type PipelineRunRerun201JSONResponseBody1 struct {
+	Kind     PipelineRunRerun201JSONResponseBody1Kind `json:"kind"`
+	Manifest map[string]any                           `json:"manifest"`
+}
+
+// PipelineRunRerun201JSONResponseBody1Kind defines model for PipelineRunRerun201JSONResponseBody.1.Kind.
+type PipelineRunRerun201JSONResponseBody1Kind string
+
+// PipelineRunRerun201JSONResponseBody defines the 201 response body for PipelineRunRerun for application/json ContentType.
+type PipelineRunRerun201JSONResponseBody struct {
+	union json.RawMessage
+}
+
 // ProjectListParams defines parameters for ProjectList.
 type ProjectListParams struct {
 	// Namespace Default: the default namespace of the Portal.
@@ -1751,6 +1945,9 @@ type PipelineRunBuild201JSONResponseBody0 struct {
 	PipelineRun struct {
 		Author nullable.Nullable[string] `json:"author"`
 
+		// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+		AutoDeploy bool `json:"autoDeploy"`
+
 		// Branch Git branch name. For a Review run, the target Branch of the change.
 		Branch       nullable.Nullable[string] `json:"branch"`
 		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
@@ -1775,6 +1972,9 @@ type PipelineRunBuild201JSONResponseBody0 struct {
 		PortalUrl nullable.Nullable[string]                             `json:"portalUrl"`
 		Project   nullable.Nullable[string]                             `json:"project"`
 
+		// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+		RerunOf nullable.Nullable[string] `json:"rerunOf"`
+
 		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
 		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
 		StartTime    nullable.Nullable[string] `json:"startTime"`
@@ -1782,6 +1982,16 @@ type PipelineRunBuild201JSONResponseBody0 struct {
 		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 		Status PipelineRunBuild201JSONResponseBody0PipelineRunStatus `json:"status"`
 		Type   nullable.Nullable[string]                             `json:"type"`
+
+		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+		Versions nullable.Nullable[struct {
+			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+			CustomValues nullable.Nullable[bool] `json:"customValues"`
+			Project      string                  `json:"project"`
+
+			// Version The `imageTag` of the payload entry.
+			Version string `json:"version"`
+		}] `json:"versions"`
 	} `json:"pipelineRun"`
 }
 
@@ -2223,6 +2433,9 @@ type PipelineRunStartJSONRequestBody PipelineRunStartJSONBody
 
 // PipelineRunUpdateJSONRequestBody defines body for PipelineRunUpdate for application/json ContentType.
 type PipelineRunUpdateJSONRequestBody PipelineRunUpdateJSONBody
+
+// PipelineRunRerunJSONRequestBody defines body for PipelineRunRerun for application/json ContentType.
+type PipelineRunRerunJSONRequestBody PipelineRunRerunJSONBody
 
 // BranchCreateJSONRequestBody defines body for BranchCreate for application/json ContentType.
 type BranchCreateJSONRequestBody BranchCreateJSONBody
@@ -5281,6 +5494,68 @@ func (t *PipelineRunLogs200JSONResponseBody) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsPipelineRunRerun201JSONResponseBody0 returns the union data inside the PipelineRunRerun201JSONResponseBody as a PipelineRunRerun201JSONResponseBody0
+func (t PipelineRunRerun201JSONResponseBody) AsPipelineRunRerun201JSONResponseBody0() (PipelineRunRerun201JSONResponseBody0, error) {
+	var body PipelineRunRerun201JSONResponseBody0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPipelineRunRerun201JSONResponseBody0 overwrites any union data inside the PipelineRunRerun201JSONResponseBody as the provided PipelineRunRerun201JSONResponseBody0
+func (t *PipelineRunRerun201JSONResponseBody) FromPipelineRunRerun201JSONResponseBody0(v PipelineRunRerun201JSONResponseBody0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergePipelineRunRerun201JSONResponseBody0 performs a merge with any union data inside the PipelineRunRerun201JSONResponseBody, using the provided PipelineRunRerun201JSONResponseBody0
+func (t *PipelineRunRerun201JSONResponseBody) MergePipelineRunRerun201JSONResponseBody0(v PipelineRunRerun201JSONResponseBody0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPipelineRunRerun201JSONResponseBody1 returns the union data inside the PipelineRunRerun201JSONResponseBody as a PipelineRunRerun201JSONResponseBody1
+func (t PipelineRunRerun201JSONResponseBody) AsPipelineRunRerun201JSONResponseBody1() (PipelineRunRerun201JSONResponseBody1, error) {
+	var body PipelineRunRerun201JSONResponseBody1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPipelineRunRerun201JSONResponseBody1 overwrites any union data inside the PipelineRunRerun201JSONResponseBody as the provided PipelineRunRerun201JSONResponseBody1
+func (t *PipelineRunRerun201JSONResponseBody) FromPipelineRunRerun201JSONResponseBody1(v PipelineRunRerun201JSONResponseBody1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergePipelineRunRerun201JSONResponseBody1 performs a merge with any union data inside the PipelineRunRerun201JSONResponseBody, using the provided PipelineRunRerun201JSONResponseBody1
+func (t *PipelineRunRerun201JSONResponseBody) MergePipelineRunRerun201JSONResponseBody1(v PipelineRunRerun201JSONResponseBody1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PipelineRunRerun201JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PipelineRunRerun201JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPipelineRunBuild201JSONResponseBody0 returns the union data inside the PipelineRunBuild201JSONResponseBody as a PipelineRunBuild201JSONResponseBody0
 func (t PipelineRunBuild201JSONResponseBody) AsPipelineRunBuild201JSONResponseBody0() (PipelineRunBuild201JSONResponseBody0, error) {
 	var body PipelineRunBuild201JSONResponseBody0
@@ -5443,6 +5718,11 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/deployments/{deployment}/environments/{environment} (the `EnvironmentGet` operationId).
 	EnvironmentGet(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// EnvironmentProjects Read the deployed state of an Environment: one row for each Project of the Deployment, by name, with the Deployed version, the health and the sync of its Argo CD application, the Version source, the Latest version and the Stable version
+	//
+	// Corresponds with GET /v1/deployments/{deployment}/environments/{environment}/projects (the `EnvironmentProjects` operationId).
+	EnvironmentProjects(ctx context.Context, deployment string, environment string, params *EnvironmentProjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PipelineRunList Find PipelineRuns, live and archived, newest first
 	//
 	// Corresponds with GET /v1/pipelineruns (the `PipelineRunList` operationId).
@@ -5489,6 +5769,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v1/pipelineruns/{name}/logs (the `PipelineRunLogs` operationId).
 	PipelineRunLogs(ctx context.Context, name string, params *PipelineRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PipelineRunRerunWithBody Create a Rerun of a PipelineRun
+	//
+	// Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/pipelineruns/{name}/reruns (the `PipelineRunRerun` operationId).
+	PipelineRunRerunWithBody(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PipelineRunRerun Create a Rerun of a PipelineRun
+	//
+	// Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/pipelineruns/{name}/reruns (the `PipelineRunRerun` operationId).
+	PipelineRunRerun(ctx context.Context, name string, body PipelineRunRerunJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ProjectList List the Projects of a namespace, sorted by name
 	//
@@ -5697,6 +5995,21 @@ func (c *Client) EnvironmentGet(ctx context.Context, deployment string, environm
 	return c.Client.Do(req)
 }
 
+// EnvironmentProjects Read the deployed state of an Environment: one row for each Project of the Deployment, by name, with the Deployed version, the health and the sync of its Argo CD application, the Version source, the Latest version and the Stable version
+//
+// Corresponds with GET /v1/deployments/{deployment}/environments/{environment}/projects (the `EnvironmentProjects` operationId).
+func (c *Client) EnvironmentProjects(ctx context.Context, deployment string, environment string, params *EnvironmentProjectsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEnvironmentProjectsRequest(c.Server, deployment, environment, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // PipelineRunList Find PipelineRuns, live and archived, newest first
 //
 // Corresponds with GET /v1/pipelineruns (the `PipelineRunList` operationId).
@@ -5804,6 +6117,44 @@ func (c *Client) PipelineRunUpdate(ctx context.Context, name string, body Pipeli
 // Corresponds with GET /v1/pipelineruns/{name}/logs (the `PipelineRunLogs` operationId).
 func (c *Client) PipelineRunLogs(ctx context.Context, name string, params *PipelineRunLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPipelineRunLogsRequest(c.Server, name, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PipelineRunRerunWithBody Create a Rerun of a PipelineRun
+//
+// Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/pipelineruns/{name}/reruns (the `PipelineRunRerun` operationId).
+func (c *Client) PipelineRunRerunWithBody(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineRunRerunRequestWithBody(c.Server, name, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PipelineRunRerun Create a Rerun of a PipelineRun
+//
+// Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/pipelineruns/{name}/reruns (the `PipelineRunRerun` operationId).
+func (c *Client) PipelineRunRerun(ctx context.Context, name string, body PipelineRunRerunJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineRunRerunRequest(c.Server, name, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6480,6 +6831,74 @@ func NewEnvironmentGetRequest(server string, deployment string, environment stri
 	return req, nil
 }
 
+// NewEnvironmentProjectsRequest constructs an http.Request for the EnvironmentProjects method
+func NewEnvironmentProjectsRequest(server string, deployment string, environment string, params *EnvironmentProjectsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deployment", deployment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/deployments/" + pathParam0 + "/environments/" + pathParam1 + "/projects"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "namespace", *params.Namespace, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewPipelineRunListRequest constructs an http.Request for the PipelineRunList method
 func NewPipelineRunListRequest(server string, params *PipelineRunListParams) (*http.Request, error) {
 	var err error
@@ -6915,6 +7334,53 @@ func NewPipelineRunLogsRequest(server string, name string, params *PipelineRunLo
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewPipelineRunRerunRequest calls the generic PipelineRunRerun builder with application/json body
+func NewPipelineRunRerunRequest(server string, name string, body PipelineRunRerunJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPipelineRunRerunRequestWithBody(server, name, "application/json", bodyReader)
+}
+
+// NewPipelineRunRerunRequestWithBody constructs an http.Request for the PipelineRunRerun method, with any body, and a specified content type
+func NewPipelineRunRerunRequestWithBody(server string, name string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/pipelineruns/" + pathParam0 + "/reruns"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -8242,6 +8708,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/deployments/{deployment}/environments/{environment} (the `EnvironmentGet` operationId).
 	EnvironmentGetWithResponse(ctx context.Context, deployment string, environment string, params *EnvironmentGetParams, reqEditors ...RequestEditorFn) (*EnvironmentGetResponse, error)
 
+	// EnvironmentProjectsWithResponse Read the deployed state of an Environment: one row for each Project of the Deployment, by name, with the Deployed version, the health and the sync of its Argo CD application, the Version source, the Latest version and the Stable version
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/deployments/{deployment}/environments/{environment}/projects (the `EnvironmentProjects` operationId).
+	EnvironmentProjectsWithResponse(ctx context.Context, deployment string, environment string, params *EnvironmentProjectsParams, reqEditors ...RequestEditorFn) (*EnvironmentProjectsResponse, error)
+
 	// PipelineRunListWithResponse Find PipelineRuns, live and archived, newest first
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -8294,6 +8767,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1/pipelineruns/{name}/logs (the `PipelineRunLogs` operationId).
 	PipelineRunLogsWithResponse(ctx context.Context, name string, params *PipelineRunLogsParams, reqEditors ...RequestEditorFn) (*PipelineRunLogsResponse, error)
+
+	// PipelineRunRerunWithBodyWithResponse Create a Rerun of a PipelineRun
+	//
+	// Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/pipelineruns/{name}/reruns (the `PipelineRunRerun` operationId).
+	PipelineRunRerunWithBodyWithResponse(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunRerunResponse, error)
+
+	// PipelineRunRerunWithResponse Create a Rerun of a PipelineRun
+	//
+	// Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/pipelineruns/{name}/reruns (the `PipelineRunRerun` operationId).
+	PipelineRunRerunWithResponse(ctx context.Context, name string, body PipelineRunRerunJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunRerunResponse, error)
 
 	// ProjectListWithResponse List the Projects of a namespace, sorted by name
 	//
@@ -9157,6 +9648,206 @@ func (r EnvironmentGetResponse) ContentType() string {
 	return ""
 }
 
+type EnvironmentProjectsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Items One row for each Project of the Deployment, by name.
+		Items []struct {
+			// ArgocdUrl Link to the Argo CD page of the application. Null with no application, no Argo CD QuickLink, or a QuickLink with no usable URL.
+			ArgocdUrl  nullable.Nullable[string] `json:"argocdUrl"`
+			Conditions []struct {
+				LastTransitionTime nullable.Nullable[string] `json:"lastTransitionTime"`
+				Message            string                    `json:"message"`
+
+				// Type The Argo CD condition type, for example `ComparisonError`.
+				Type string `json:"type"`
+			} `json:"conditions"`
+
+			// CustomValues True when the Argo CD application has more than one source.
+			CustomValues bool `json:"customValues"`
+
+			// Deployed False when the Project has no Argo CD application, or the application names no version.
+			Deployed bool `json:"deployed"`
+
+			// DeployedAt The finish time of the last Argo CD operation.
+			DeployedAt nullable.Nullable[string] `json:"deployedAt"`
+
+			// DeployedVersion The Version that Argo CD is told to run. Null when `deployed` is false.
+			DeployedVersion nullable.Nullable[string] `json:"deployedVersion"`
+
+			// Health `status.health.status` of the Argo CD application, as Argo CD reports it. Values that Argo CD writes: `Healthy`, `Progressing`, `Degraded`, `Suspended`, `Missing`, `Unknown`.
+			Health nullable.Nullable[string] `json:"health"`
+
+			// ImageDigest The digest in `status.summary.images` for the image of the Project. Null when Argo CD reports none.
+			ImageDigest nullable.Nullable[string] `json:"imageDigest"`
+
+			// IngressUrls The external URLs that Argo CD reports. No URL of an HTTPRoute that a Gateway serves.
+			IngressUrls []string `json:"ingressUrls"`
+
+			// LatestVersion The newest Version of the Version source. Null when the source has none.
+			LatestVersion nullable.Nullable[string] `json:"latestVersion"`
+
+			// Operation The last Argo CD operation. Null when Argo CD ran none.
+			Operation nullable.Nullable[struct {
+				// FinishedAt Null while the operation runs.
+				FinishedAt nullable.Nullable[string] `json:"finishedAt"`
+				Message    nullable.Nullable[string] `json:"message"`
+
+				// Phase `phase` of the Argo CD operation, as Argo CD reports it. Values that Argo CD writes: `Running`, `Succeeded`, `Failed`, `Error`, `Terminating`.
+				Phase     nullable.Nullable[string] `json:"phase"`
+				StartedAt nullable.Nullable[string] `json:"startedAt"`
+			}] `json:"operation"`
+			Project string `json:"project"`
+
+			// StableVersion The newest Version that this Environment promoted. Null when it promoted none.
+			StableVersion nullable.Nullable[string] `json:"stableVersion"`
+
+			// Sync `status.sync.status` of the Argo CD application, as Argo CD reports it. Values that Argo CD writes: `Synced`, `OutOfSync`, `Unknown`.
+			Sync          nullable.Nullable[string] `json:"sync"`
+			VersionSource nullable.Nullable[struct {
+				// Branch The Git branch name of the Branch that the Project is built from.
+				Branch *string `json:"branch,omitempty"`
+
+				// Environment The name of the previous Environment, whose Stable versions the Project takes.
+				Environment *string `json:"environment,omitempty"`
+			}] `json:"versionSource"`
+		} `json:"items"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ErrorBADREQUEST
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *ErrorUNAUTHORIZED
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ErrorFORBIDDEN
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ErrorNOTFOUND
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EnvironmentProjectsResponse) GetJSON200() *struct {
+	// Items One row for each Project of the Deployment, by name.
+	Items []struct {
+		// ArgocdUrl Link to the Argo CD page of the application. Null with no application, no Argo CD QuickLink, or a QuickLink with no usable URL.
+		ArgocdUrl  nullable.Nullable[string] `json:"argocdUrl"`
+		Conditions []struct {
+			LastTransitionTime nullable.Nullable[string] `json:"lastTransitionTime"`
+			Message            string                    `json:"message"`
+
+			// Type The Argo CD condition type, for example `ComparisonError`.
+			Type string `json:"type"`
+		} `json:"conditions"`
+
+		// CustomValues True when the Argo CD application has more than one source.
+		CustomValues bool `json:"customValues"`
+
+		// Deployed False when the Project has no Argo CD application, or the application names no version.
+		Deployed bool `json:"deployed"`
+
+		// DeployedAt The finish time of the last Argo CD operation.
+		DeployedAt nullable.Nullable[string] `json:"deployedAt"`
+
+		// DeployedVersion The Version that Argo CD is told to run. Null when `deployed` is false.
+		DeployedVersion nullable.Nullable[string] `json:"deployedVersion"`
+
+		// Health `status.health.status` of the Argo CD application, as Argo CD reports it. Values that Argo CD writes: `Healthy`, `Progressing`, `Degraded`, `Suspended`, `Missing`, `Unknown`.
+		Health nullable.Nullable[string] `json:"health"`
+
+		// ImageDigest The digest in `status.summary.images` for the image of the Project. Null when Argo CD reports none.
+		ImageDigest nullable.Nullable[string] `json:"imageDigest"`
+
+		// IngressUrls The external URLs that Argo CD reports. No URL of an HTTPRoute that a Gateway serves.
+		IngressUrls []string `json:"ingressUrls"`
+
+		// LatestVersion The newest Version of the Version source. Null when the source has none.
+		LatestVersion nullable.Nullable[string] `json:"latestVersion"`
+
+		// Operation The last Argo CD operation. Null when Argo CD ran none.
+		Operation nullable.Nullable[struct {
+			// FinishedAt Null while the operation runs.
+			FinishedAt nullable.Nullable[string] `json:"finishedAt"`
+			Message    nullable.Nullable[string] `json:"message"`
+
+			// Phase `phase` of the Argo CD operation, as Argo CD reports it. Values that Argo CD writes: `Running`, `Succeeded`, `Failed`, `Error`, `Terminating`.
+			Phase     nullable.Nullable[string] `json:"phase"`
+			StartedAt nullable.Nullable[string] `json:"startedAt"`
+		}] `json:"operation"`
+		Project string `json:"project"`
+
+		// StableVersion The newest Version that this Environment promoted. Null when it promoted none.
+		StableVersion nullable.Nullable[string] `json:"stableVersion"`
+
+		// Sync `status.sync.status` of the Argo CD application, as Argo CD reports it. Values that Argo CD writes: `Synced`, `OutOfSync`, `Unknown`.
+		Sync          nullable.Nullable[string] `json:"sync"`
+		VersionSource nullable.Nullable[struct {
+			// Branch The Git branch name of the Branch that the Project is built from.
+			Branch *string `json:"branch,omitempty"`
+
+			// Environment The name of the previous Environment, whose Stable versions the Project takes.
+			Environment *string `json:"environment,omitempty"`
+		}] `json:"versionSource"`
+	} `json:"items"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r EnvironmentProjectsResponse) GetJSON400() *ErrorBADREQUEST {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r EnvironmentProjectsResponse) GetJSON401() *ErrorUNAUTHORIZED {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r EnvironmentProjectsResponse) GetJSON403() *ErrorFORBIDDEN {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r EnvironmentProjectsResponse) GetJSON404() *ErrorNOTFOUND {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r EnvironmentProjectsResponse) GetJSON500() *ErrorINTERNALSERVERERROR {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r EnvironmentProjectsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EnvironmentProjectsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EnvironmentProjectsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EnvironmentProjectsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PipelineRunListResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9168,6 +9859,9 @@ type PipelineRunListResponse struct {
 		// Items Live and archived PipelineRuns, one item for each name, newest first: a live run by its creation time, an archived run by the end of its first Task, so a run of an older Revision can come first. With `project`, `changeNumber` and type `review`, the run of a Revision is the item with its head SHA in `commitSha`. An empty list has two causes: the run does not exist yet, or a filter value is wrong.
 		Items []struct {
 			Author nullable.Nullable[string] `json:"author"`
+
+			// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+			AutoDeploy bool `json:"autoDeploy"`
 
 			// Branch Git branch name. For a Review run, the target Branch of the change.
 			Branch       nullable.Nullable[string] `json:"branch"`
@@ -9193,6 +9887,9 @@ type PipelineRunListResponse struct {
 			PortalUrl nullable.Nullable[string]                     `json:"portalUrl"`
 			Project   nullable.Nullable[string]                     `json:"project"`
 
+			// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+			RerunOf nullable.Nullable[string] `json:"rerunOf"`
+
 			// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
 			SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
 			StartTime    nullable.Nullable[string] `json:"startTime"`
@@ -9200,6 +9897,16 @@ type PipelineRunListResponse struct {
 			// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 			Status PipelineRunList200JSONResponseBodyItemsStatus `json:"status"`
 			Type   nullable.Nullable[string]                     `json:"type"`
+
+			// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+			Versions nullable.Nullable[struct {
+				// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+				CustomValues nullable.Nullable[bool] `json:"customValues"`
+				Project      string                  `json:"project"`
+
+				// Version The `imageTag` of the payload entry.
+				Version string `json:"version"`
+			}] `json:"versions"`
 		} `json:"items"`
 
 		// NextCursor Null at the end of the list.
@@ -9228,6 +9935,9 @@ func (r PipelineRunListResponse) GetJSON200() *struct {
 	Items []struct {
 		Author nullable.Nullable[string] `json:"author"`
 
+		// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+		AutoDeploy bool `json:"autoDeploy"`
+
 		// Branch Git branch name. For a Review run, the target Branch of the change.
 		Branch       nullable.Nullable[string] `json:"branch"`
 		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
@@ -9252,6 +9962,9 @@ func (r PipelineRunListResponse) GetJSON200() *struct {
 		PortalUrl nullable.Nullable[string]                     `json:"portalUrl"`
 		Project   nullable.Nullable[string]                     `json:"project"`
 
+		// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+		RerunOf nullable.Nullable[string] `json:"rerunOf"`
+
 		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
 		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
 		StartTime    nullable.Nullable[string] `json:"startTime"`
@@ -9259,6 +9972,16 @@ func (r PipelineRunListResponse) GetJSON200() *struct {
 		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 		Status PipelineRunList200JSONResponseBodyItemsStatus `json:"status"`
 		Type   nullable.Nullable[string]                     `json:"type"`
+
+		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+		Versions nullable.Nullable[struct {
+			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+			CustomValues nullable.Nullable[bool] `json:"customValues"`
+			Project      string                  `json:"project"`
+
+			// Version The `imageTag` of the payload entry.
+			Version string `json:"version"`
+		}] `json:"versions"`
 	} `json:"items"`
 
 	// NextCursor Null at the end of the list.
@@ -9409,6 +10132,9 @@ type PipelineRunGetResponse struct {
 	JSON200 *struct {
 		Author nullable.Nullable[string] `json:"author"`
 
+		// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+		AutoDeploy bool `json:"autoDeploy"`
+
 		// Branch Git branch name. For a Review run, the target Branch of the change.
 		Branch       nullable.Nullable[string] `json:"branch"`
 		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
@@ -9442,7 +10168,10 @@ type PipelineRunGetResponse struct {
 		Pipeline  nullable.Nullable[string]               `json:"pipeline"`
 		PortalUrl nullable.Nullable[string]               `json:"portalUrl"`
 		Project   nullable.Nullable[string]               `json:"project"`
-		Results   []struct {
+
+		// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+		RerunOf nullable.Nullable[string] `json:"rerunOf"`
+		Results []struct {
 			Name string `json:"name"`
 
 			// Value An array or object value is JSON text.
@@ -9477,6 +10206,16 @@ type PipelineRunGetResponse struct {
 			} `json:"steps"`
 		} `json:"tasks"`
 		Type nullable.Nullable[string] `json:"type"`
+
+		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+		Versions nullable.Nullable[struct {
+			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+			CustomValues nullable.Nullable[bool] `json:"customValues"`
+			Project      string                  `json:"project"`
+
+			// Version The `imageTag` of the payload entry.
+			Version string `json:"version"`
+		}] `json:"versions"`
 	}
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *ErrorBADREQUEST
@@ -9495,6 +10234,9 @@ type PipelineRunGetResponse struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r PipelineRunGetResponse) GetJSON200() *struct {
 	Author nullable.Nullable[string] `json:"author"`
+
+	// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+	AutoDeploy bool `json:"autoDeploy"`
 
 	// Branch Git branch name. For a Review run, the target Branch of the change.
 	Branch       nullable.Nullable[string] `json:"branch"`
@@ -9529,7 +10271,10 @@ func (r PipelineRunGetResponse) GetJSON200() *struct {
 	Pipeline  nullable.Nullable[string]               `json:"pipeline"`
 	PortalUrl nullable.Nullable[string]               `json:"portalUrl"`
 	Project   nullable.Nullable[string]               `json:"project"`
-	Results   []struct {
+
+	// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+	RerunOf nullable.Nullable[string] `json:"rerunOf"`
+	Results []struct {
 		Name string `json:"name"`
 
 		// Value An array or object value is JSON text.
@@ -9564,6 +10309,16 @@ func (r PipelineRunGetResponse) GetJSON200() *struct {
 		} `json:"steps"`
 	} `json:"tasks"`
 	Type nullable.Nullable[string] `json:"type"`
+
+	// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+	Versions nullable.Nullable[struct {
+		// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+		CustomValues nullable.Nullable[bool] `json:"customValues"`
+		Project      string                  `json:"project"`
+
+		// Version The `imageTag` of the payload entry.
+		Version string `json:"version"`
+	}] `json:"versions"`
 } {
 	return r.JSON200
 }
@@ -9776,6 +10531,96 @@ func (r PipelineRunLogsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PipelineRunLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PipelineRunRerunResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *PipelineRunRerun201JSONResponseBody
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ErrorBADREQUEST
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *ErrorUNAUTHORIZED
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ErrorFORBIDDEN
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ErrorNOTFOUND
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *ErrorCONFLICT
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ErrorINTERNALSERVERERROR
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *ErrorSERVICEUNAVAILABLE
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r PipelineRunRerunResponse) GetJSON201() *PipelineRunRerun201JSONResponseBody {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PipelineRunRerunResponse) GetJSON400() *ErrorBADREQUEST {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PipelineRunRerunResponse) GetJSON401() *ErrorUNAUTHORIZED {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PipelineRunRerunResponse) GetJSON403() *ErrorFORBIDDEN {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PipelineRunRerunResponse) GetJSON404() *ErrorNOTFOUND {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PipelineRunRerunResponse) GetJSON409() *ErrorCONFLICT {
+	return r.JSON409
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PipelineRunRerunResponse) GetJSON500() *ErrorINTERNALSERVERERROR {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r PipelineRunRerunResponse) GetJSON503() *ErrorSERVICEUNAVAILABLE {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r PipelineRunRerunResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PipelineRunRerunResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PipelineRunRerunResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PipelineRunRerunResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11768,6 +12613,19 @@ func (c *ClientWithResponses) EnvironmentGetWithResponse(ctx context.Context, de
 	return ParseEnvironmentGetResponse(rsp)
 }
 
+// EnvironmentProjectsWithResponse Read the deployed state of an Environment: one row for each Project of the Deployment, by name, with the Deployed version, the health and the sync of its Argo CD application, the Version source, the Latest version and the Stable version
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/deployments/{deployment}/environments/{environment}/projects (the `EnvironmentProjects` operationId).
+func (c *ClientWithResponses) EnvironmentProjectsWithResponse(ctx context.Context, deployment string, environment string, params *EnvironmentProjectsParams, reqEditors ...RequestEditorFn) (*EnvironmentProjectsResponse, error) {
+	rsp, err := c.EnvironmentProjects(ctx, deployment, environment, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEnvironmentProjectsResponse(rsp)
+}
+
 // PipelineRunListWithResponse Find PipelineRuns, live and archived, newest first
 //
 // Returns a wrapper object for the known response body format(s).
@@ -11861,6 +12719,36 @@ func (c *ClientWithResponses) PipelineRunLogsWithResponse(ctx context.Context, n
 		return nil, err
 	}
 	return ParsePipelineRunLogsResponse(rsp)
+}
+
+// PipelineRunRerunWithBodyWithResponse Create a Rerun of a PipelineRun
+//
+// Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/pipelineruns/{name}/reruns (the `PipelineRunRerun` operationId).
+func (c *ClientWithResponses) PipelineRunRerunWithBodyWithResponse(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineRunRerunResponse, error) {
+	rsp, err := c.PipelineRunRerunWithBody(ctx, name, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineRunRerunResponse(rsp)
+}
+
+// PipelineRunRerunWithResponse Create a Rerun of a PipelineRun
+//
+// Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/pipelineruns/{name}/reruns (the `PipelineRunRerun` operationId).
+func (c *ClientWithResponses) PipelineRunRerunWithResponse(ctx context.Context, name string, body PipelineRunRerunJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunRerunResponse, error) {
+	rsp, err := c.PipelineRunRerun(ctx, name, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineRunRerunResponse(rsp)
 }
 
 // ProjectListWithResponse List the Projects of a namespace, sorted by name
@@ -12601,6 +13489,129 @@ func ParseEnvironmentGetResponse(rsp *http.Response) (*EnvironmentGetResponse, e
 	return response, nil
 }
 
+// ParseEnvironmentProjectsResponse parses an HTTP response from a EnvironmentProjectsWithResponse call
+func ParseEnvironmentProjectsResponse(rsp *http.Response) (*EnvironmentProjectsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EnvironmentProjectsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Items One row for each Project of the Deployment, by name.
+			Items []struct {
+				// ArgocdUrl Link to the Argo CD page of the application. Null with no application, no Argo CD QuickLink, or a QuickLink with no usable URL.
+				ArgocdUrl  nullable.Nullable[string] `json:"argocdUrl"`
+				Conditions []struct {
+					LastTransitionTime nullable.Nullable[string] `json:"lastTransitionTime"`
+					Message            string                    `json:"message"`
+
+					// Type The Argo CD condition type, for example `ComparisonError`.
+					Type string `json:"type"`
+				} `json:"conditions"`
+
+				// CustomValues True when the Argo CD application has more than one source.
+				CustomValues bool `json:"customValues"`
+
+				// Deployed False when the Project has no Argo CD application, or the application names no version.
+				Deployed bool `json:"deployed"`
+
+				// DeployedAt The finish time of the last Argo CD operation.
+				DeployedAt nullable.Nullable[string] `json:"deployedAt"`
+
+				// DeployedVersion The Version that Argo CD is told to run. Null when `deployed` is false.
+				DeployedVersion nullable.Nullable[string] `json:"deployedVersion"`
+
+				// Health `status.health.status` of the Argo CD application, as Argo CD reports it. Values that Argo CD writes: `Healthy`, `Progressing`, `Degraded`, `Suspended`, `Missing`, `Unknown`.
+				Health nullable.Nullable[string] `json:"health"`
+
+				// ImageDigest The digest in `status.summary.images` for the image of the Project. Null when Argo CD reports none.
+				ImageDigest nullable.Nullable[string] `json:"imageDigest"`
+
+				// IngressUrls The external URLs that Argo CD reports. No URL of an HTTPRoute that a Gateway serves.
+				IngressUrls []string `json:"ingressUrls"`
+
+				// LatestVersion The newest Version of the Version source. Null when the source has none.
+				LatestVersion nullable.Nullable[string] `json:"latestVersion"`
+
+				// Operation The last Argo CD operation. Null when Argo CD ran none.
+				Operation nullable.Nullable[struct {
+					// FinishedAt Null while the operation runs.
+					FinishedAt nullable.Nullable[string] `json:"finishedAt"`
+					Message    nullable.Nullable[string] `json:"message"`
+
+					// Phase `phase` of the Argo CD operation, as Argo CD reports it. Values that Argo CD writes: `Running`, `Succeeded`, `Failed`, `Error`, `Terminating`.
+					Phase     nullable.Nullable[string] `json:"phase"`
+					StartedAt nullable.Nullable[string] `json:"startedAt"`
+				}] `json:"operation"`
+				Project string `json:"project"`
+
+				// StableVersion The newest Version that this Environment promoted. Null when it promoted none.
+				StableVersion nullable.Nullable[string] `json:"stableVersion"`
+
+				// Sync `status.sync.status` of the Argo CD application, as Argo CD reports it. Values that Argo CD writes: `Synced`, `OutOfSync`, `Unknown`.
+				Sync          nullable.Nullable[string] `json:"sync"`
+				VersionSource nullable.Nullable[struct {
+					// Branch The Git branch name of the Branch that the Project is built from.
+					Branch *string `json:"branch,omitempty"`
+
+					// Environment The name of the previous Environment, whose Stable versions the Project takes.
+					Environment *string `json:"environment,omitempty"`
+				}] `json:"versionSource"`
+			} `json:"items"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParsePipelineRunListResponse parses an HTTP response from a PipelineRunListWithResponse call
 func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -12623,6 +13634,9 @@ func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse,
 			// Items Live and archived PipelineRuns, one item for each name, newest first: a live run by its creation time, an archived run by the end of its first Task, so a run of an older Revision can come first. With `project`, `changeNumber` and type `review`, the run of a Revision is the item with its head SHA in `commitSha`. An empty list has two causes: the run does not exist yet, or a filter value is wrong.
 			Items []struct {
 				Author nullable.Nullable[string] `json:"author"`
+
+				// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+				AutoDeploy bool `json:"autoDeploy"`
 
 				// Branch Git branch name. For a Review run, the target Branch of the change.
 				Branch       nullable.Nullable[string] `json:"branch"`
@@ -12648,6 +13662,9 @@ func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse,
 				PortalUrl nullable.Nullable[string]                     `json:"portalUrl"`
 				Project   nullable.Nullable[string]                     `json:"project"`
 
+				// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+				RerunOf nullable.Nullable[string] `json:"rerunOf"`
+
 				// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
 				SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
 				StartTime    nullable.Nullable[string] `json:"startTime"`
@@ -12655,6 +13672,16 @@ func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse,
 				// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
 				Status PipelineRunList200JSONResponseBodyItemsStatus `json:"status"`
 				Type   nullable.Nullable[string]                     `json:"type"`
+
+				// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+				Versions nullable.Nullable[struct {
+					// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+					CustomValues nullable.Nullable[bool] `json:"customValues"`
+					Project      string                  `json:"project"`
+
+					// Version The `imageTag` of the payload entry.
+					Version string `json:"version"`
+				}] `json:"versions"`
 			} `json:"items"`
 
 			// NextCursor Null at the end of the list.
@@ -12791,6 +13818,9 @@ func ParsePipelineRunGetResponse(rsp *http.Response) (*PipelineRunGetResponse, e
 		var dest struct {
 			Author nullable.Nullable[string] `json:"author"`
 
+			// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+			AutoDeploy bool `json:"autoDeploy"`
+
 			// Branch Git branch name. For a Review run, the target Branch of the change.
 			Branch       nullable.Nullable[string] `json:"branch"`
 			ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
@@ -12824,7 +13854,10 @@ func ParsePipelineRunGetResponse(rsp *http.Response) (*PipelineRunGetResponse, e
 			Pipeline  nullable.Nullable[string]               `json:"pipeline"`
 			PortalUrl nullable.Nullable[string]               `json:"portalUrl"`
 			Project   nullable.Nullable[string]               `json:"project"`
-			Results   []struct {
+
+			// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+			RerunOf nullable.Nullable[string] `json:"rerunOf"`
+			Results []struct {
 				Name string `json:"name"`
 
 				// Value An array or object value is JSON text.
@@ -12859,6 +13892,16 @@ func ParsePipelineRunGetResponse(rsp *http.Response) (*PipelineRunGetResponse, e
 				} `json:"steps"`
 			} `json:"tasks"`
 			Type nullable.Nullable[string] `json:"type"`
+
+			// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+			Versions nullable.Nullable[struct {
+				// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+				CustomValues nullable.Nullable[bool] `json:"customValues"`
+				Project      string                  `json:"project"`
+
+				// Version The `imageTag` of the payload entry.
+				Version string `json:"version"`
+			}] `json:"versions"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -13012,6 +14055,81 @@ func ParsePipelineRunLogsResponse(rsp *http.Response) (*PipelineRunLogsResponse,
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorSERVICEUNAVAILABLE
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePipelineRunRerunResponse parses an HTTP response from a PipelineRunRerunWithResponse call
+func ParsePipelineRunRerunResponse(rsp *http.Response) (*PipelineRunRerunResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PipelineRunRerunResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest PipelineRunRerun201JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorNOTFOUND
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorCONFLICT
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ErrorINTERNALSERVERERROR

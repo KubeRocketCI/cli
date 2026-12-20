@@ -21,6 +21,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-list)
 | review-of-change | `krci pipelinerun list --project my-app --pr 42 --type review --status failed -o json` | 0 | bare | empty |
 | source-branch | `krci pipelinerun list --project my-app --source-branch feature-x -o json` | 0 | bare | empty |
 | source-branch-without-project | `krci pipelinerun list --source-branch feature-x -o json` | 1 | empty | `Error: --source-branch requires --project: the runs of a source branch are found within one project` |
+| rerun-of | `krci pipelinerun list --project my-app --type build -o json` | 0 | bare | empty |
 | live-only-new-values | `krci pipelinerun list -o json` | 0 | bare | empty |
 | unauthorized | `krci pipelinerun list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci pipelinerun list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
@@ -40,6 +41,7 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-get-name)
 | Case | Command | Exit | stdout | stderr |
 |---|---|---|---|---|
 | succeeded | `krci pipelinerun get review-my-app-main-s1a2b -o json` | 0 | bare | empty |
+| rerun-of | `krci pipelinerun get build-my-app-main-r9e5t -o json` | 0 | bare | empty |
 | namespace-flag | `krci pipelinerun get review-my-app-main-s1a2b -n team-b -o json` | 0 | bare | empty |
 | failure-cause | `krci pipelinerun get build-my-app-main-f9x8y -o json` | 0 | bare | empty |
 | task-failed-no-step | `krci pipelinerun get deploy-demo-dev-n0p0d -o json` | 0 | bare | empty |

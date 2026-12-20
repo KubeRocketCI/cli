@@ -3,7 +3,7 @@
   "info": {
     "title": "KubeRocketCI Portal API",
     "description": "Contract rule: a client ignores unknown response fields and accepts an unknown enum value in a response.",
-    "version": "4.0.0"
+    "version": "4.6.0"
   },
   "servers": [
     {
@@ -980,6 +980,316 @@
         }
       }
     },
+    "/v1/deployments/{deployment}/environments/{environment}/projects": {
+      "get": {
+        "operationId": "environment-projects",
+        "summary": "Read the deployed state of an Environment: one row for each Project of the Deployment, by name, with the Deployed version, the health and the sync of its Argo CD application, the Version source, the Latest version and the Stable version",
+        "tags": [
+          "environment"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deployment",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "environment",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "The Environment name in the Deployment. Two Environments with this name: the answer is the one with a Portal page, else the first of the list."
+            },
+            "required": true,
+            "description": "The Environment name in the Deployment. Two Environments with this name: the answer is the one with a Portal page, else the first of the list."
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "description": "Default: the default namespace of the Portal."
+            },
+            "description": "Default: the default namespace of the Portal."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "project": {
+                            "type": "string"
+                          },
+                          "deployed": {
+                            "type": "boolean",
+                            "description": "False when the Project has no Argo CD application, or the application names no version."
+                          },
+                          "deployedVersion": {
+                            "description": "The Version that Argo CD is told to run. Null when `deployed` is false.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "health": {
+                            "description": "`status.health.status` of the Argo CD application, as Argo CD reports it. Values that Argo CD writes: `Healthy`, `Progressing`, `Degraded`, `Suspended`, `Missing`, `Unknown`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sync": {
+                            "description": "`status.sync.status` of the Argo CD application, as Argo CD reports it. Values that Argo CD writes: `Synced`, `OutOfSync`, `Unknown`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "customValues": {
+                            "type": "boolean",
+                            "description": "True when the Argo CD application has more than one source."
+                          },
+                          "imageDigest": {
+                            "description": "The digest in `status.summary.images` for the image of the Project. Null when Argo CD reports none.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "versionSource": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "branch": {
+                                    "description": "The Git branch name of the Branch that the Project is built from.",
+                                    "type": "string"
+                                  },
+                                  "environment": {
+                                    "description": "The name of the previous Environment, whose Stable versions the Project takes.",
+                                    "type": "string"
+                                  }
+                                },
+                                "description": "Where the Environment takes the Versions of the Project: exactly one field is present. Null when the source cannot be determined."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "latestVersion": {
+                            "description": "The newest Version of the Version source. Null when the source has none.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "stableVersion": {
+                            "description": "The newest Version that this Environment promoted. Null when it promoted none.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "operation": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "phase": {
+                                    "description": "`phase` of the Argo CD operation, as Argo CD reports it. Values that Argo CD writes: `Running`, `Succeeded`, `Failed`, `Error`, `Terminating`.",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "startedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "finishedAt": {
+                                    "description": "Null while the operation runs.",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "phase",
+                                  "message",
+                                  "startedAt",
+                                  "finishedAt"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The last Argo CD operation. Null when Argo CD ran none."
+                          },
+                          "conditions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "description": "The Argo CD condition type, for example `ComparisonError`."
+                                },
+                                "message": {
+                                  "type": "string"
+                                },
+                                "lastTransitionTime": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "message",
+                                "lastTransitionTime"
+                              ]
+                            }
+                          },
+                          "ingressUrls": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The external URLs that Argo CD reports. No URL of an HTTPRoute that a Gateway serves."
+                          },
+                          "argocdUrl": {
+                            "description": "Link to the Argo CD page of the application. Null with no application, no Argo CD QuickLink, or a QuickLink with no usable URL.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "deployedAt": {
+                            "description": "The finish time of the last Argo CD operation.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "project",
+                          "deployed",
+                          "deployedVersion",
+                          "health",
+                          "sync",
+                          "customValues",
+                          "imageDigest",
+                          "versionSource",
+                          "latestVersion",
+                          "stableVersion",
+                          "operation",
+                          "conditions",
+                          "ingressUrls",
+                          "argocdUrl",
+                          "deployedAt"
+                        ]
+                      },
+                      "description": "One row for each Project of the Deployment, by name."
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/pipelineruns": {
       "post": {
         "operationId": "pipelineRun-start",
@@ -1166,6 +1476,52 @@
                                 "null"
                               ]
                             },
+                            "rerunOf": {
+                              "description": "The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "autoDeploy": {
+                              "type": "boolean",
+                              "description": "True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record."
+                            },
+                            "versions": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "project": {
+                                        "type": "string"
+                                      },
+                                      "version": {
+                                        "type": "string",
+                                        "description": "The `imageTag` of the payload entry."
+                                      },
+                                      "customValues": {
+                                        "description": "Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.",
+                                        "type": [
+                                          "boolean",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "project",
+                                      "version",
+                                      "customValues"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name."
+                            },
                             "origin": {
                               "type": "string",
                               "enum": [
@@ -1199,6 +1555,9 @@
                             "startTime",
                             "completionTime",
                             "commitSha",
+                            "rerunOf",
+                            "autoDeploy",
+                            "versions",
                             "origin",
                             "portalUrl"
                           ]
@@ -1560,6 +1919,52 @@
                               "null"
                             ]
                           },
+                          "rerunOf": {
+                            "description": "The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "autoDeploy": {
+                            "type": "boolean",
+                            "description": "True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record."
+                          },
+                          "versions": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    },
+                                    "version": {
+                                      "type": "string",
+                                      "description": "The `imageTag` of the payload entry."
+                                    },
+                                    "customValues": {
+                                      "description": "Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.",
+                                      "type": [
+                                        "boolean",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "project",
+                                    "version",
+                                    "customValues"
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name."
+                          },
                           "origin": {
                             "type": "string",
                             "enum": [
@@ -1593,6 +1998,9 @@
                           "startTime",
                           "completionTime",
                           "commitSha",
+                          "rerunOf",
+                          "autoDeploy",
+                          "versions",
                           "origin",
                           "portalUrl"
                         ]
@@ -1973,6 +2381,52 @@
                         "null"
                       ]
                     },
+                    "rerunOf": {
+                      "description": "The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "autoDeploy": {
+                      "type": "boolean",
+                      "description": "True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record."
+                    },
+                    "versions": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "project": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "string",
+                                "description": "The `imageTag` of the payload entry."
+                              },
+                              "customValues": {
+                                "description": "Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.",
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "project",
+                              "version",
+                              "customValues"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name."
+                    },
                     "origin": {
                       "type": "string",
                       "enum": [
@@ -2167,6 +2621,9 @@
                     "startTime",
                     "completionTime",
                     "commitSha",
+                    "rerunOf",
+                    "autoDeploy",
+                    "versions",
                     "origin",
                     "portalUrl",
                     "results",
@@ -2499,6 +2956,376 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.SERVICE_UNAVAILABLE"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pipelineruns/{name}/reruns": {
+      "post": {
+        "operationId": "pipelineRun-rerun",
+        "summary": "Create a Rerun of a PipelineRun",
+        "description": "Copies the Source run and overlays named text params. Answers 201 with `kind` `created` and the new run, or `kind` `dryRun` and its manifest. GitLab Build and Review runs build the same commit; GitHub runs and Portal-started Build runs build the current head of the Branch. Gerrit and Bitbucket are not confirmed. A Rerun of a Build run with a Project label and a Branch label answers 409 when the Branch is not ready or stale (`branch_not_ready`, `branch_stale`), when a Build run of the Branch is in progress (`build_in_progress`), and when a Build run of the Branch is newer (`rerun_superseded`); 404 `branch_not_found` when the Branch does not exist. A Rerun of a Deploy run or a Clean run with the labels `cdpipeline` and `cdstage` answers 409 when a Deploy run or a Clean run of the Environment has no completion time (`deploy_in_progress`), and when one of them is newer (`rerun_superseded`). A dry run is not refused.",
+        "tags": [
+          "pipelinerun"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "namespace": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+                    "description": "Default: the default namespace of the Portal."
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "dryRun": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "created"
+                        },
+                        "pipelineRun": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "namespace": {
+                              "type": "string"
+                            },
+                            "project": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "branch": {
+                              "description": "Git branch name. For a Review run, the target Branch of the change.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceBranch": {
+                              "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "changeNumber": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "changeUrl": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "author": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "type": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "pipeline": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "deployment": {
+                              "description": "The Deployment of a deploy or clean run.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "environment": {
+                              "description": "The Environment name in the Deployment: the value that the list filter `environment` takes.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "Pending",
+                                "Running",
+                                "Cancelling",
+                                "Succeeded",
+                                "Failed",
+                                "Timeout",
+                                "Cancelled",
+                                "Unknown"
+                              ],
+                              "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
+                            },
+                            "message": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "startTime": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "completionTime": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "commitSha": {
+                              "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "rerunOf": {
+                              "description": "The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "autoDeploy": {
+                              "type": "boolean",
+                              "description": "True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record."
+                            },
+                            "versions": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "project": {
+                                        "type": "string"
+                                      },
+                                      "version": {
+                                        "type": "string",
+                                        "description": "The `imageTag` of the payload entry."
+                                      },
+                                      "customValues": {
+                                        "description": "Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.",
+                                        "type": [
+                                          "boolean",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "project",
+                                      "version",
+                                      "customValues"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name."
+                            },
+                            "origin": {
+                              "type": "string",
+                              "enum": [
+                                "live",
+                                "archived"
+                              ],
+                              "description": "`live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read."
+                            },
+                            "portalUrl": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "namespace",
+                            "project",
+                            "branch",
+                            "sourceBranch",
+                            "changeNumber",
+                            "changeUrl",
+                            "author",
+                            "type",
+                            "pipeline",
+                            "deployment",
+                            "environment",
+                            "status",
+                            "message",
+                            "startTime",
+                            "completionTime",
+                            "commitSha",
+                            "rerunOf",
+                            "autoDeploy",
+                            "versions",
+                            "origin",
+                            "portalUrl"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "pipelineRun"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "dryRun"
+                        },
+                        "manifest": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "manifest"
+                      ]
+                    }
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.CONFLICT"
                 }
               }
             }
@@ -3889,6 +4716,52 @@
                                 "null"
                               ]
                             },
+                            "rerunOf": {
+                              "description": "The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "autoDeploy": {
+                              "type": "boolean",
+                              "description": "True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record."
+                            },
+                            "versions": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "project": {
+                                        "type": "string"
+                                      },
+                                      "version": {
+                                        "type": "string",
+                                        "description": "The `imageTag` of the payload entry."
+                                      },
+                                      "customValues": {
+                                        "description": "Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.",
+                                        "type": [
+                                          "boolean",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "project",
+                                      "version",
+                                      "customValues"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name."
+                            },
                             "origin": {
                               "type": "string",
                               "enum": [
@@ -3922,6 +4795,9 @@
                             "startTime",
                             "completionTime",
                             "commitSha",
+                            "rerunOf",
+                            "autoDeploy",
+                            "versions",
                             "origin",
                             "portalUrl"
                           ]
@@ -6527,6 +7403,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -6535,10 +7412,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6593,6 +7472,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -6601,10 +7481,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6659,6 +7541,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -6667,10 +7550,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6725,6 +7610,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -6733,10 +7619,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6791,6 +7679,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -6799,10 +7688,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6857,6 +7748,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -6865,10 +7757,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6923,6 +7817,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -6931,10 +7826,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -6989,6 +7886,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -6997,10 +7895,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7055,6 +7955,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7063,10 +7964,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7121,6 +8024,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7129,10 +8033,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7187,6 +8093,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7195,10 +8102,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7253,6 +8162,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7261,10 +8171,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7319,6 +8231,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7327,10 +8240,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7385,6 +8300,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7393,10 +8309,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7451,6 +8369,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7459,10 +8378,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7517,6 +8438,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7525,10 +8447,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7583,6 +8507,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7591,10 +8516,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7649,6 +8576,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7657,10 +8585,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7715,6 +8645,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7723,10 +8654,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7781,6 +8714,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7789,10 +8723,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"
@@ -7847,6 +8783,7 @@
                   "build_in_progress",
                   "build_pipeline_not_configured",
                   "build_template_misconfigured",
+                  "deploy_in_progress",
                   "deployment_not_found",
                   "environment_not_found",
                   "git_server_not_found",
@@ -7855,10 +8792,12 @@
                   "list_truncated",
                   "malformed_trigger_template_label",
                   "managed_param_override",
+                  "param_not_declared",
                   "permission_denied",
                   "pipeline_not_found",
                   "pipelinerun_not_found",
                   "project_not_found",
+                  "rerun_superseded",
                   "task_not_found",
                   "trigger_template_not_found",
                   "unauthenticated"

@@ -568,10 +568,27 @@ func otherMajor(t *testing.T, delta int) string {
 	return fmt.Sprintf("%d.0.0", n+delta)
 }
 
+func minorBelow(t *testing.T) (below, floor string) {
+	t.Helper()
+
+	parts := strings.Split(portal.ContractVersion(), ".")
+	if len(parts) != 3 {
+		t.Fatalf("contract version %q is not major.minor.patch", portal.ContractVersion())
+	}
+
+	minor, err := strconv.Atoi(parts[1])
+	if err != nil || minor == 0 {
+		t.Fatalf("contract version %q has no minor version below it", portal.ContractVersion())
+	}
+
+	return fmt.Sprintf("%s.%d.0", parts[0], minor-1), fmt.Sprintf("%s.%d.0", parts[0], minor)
+}
+
 func TestStatus_ContractVersionMismatch(t *testing.T) {
 	t.Parallel()
 
 	own := portal.ContractVersion()
+	below, floor := minorBelow(t)
 
 	cases := map[string]struct{ body, wantPrefix string }{
 		"older major": {
@@ -581,6 +598,11 @@ func TestStatus_ContractVersionMismatch(t *testing.T) {
 		"newer major": {
 			body:       configBody(otherMajor(t, 1)),
 			wantPrefix: "portal API contract " + otherMajor(t, 1) + " does not match krci API contract " + own + "; ",
+		},
+		"older minor": {
+			body: configBody(below),
+			wantPrefix: "portal API contract " + below + " is older than krci API contract " + own + "; " +
+				"upgrade the portal to API contract " + floor + " or later",
 		},
 		"no contractVersion": {
 			body:       configBody(""),

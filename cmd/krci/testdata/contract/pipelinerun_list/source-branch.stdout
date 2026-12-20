@@ -18,6 +18,9 @@
       "startTime": "2026-01-02T09:55:00Z",
       "completionTime": "2026-01-02T10:01:40Z",
       "commitSha": "9f2c4e6a8b0d1f3a5c7e9b1d3f5a7c9e1b3d5f70",
+      "rerunOf": null,
+      "autoDeploy": false,
+      "versions": null,
       "origin": "archived",
       "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-m3r9e"
     },
@@ -39,6 +42,9 @@
       "startTime": "2026-01-02T09:40:00Z",
       "completionTime": "2026-01-02T09:46:12Z",
       "commitSha": "3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
+      "rerunOf": null,
+      "autoDeploy": false,
+      "versions": null,
       "origin": "archived",
       "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/review-my-app-main-s1a2b"
     }
