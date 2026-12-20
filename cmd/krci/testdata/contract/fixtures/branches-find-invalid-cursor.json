@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "reason": "invalid_input",
+    "message": "The input is not valid. `cursor` is not the nextCursor of a list with the same filters."
+  }
+}

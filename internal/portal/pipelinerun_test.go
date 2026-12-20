@@ -3,6 +3,7 @@ package portal
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -150,7 +151,7 @@ const detailBody = `{
   "pipeline": "review-pipeline", "deployment": null, "environment": null,
   "status": "Failed", "message": "Tasks Completed: 2 (Failed: 1, Cancelled 0), Skipped: 1",
   "startTime": "2026-01-02T10:00:00Z", "completionTime": "2026-01-02T10:05:00Z", "commitSha": null,
-  "rerunOf": null, "autoDeploy": false, "versions": null,
+  "gitTag": null, "rerunOf": null, "autoDeploy": false, "versions": null,
   "origin": "archived", "portalUrl": null,
   "results": [{"name": "VCS_TAG", "value": "build/1.2.3"}],
   "tasks": [
@@ -197,6 +198,46 @@ func TestGet_DecodesTheRead(t *testing.T) {
 	out, err := json.Marshal(run)
 	require.NoError(t, err)
 	assert.JSONEq(t, detailBody, string(out), "the read round-trips with the contract field names")
+}
+
+func TestGitTag_ReadAndListGiveTheTagOfABuildRun(t *testing.T) {
+	t.Parallel()
+
+	run := func(gitTag string) string {
+		return `{"name":"build-my-app-main-a1b2c","namespace":"ns","project":"my-app","branch":"main",` +
+			`"sourceBranch":null,"changeNumber":null,"changeUrl":null,"author":null,"type":"build",` +
+			`"pipeline":"my-build","deployment":null,"environment":null,"status":"Succeeded","message":null,` +
+			`"startTime":null,"completionTime":null,"commitSha":null,` + gitTag + `"rerunOf":null,` +
+			`"autoDeploy":false,"versions":null,"origin":"live","portalUrl":null`
+	}
+
+	for name, tt := range map[string]struct {
+		gitTag string
+		want   *string
+	}{
+		"a tag":               {`"gitTag":"main-20260102-100000",`, new("main-20260102-100000")},
+		"null":                {`"gitTag":null,`, nil},
+		"a Portal before 4.9": {``, nil},
+	} {
+		s := newRunService(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == pathPipelineRuns {
+				writeJSON(w, http.StatusOK, `{"items":[`+run(tt.gitTag)+`}],"nextCursor":null,"archive":"ready"}`)
+
+				return
+			}
+
+			writeJSON(w, http.StatusOK, run(tt.gitTag)+`,"results":[],"tasks":[],"failureCause":null}`)
+		})
+
+		page, err := s.List(t.Context(), PipelineRunQuery{})
+		require.NoError(t, err, name)
+		require.Len(t, page.Items, 1, name)
+		assert.Equal(t, tt.want, page.Items[0].GitTag, "list: %s", name)
+
+		got, err := s.Get(t.Context(), runName)
+		require.NoError(t, err, name)
+		assert.Equal(t, tt.want, got.GitTag, "read: %s", name)
+	}
 }
 
 // fastifyRouteMissingGet is the 404 body of a Portal with no route for the call.
@@ -578,15 +619,17 @@ func responseSchema(t *testing.T, spec map[string]any, path, method, status stri
 	return node.(map[string]any)
 }
 
-// properties of a oneOf is the union of the properties of its members.
 func properties(schema map[string]any) map[string]any {
-	if members, ok := schema["oneOf"].([]any); ok {
+	for _, key := range []string{"oneOf", "anyOf"} {
+		members, ok := schema[key].([]any)
+		if !ok {
+			continue
+		}
+
 		all := map[string]any{}
 
 		for _, m := range members {
-			for k, v := range properties(m.(map[string]any)) {
-				all[k] = v
-			}
+			maps.Copy(all, properties(m.(map[string]any)))
 		}
 
 		return all
@@ -671,8 +714,12 @@ func TestTypes_MatchTheContractCopy(t *testing.T) {
 		response200(t, spec, "/v1/pipelineruns", "get"), "list")
 	assertFieldsMatch(t, reflect.TypeFor[PipelineRunDetail](),
 		response200(t, spec, "/v1/pipelineruns/{name}", "get"), "read")
+	assertFieldsMatch(t, reflect.TypeFor[PipelineRunBasic](),
+		specNode(t, spec, "components", "schemas", "PipelineRunBasic").(map[string]any), "basic")
 	assertFieldsMatch(t, reflect.TypeFor[PipelineRunLogs](),
 		response200(t, spec, "/v1/pipelineruns/{name}/logs", "get"), "logs")
+	assertFieldsMatch(t, reflect.TypeFor[BranchFindPage](),
+		response200(t, spec, "/v1/branches", "get"), "branch find")
 
 	for call, path := range map[string]string{
 		"build": "/v1/projects/{project}/branches/{branch}/builds",
@@ -713,7 +760,8 @@ func TestStatuses_AreInTheResponseEnums(t *testing.T) {
 
 	for _, s := range PipelineRunStatuses() {
 		assert.True(t, restapi.PipelineRunList200JSONResponseBodyItemsStatus(s).Valid(), "list: %s", s)
-		assert.True(t, restapi.PipelineRunGet200JSONResponseBodyStatus(s).Valid(), "get: %s", s)
+		assert.True(t, restapi.PipelineRunGet200JSONResponseBody0Status(s).Valid(), "get: %s", s)
+		assert.True(t, restapi.PipelineRunBasicStatus(s).Valid(), "basic: %s", s)
 	}
 }
 

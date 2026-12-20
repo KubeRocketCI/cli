@@ -155,6 +155,12 @@ const (
 	nameBranch403     = "permission-denied"
 	nameBranchMissing = "project-not-found"
 
+	cmdBranchFind   = "branch find"
+	pathBranchFind  = "/rest/v1/branches"
+	featureBranch   = "feature/login"
+	findCursor      = "eyJ2IjoxLCJxIjoieGdUVkxaa3Y3aWkxQ3lZbFU0bVR2VSIsImsiOlsibXktYXBwIl0sIm4iOiJteS1hcHAtbWFpbiJ9"
+	nameBranchFound = "three-projects"
+
 	cmdBranchCreate   = "branch create"
 	branchNew         = "feature/login"
 	branchNewRelease  = "release/0.4.3"
@@ -717,6 +723,44 @@ var verbRows = []contractRow{
 		name: "empty-cursor"},
 	{cmd: cmdBranchList, args: []string{projectName, "--cursor", "--limit", "5"}, format: formatJSON,
 		fixture: "none", wantExit: 1, name: nameCursorSwallowsAFlag},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, fixture: "branches-find", name: nameBranchFound},
+	{cmd: cmdBranchFind, args: []string{featureBranch}, format: formatJSON, fixture: "branches-find-feature",
+		name: "feature-no-run-in-one-project"},
+	{cmd: cmdBranchFind, args: []string{featureBranch}, format: formatJSON, fixture: "branches-find-failed",
+		name: "feature-failed"},
+	{cmd: cmdBranchFind, args: []string{featureBranch}, format: formatJSON, fixture: "branches-find-running",
+		name: "feature-running"},
+	{cmd: cmdBranchFind, args: []string{featureBranch}, format: formatJSON, fixture: "branches-find-cancelled",
+		name: "feature-cancelled"},
+	{cmd: cmdBranchFind, args: []string{"ghost"}, format: formatJSON, fixture: "branches-find-empty", name: "empty"},
+	{cmd: cmdBranchFind, args: []string{"main", "--limit", "1"}, format: formatJSON, fixture: "branches-find-next",
+		name: "next-cursor"},
+	{cmd: cmdBranchFind, args: []string{"main", "--limit", "1", "--cursor", findCursor}, format: formatJSON,
+		fixture: "branches-find-cursor", name: "cursor"},
+	{cmd: cmdBranchFind, args: []string{"main", "-n", selectedNamespace}, format: formatJSON,
+		fixture: "branches-find-namespace", name: nameNamespaceFlag},
+	{cmd: cmdBranchFind, args: []string{"main", "--cursor", "forged-cursor", "--limit", "1"}, format: formatJSON,
+		fixture: "branches-find-400", wantExit: 1, name: "invalid-cursor"},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, fixture: "branches-find-403", wantExit: 1,
+		name: nameBranch403},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, fixture: "branches-find-401", wantExit: 1,
+		name: nameUnauthorized},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, fixture: "branches-find-route-missing",
+		wantExit: 1, name: "route-missing"},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, fixture: "branches-find-404-no-reason",
+		wantExit: 1, name: nameNotFoundNoReason},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, fixture: "branches-find-404-unknown-reason",
+		wantExit: 1, name: nameUnknownReason},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, fixture: "branches-find-html", wantExit: 1,
+		name: "page-not-json"},
+	{cmd: cmdBranchFind, args: []string{""}, format: formatJSON, fixture: "none", wantExit: 1, name: "empty-name"},
+	{cmd: cmdBranchFind, wantExit: 1, format: formatJSON, fixture: "none", name: "no-name"},
+	{cmd: cmdBranchFind, args: []string{"main", "--cursor="}, format: formatJSON, fixture: "none", wantExit: 1,
+		name: "empty-cursor"},
+	{cmd: cmdBranchFind, args: []string{"main", "--cursor", "--limit", "5"}, format: formatJSON, fixture: "none",
+		wantExit: 1, name: nameCursorSwallowsAFlag},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatUnknown, fixture: "none", wantExit: 1,
+		name: nameUnknownFormat},
 	{cmd: cmdBranchGet, args: []string{projectName, "main"}, format: formatJSON, fixture: "branch", name: "detail"},
 	{cmd: cmdBranchGet, args: []string{projectName, branchRelease}, format: formatJSON, fixture: "branch-release",
 		name: nameBranchSlash},
@@ -833,6 +877,8 @@ var verbRows = []contractRow{
 		fixture: "branch-namespace", name: nameEnvNamespace},
 	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, env: inSelectedEnv,
 		fixture: "branch-create-namespace", name: nameEnvNamespace},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, env: inSelectedEnv,
+		fixture: "branches-find-namespace", name: nameEnvNamespace},
 	{cmd: cmdDeploymentList, format: formatJSON, env: inSelectedEnv, fixture: "deployments-namespace",
 		name: nameEnvNamespace},
 	{cmd: cmdDeploymentGet, args: []string{envDeployment}, format: formatJSON, env: inSelectedEnv,
@@ -866,6 +912,8 @@ var verbRows = []contractRow{
 		config: inSelectedConfig, fixture: "branches-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdBranchCreate, args: []string{projectName, branchNew}, format: formatJSON, env: noEnvNamespace,
 		config: inSelectedConfig, fixture: "branch-create-namespace", name: nameConfigFileNamespace},
+	{cmd: cmdBranchFind, args: []string{"main"}, format: formatJSON, env: noEnvNamespace,
+		config: inSelectedConfig, fixture: "branches-find-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdDeploymentList, format: formatJSON, env: noEnvNamespace, config: inSelectedConfig,
 		fixture: "deployments-namespace", name: nameConfigFileNamespace},
 	{cmd: cmdEnvList, args: []string{envDeployment}, format: formatJSON, env: noEnvNamespace,
@@ -1205,6 +1253,17 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		return failTraced(branchCreate, status, body, requestID)
 	}
 
+	findOf := func(params url.Values, body string) route { return typed(pathBranchFind, params, body) }
+	findMain := url.Values{"name": {"main"}}
+	findPage := func(extra url.Values, body string) route {
+		params := maps.Clone(findMain)
+		maps.Copy(params, extra)
+
+		return findOf(params, body)
+	}
+	branchFind := findOf(findMain, "branches-find")
+	findFeature := func(body string) route { return findOf(url.Values{"name": {featureBranch}}, body) }
+
 	deployments := typed(pathDeployments, url.Values{}, "deployments-page")
 	deploymentsEmpty := typed(pathDeployments, url.Values{}, "deployments-empty")
 	deploymentsFirst := typed(pathDeployments, url.Values{"limit": {"1"}}, "deployments-first")
@@ -1380,6 +1439,26 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"branch-400": {fail(branchRead(longBranch, longBranch, "branch-main"), http.StatusBadRequest,
 			file("branch-invalid-name"))},
 		"branches-404-unknown-reason": {fail(branchList, http.StatusNotFound, unknownReason)},
+
+		"branches-find":           {branchFind},
+		"branches-find-feature":   {findFeature("branches-find-feature")},
+		"branches-find-failed":    {findFeature("branches-find-failed")},
+		"branches-find-running":   {findFeature("branches-find-running")},
+		"branches-find-cancelled": {findFeature("branches-find-cancelled")},
+		"branches-find-empty":     {findOf(url.Values{"name": {"ghost"}}, "branches-find-empty")},
+		"branches-find-next":      {findPage(url.Values{"limit": {"1"}}, "branches-find-next")},
+		"branches-find-cursor": {findPage(url.Values{"limit": {"1"}, "cursor": {findCursor}},
+			"branches-find-cursor")},
+		"branches-find-namespace": {inSelectedNamespace(branchFind)},
+		"branches-find-400": {fail(findPage(url.Values{"limit": {"1"}, "cursor": {"forged-cursor"}},
+			"branches-find-next"), http.StatusBadRequest, file("branches-find-invalid-cursor"))},
+		"branches-find-403": {fail(branchFind, http.StatusForbidden, file("branches-find-permission-denied"))},
+		"branches-find-401": {fail(branchFind, http.StatusUnauthorized, file("unauthenticated"))},
+		"branches-find-route-missing": {fail(branchFind, http.StatusNotFound,
+			file("branches-find-route-missing"))},
+		"branches-find-404-no-reason":      {missing(branchFind)},
+		"branches-find-404-unknown-reason": {fail(branchFind, http.StatusNotFound, unknownReason)},
+		"branches-find-html":               {page(branchFind)},
 
 		"branch-create": {branchCreate},
 		"branch-create-every-flag": {branchCreateOf(branchNew, "branch-created-every-flag",
@@ -1729,6 +1808,7 @@ var oneCallVerbs = map[string]bool{
 	cmdProjectGet:      true,
 	cmdBranchList:      true,
 	cmdBranchGet:       true,
+	cmdBranchFind:      true,
 	cmdBranchCreate:    true,
 	cmdDeploymentList:  true,
 	cmdDeploymentGet:   true,
@@ -1753,6 +1833,7 @@ var rawAnswerVerbs = map[string]bool{
 	cmdProjectGet:      true,
 	cmdBranchList:      true,
 	cmdBranchGet:       true,
+	cmdBranchFind:      true,
 	cmdBranchCreate:    true,
 	cmdDeploymentList:  true,
 	cmdDeploymentGet:   true,

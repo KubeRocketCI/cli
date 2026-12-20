@@ -503,6 +503,7 @@ build call of the KubeRocketCI API, with the field names of
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "gitTag": null,
     "rerunOf": null,
     "autoDeploy": false,
     "versions": null,

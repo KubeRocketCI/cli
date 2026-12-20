@@ -13,8 +13,14 @@ import (
 	"github.com/KubeRocketCI/cli/internal/portal"
 )
 
-// MaxLimit is the contract maximum of the limit of a list route.
+// MaxLimit is the contract maximum of the limit of most list routes.
 const MaxLimit = 100
+
+type Range struct {
+	Default, Max int
+}
+
+var standardRange = Range{Default: 50, Max: MaxLimit}
 
 type Noun struct {
 	One, Many string
@@ -26,10 +32,15 @@ type Flags struct {
 }
 
 func AddFlags(cmd *cobra.Command, noun Noun) *Flags {
+	return AddFlagsInRange(cmd, noun, standardRange)
+}
+
+// AddFlagsInRange: give Page the same Max.
+func AddFlagsInRange(cmd *cobra.Command, noun Noun, r Range) *Flags {
 	f := &Flags{}
 
 	cmd.Flags().IntVar(&f.limit, "limit", 0,
-		fmt.Sprintf("Maximum number of %s, 1 to %d (default 50)", noun.Many, MaxLimit))
+		fmt.Sprintf("Maximum number of %s, 1 to %d (default %d)", noun.Many, r.Max, r.Default))
 	// Not MarkFreeText: a Portal cursor starts with "ey"; a value starting with
 	// "-" is a swallowed flag.
 	cmd.Flags().StringVar(&f.cursor, "cursor", "",
@@ -56,10 +67,20 @@ func (f *Flags) Query(cmd *cobra.Command) (portal.PageQuery, error) {
 	return q, nil
 }
 
+// Page: Max is the maximum limit of the route; zero is MaxLimit.
 type Page struct {
 	Shown      int
 	NextCursor *string
 	Limit      *int
+	Max        int
+}
+
+func (p Page) maxLimit() int {
+	if p.Max > 0 {
+		return p.Max
+	}
+
+	return MaxLimit
 }
 
 // Print leaves the cursor out of the next-page note; scripts read it from the
@@ -91,8 +112,8 @@ func Print(stdout, errOut io.Writer, noun Noun, page Page, printRows func() erro
 
 func moreNote(noun Noun, page Page) string {
 	next := "Read the next page: --cursor with the nextCursor of -o json"
-	if page.Shown > 0 && (page.Limit == nil || *page.Limit < MaxLimit) {
-		next = fmt.Sprintf("Show up to %d: add --limit %d", MaxLimit, MaxLimit)
+	if top := page.maxLimit(); page.Shown > 0 && (page.Limit == nil || *page.Limit < top) {
+		next = fmt.Sprintf("Show up to %d: add --limit %d", top, top)
 	}
 
 	if page.Shown == 0 {

@@ -18,6 +18,7 @@
       "startTime": "2026-01-02T11:00:00Z",
       "completionTime": "2026-01-02T11:01:10Z",
       "commitSha": null,
+      "gitTag": null,
       "rerunOf": null,
       "autoDeploy": true,
       "versions": [
@@ -48,6 +49,7 @@
       "startTime": "2026-01-02T10:00:00Z",
       "completionTime": "2026-01-02T10:01:20Z",
       "commitSha": null,
+      "gitTag": null,
       "rerunOf": null,
       "autoDeploy": false,
       "versions": [
@@ -83,6 +85,7 @@
       "startTime": "2026-01-02T09:00:00Z",
       "completionTime": "2026-01-02T09:00:01Z",
       "commitSha": null,
+      "gitTag": null,
       "rerunOf": null,
       "autoDeploy": false,
       "versions": null,

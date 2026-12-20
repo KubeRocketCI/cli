@@ -194,6 +194,84 @@ func TestGet_TableShowsTheSourceRunOfARerun(t *testing.T) {
 	}
 }
 
+func gitTagJSON(gitTag string) string {
+	return `{"name":"build-my-app-main-a1b2c","namespace":"ns","project":"my-app","branch":"main","type":"build",
+		"pipeline":"my-app-build","status":"Succeeded","commitSha":"0123456789abcdef0123456789abcdef01234567",
+		"gitTag":` + gitTag + `,"autoDeploy":false,"versions":null,"origin":"live","results":[],"tasks":[],
+		"failureCause":null}`
+}
+
+func TestGet_TableShowsTheGitTagOfABuildRunAfterTheCommit(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, gitTagJSON(`"main-20260102-100000"`))
+
+	if err := execute(f, "build-my-app-main-a1b2c"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	const want = "Name:         build-my-app-main-a1b2c\n" +
+		"Status:       Succeeded\n" +
+		"Pipeline:     my-app-build\n" +
+		"Project:      my-app\n" +
+		"Branch:       main\n" +
+		"Type:         build\n" +
+		"Commit:       0123456789abcdef0123456789abcdef01234567\n" +
+		"Git tag:      main-20260102-100000\n"
+
+	if out.String() != want {
+		t.Errorf("table mismatch:\ngot:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+func TestGet_TableHasNoGitTagLineForARunWithNoTag(t *testing.T) {
+	t.Parallel()
+
+	for name, body := range map[string]string{
+		"gitTag null":   gitTagJSON("null"),
+		"gitTag empty":  gitTagJSON(`""`),
+		"gitTag absent": runJSON("Succeeded"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			f, out := newFactory(t, body)
+
+			if err := execute(f, "run-x"); err != nil {
+				t.Fatalf("Execute: %v", err)
+			}
+
+			if strings.Contains(out.String(), "Git tag") {
+				t.Errorf("table has a Git tag line:\n%s", out.String())
+			}
+		})
+	}
+}
+
+func TestGet_JSONPassesTheGitTagAsTheAPIAnswers(t *testing.T) {
+	t.Parallel()
+
+	for gitTag, want := range map[string]string{`"main-20260102-100000"`: `"main-20260102-100000"`, "null": "null"} {
+		f, out := newFactory(t, gitTagJSON(gitTag))
+
+		if err := execute(f, "build-my-app-main-a1b2c", "-o", "json"); err != nil {
+			t.Fatalf("Execute: %v", err)
+		}
+
+		var got struct {
+			GitTag json.RawMessage `json:"gitTag"`
+		}
+
+		if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+			t.Fatalf("decode %s: %v", out.String(), err)
+		}
+
+		if string(got.GitTag) != want {
+			t.Errorf("gitTag = %s, want %s", got.GitTag, want)
+		}
+	}
+}
+
 func TestGet_TableHasNoRerunOfLineForARunThatIsNotARerun(t *testing.T) {
 	t.Parallel()
 

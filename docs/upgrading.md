@@ -7,27 +7,42 @@ every commit of a tag; this guide lists what a script or a user must change.
 
 ### All commands
 
-- Changed: krci pins KubeRocketCI API contract 4.6.0: KubeRocketCI 3.17.1 or
+- Changed: krci pins KubeRocketCI API contract 4.9.0: KubeRocketCI 3.17.1 or
   later (krci-portal 0.12.0 or later) serve API contract 4.x. `auth status`
   with `KRCI_TOKEN`, or with a stored token whose claims cannot be read,
   refuses a Portal of API contract 3.x; a krci release of API contract 3.x
   refuses a Portal of API contract 4.x the same way. It also refuses a Portal
-  of API contract 4 with a minor version below 6: `portal API contract 4.5.0
-  is older than krci API contract 4.6.0; upgrade the portal to API contract
-  4.6.0 or later`. A newer minor version and any patch version pass. No other
+  of API contract 4 with a minor version below 9: `portal API contract 4.8.0
+  is older than krci API contract 4.9.0; upgrade the portal to API contract
+  4.9.0 or later`. A newer minor version and any patch version pass. No other
   command and no stored session checks the version. Upgrade krci together with
-  the Portal. The `auth status` messages name `krci API contract 4.6.0`.
+  the Portal. The `auth status` messages name `krci API contract 4.9.0`.
+
+### `branch find`
+
+- Added: `krci branch find <git-branch>` finds the Branches of every Project
+  of the namespace that have the Git branch name, each with `lastBuildRun`:
+  the newest Build run of the Branch. It makes one call of `GET
+  /rest/v1/branches` and takes `--limit`, `--cursor` and `-o`. The route needs
+  API contract 4.9.0; an older Portal answers `portal has no endpoint for this
+  command (Route GET:/rest/v1/branches?name=<git-branch> not found); upgrade
+  the portal`. See [branch.md](branch.md#branch-find) and
+  [json-schemas.md](json-schemas.md#krci-branch-find-git-branch).
 
 ### `pipelinerun get`, `pipelinerun list`, `pipelinerun start`, `project build`
 
 - Added: the JSON object of a run has the fields `rerunOf` (the name of the
   immediate Source run of a Rerun, else `null`), `autoDeploy` (`true` for a
-  Deploy run that AutoDeploy starts) and `versions` (the Versions that a
-  Deploy run requests, else `null`). `rerunOf` needs a Portal of API contract
-  4.1.0 or later, `autoDeploy` and `versions` 4.6.0 or later; for a Portal that
-  does not send them krci prints `null`, `false` and `null`. A script that checks the object against a closed field list
-  must accept the three fields. See
+  Deploy run that AutoDeploy starts), `versions` (the Versions that a
+  Deploy run requests, else `null`) and `gitTag` (the Git tag that a Build run
+  recorded, else `null`). `rerunOf` needs a Portal of API contract 4.1.0 or
+  later, `autoDeploy` and `versions` 4.6.0 or later, `gitTag` 4.9.0 or later;
+  for a Portal that does not send them krci prints `null`, `false`, `null` and
+  `null`. A script that checks the object against a closed field list must
+  accept the four fields. See
   [json-schemas.md](json-schemas.md#pipelinerun-object).
+- Added: `pipelinerun get` prints the line `Git tag` after `Commit` when the
+  run has a `gitTag`, none otherwise. The `list` table is unchanged.
 - Added: `pipelinerun get` prints the line `Rerun of` with the name of the
   Source run when `rerunOf` is set, none otherwise. The `list` table is
   unchanged.

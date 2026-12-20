@@ -141,6 +141,7 @@ func runLines(run *portal.PipelineRunDetail, now time.Time) []output.DetailLine 
 		{"Environment", run.Environment, nil},
 		{"AutoDeploy", autoDeploy(&run.PipelineRun), nil},
 		{"Commit", run.CommitSHA, nil},
+		{"Git tag", run.GitTag, nil},
 		{"Started", run.StartTime, nil},
 	}
 

@@ -73,12 +73,34 @@ type PipelineRun struct {
 	StartTime      *string `json:"startTime"`
 	CompletionTime *string `json:"completionTime"`
 	CommitSHA      *string `json:"commitSha"`
-	RerunOf        *string `json:"rerunOf"`
-	AutoDeploy     bool    `json:"autoDeploy"`
+	// GitTag: nil unless the run is a Build run with a VCS_TAG result.
+	GitTag     *string `json:"gitTag"`
+	RerunOf    *string `json:"rerunOf"`
+	AutoDeploy bool    `json:"autoDeploy"`
 	// Versions: nil unless the run is a Deploy run with a readable payload.
 	Versions  []PipelineRunVersion `json:"versions"`
 	Origin    string               `json:"origin"`
 	PortalURL *string              `json:"portalUrl"`
+}
+
+type PipelineRunBasic struct {
+	Name           string        `json:"name"`
+	Namespace      string        `json:"namespace"`
+	Project        *string       `json:"project"`
+	Branch         *string       `json:"branch"`
+	ChangeNumber   *string       `json:"changeNumber"`
+	Type           *string       `json:"type"`
+	Deployment     *string       `json:"deployment"`
+	Environment    *string       `json:"environment"`
+	Status         string        `json:"status"`
+	Message        *string       `json:"message"`
+	StartTime      *string       `json:"startTime"`
+	CompletionTime *string       `json:"completionTime"`
+	CommitSHA      *string       `json:"commitSha"`
+	GitTag         *string       `json:"gitTag"`
+	RerunOf        *string       `json:"rerunOf"`
+	PortalURL      *string       `json:"portalUrl"`
+	FailureCause   *FailureCause `json:"failureCause"`
 }
 
 type PipelineRunVersion struct {

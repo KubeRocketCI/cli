@@ -1,0 +1,41 @@
+{
+  "items": [
+    {
+      "name": "main",
+      "project": "my-app",
+      "default": true,
+      "release": false,
+      "version": null,
+      "buildPipeline": "my-build",
+      "reviewPipeline": "my-review",
+      "securityPipeline": null,
+      "lastSuccessfulBuild": null,
+      "status": "created",
+      "message": null,
+      "available": true,
+      "stale": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app?tab=branches",
+      "lastBuildRun": {
+        "name": "build-my-app-main-qwqqr",
+        "namespace": "ns",
+        "project": "my-app",
+        "branch": "main",
+        "changeNumber": null,
+        "type": "build",
+        "deployment": null,
+        "environment": null,
+        "status": "Cancelled",
+        "message": "PipelineRun \"build-my-app-main-qwqqr\" was cancelled",
+        "startTime": "2026-01-02T11:05:29Z",
+        "completionTime": "2026-01-02T11:05:51Z",
+        "commitSha": "0123456789abcdef0123456789abcdef01234567",
+        "gitTag": null,
+        "rerunOf": null,
+        "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-qwqqr",
+        "failureCause": null
+      }
+    }
+  ],
+  "nextCursor": "eyJ2IjoxLCJxIjoieGdUVkxaa3Y3aWkxQ3lZbFU0bVR2VSIsImsiOlsibXktYXBwIl0sIm4iOiJteS1hcHAtbWFpbiJ9",
+  "archive": "ready"
+}

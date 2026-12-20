@@ -1,0 +1,62 @@
+{
+  "items": [
+    {
+      "name": "feature/login",
+      "project": "my-app",
+      "default": false,
+      "release": false,
+      "version": null,
+      "buildPipeline": "my-build",
+      "reviewPipeline": "my-review",
+      "securityPipeline": null,
+      "lastSuccessfulBuild": null,
+      "status": "created",
+      "message": null,
+      "available": true,
+      "stale": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app?tab=branches",
+      "lastBuildRun": {
+        "name": "my-build-run-2q5q4",
+        "namespace": "ns",
+        "project": "my-app",
+        "branch": "main",
+        "changeNumber": null,
+        "type": "build",
+        "deployment": null,
+        "environment": null,
+        "status": "Failed",
+        "message": "Tasks Completed: 1 (Failed: 1, Cancelled 0), Skipped: 11",
+        "startTime": "2026-01-02T16:26:56Z",
+        "completionTime": "2026-01-02T16:27:05Z",
+        "commitSha": null,
+        "gitTag": null,
+        "rerunOf": null,
+        "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/my-build-run-2q5q4",
+        "failureCause": {
+          "task": "fetch-repository",
+          "step": "clone",
+          "excerpt": null
+        }
+      }
+    },
+    {
+      "name": "feature/login",
+      "project": "my-lib",
+      "default": false,
+      "release": false,
+      "version": null,
+      "buildPipeline": "my-build",
+      "reviewPipeline": "my-review",
+      "securityPipeline": null,
+      "lastSuccessfulBuild": null,
+      "status": "created",
+      "message": null,
+      "available": true,
+      "stale": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-lib?tab=branches",
+      "lastBuildRun": null
+    }
+  ],
+  "nextCursor": null,
+  "archive": "ready"
+}
