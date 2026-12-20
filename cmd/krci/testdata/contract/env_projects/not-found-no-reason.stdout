@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "environment \"dev\" not found in deployment \"my-pipeline\""
+  }
+}

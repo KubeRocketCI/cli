@@ -1,0 +1,55 @@
+{
+  "items": [
+    {
+      "project": "my-api",
+      "deployed": false,
+      "deployedVersion": null,
+      "health": null,
+      "sync": null,
+      "customValues": false,
+      "imageDigest": null,
+      "versionSource": {
+        "branch": "main"
+      },
+      "latestVersion": "0.4.1",
+      "stableVersion": null,
+      "operation": null,
+      "conditions": [],
+      "ingressUrls": [],
+      "argocdUrl": null,
+      "deployedAt": null
+    },
+    {
+      "project": "my-app",
+      "deployed": true,
+      "deployedVersion": "1.2.3",
+      "health": "Healthy",
+      "sync": "OutOfSync",
+      "customValues": true,
+      "imageDigest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "versionSource": {
+        "branch": "main"
+      },
+      "latestVersion": "1.2.4",
+      "stableVersion": "1.2.3",
+      "operation": {
+        "phase": "Failed",
+        "message": "one or more objects failed to apply",
+        "startedAt": "2026-01-02T09:00:00Z",
+        "finishedAt": "2026-01-02T09:00:30Z"
+      },
+      "conditions": [
+        {
+          "type": "SyncError",
+          "message": "one or more objects failed to apply",
+          "lastTransitionTime": "2026-01-02T09:00:40Z"
+        }
+      ],
+      "ingressUrls": [
+        "https://my-app-dev.example.com"
+      ],
+      "argocdUrl": "/applications/my-pipeline-dev-my-app",
+      "deployedAt": "2026-01-02T09:00:30Z"
+    }
+  ]
+}

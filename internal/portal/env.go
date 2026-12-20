@@ -3,7 +3,6 @@ package portal
 import (
 	"context"
 	"fmt"
-	"sort"
 	"strings"
 
 	"github.com/KubeRocketCI/cli/internal/portal/restapi"
@@ -119,102 +118,8 @@ func (s *EnvService) resolveTarget(ctx context.Context, deployment, env string) 
 	return target, found, nil
 }
 
-func (s *EnvService) applicationsOf(ctx context.Context, deployment, env string) (*restapi.K8sListResponse, error) {
-	resp, err := s.client.K8sListWithResponse(ctx, s.listBody(applicationResourceConfig, map[string]string{
-		labelPipeline: deployment,
-		labelStage:    env,
-	}))
-	if err != nil {
-		return nil, withContext(err, "listing applications for env %q in deployment %q", env, deployment)
-	}
-
-	return resp, checkResponse(resp.StatusCode(), resp.Body)
-}
-
-// Projects: the Application label `app.edp.epam.com/stage` carries
-// `stage.spec.name`, not the Stage resource name. The error order is the
-// resolveTarget error, ErrEnvNotFound, then the Applications list error.
-func (s *EnvService) Projects(ctx context.Context, deployment, env string) (*EnvProjectsPayload, error) {
-	var (
-		target  envTarget
-		appResp *restapi.K8sListResponse
-	)
-
-	err := fanOut(ctx,
-		func(ctx context.Context) error {
-			var (
-				found bool
-				err   error
-			)
-
-			target, found, err = s.resolveTarget(ctx, deployment, env)
-			if err == nil && !found {
-				return ErrEnvNotFound
-			}
-
-			return err
-		},
-		func(ctx context.Context) (err error) {
-			appResp, err = s.applicationsOf(ctx, deployment, env)
-
-			return err
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return &EnvProjectsPayload{Projects: buildEnvProjects(target.projects, appResp.JSON200.Items)}, nil
-}
-
-// buildEnvProjects: registered is CDPipeline.spec.applications; apps are the
-// Applications of one (deployment, env) pair.
-func buildEnvProjects(registered []string, apps []k8sItem) []EnvProject {
-	appsByProject := indexAppsByProjectName(apps)
-
-	projects := make([]EnvProject, 0, len(registered))
-	for _, name := range registered {
-		p := EnvProject{Name: name, IngressURLs: []string{}, Conditions: []AppCondition{}}
-
-		if appItem, ok := appsByProject[name]; ok {
-			fillEnvProjectFromApp(&p, appItem)
-		}
-
-		projects = append(projects, p)
-	}
-
-	sort.SliceStable(projects, func(i, j int) bool {
-		return projects[i].Name < projects[j].Name
-	})
-
-	return projects
-}
-
-// indexAppsByProjectName indexes ArgoCD Application items by the
-// `app.edp.epam.com/app-name` label so the env-detail builder can look up
-// state for each registered project.
-func indexAppsByProjectName(items []k8sItem) map[string]k8sItem {
-	out := make(map[string]k8sItem, len(items))
-
-	for _, item := range items {
-		labels := ptr.Deref(item.Metadata.Labels, nil)
-		if labels == nil {
-			continue
-		}
-
-		name, ok := labels[labelAppName]
-		if !ok || name == "" {
-			continue
-		}
-
-		out[name] = item
-	}
-
-	return out
-}
-
 // appFields carries the dynamic fields extracted from one ArgoCD Application
-// item, shared by EnvProject and ProjectDeploymentRow.
+// item.
 type appFields struct {
 	Status      *string
 	Sync        *string
@@ -229,9 +134,7 @@ type appFields struct {
 }
 
 // extractAppFields shapes one Application's spec/status/labels into an
-// appFields value. Single source of truth for fields shared by EnvProject and
-// ProjectDeploymentRow; consumer-specific derivations (e.g. ValuesOverride for
-// EnvProject) live alongside their consumer.
+// appFields value.
 func extractAppFields(item k8sItem) appFields {
 	spec := ptr.Deref(item.Spec, nil)
 	status := ptr.Deref(item.Status, nil)
@@ -312,28 +215,6 @@ func appOperation(status map[string]any) *AppOperation {
 		StartedAt:  nonEmpty(stringVal(op, "startedAt")),
 		FinishedAt: nonEmpty(stringVal(op, "finishedAt")),
 	}
-}
-
-// fillEnvProjectFromApp populates an EnvProject from one Application item.
-// ValuesOverride is EnvProject-only (no analogue on ProjectDeploymentRow), so
-// it is derived here rather than in the shared extractAppFields.
-func fillEnvProjectFromApp(p *EnvProject, item k8sItem) {
-	f := extractAppFields(item)
-
-	p.Status = f.Status
-	p.Sync = f.Sync
-	p.Version = f.Version
-	p.ImageTag = f.ImageTag
-	p.ImageDigest = f.ImageDigest
-	p.IngressURLs = f.IngressURLs
-	p.ArgocdURL = f.ArgocdURL
-	p.DeployedAt = f.DeployedAt
-	p.Conditions = f.Conditions
-	p.Operation = f.Operation
-
-	spec := ptr.Deref(item.Spec, nil)
-	_, hasSources := spec["sources"]
-	p.ValuesOverride = &hasSources
 }
 
 // deployedVersion derives the user-facing "deployed version" string from the

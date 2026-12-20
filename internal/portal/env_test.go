@@ -15,7 +15,7 @@ import (
 
 // envTestRecorder routes /rest/v1/resources/list calls to a list of typed
 // responses keyed by Kind, plus optional /rest/v1/resources/get for the
-// CDPipeline parent fetch in EnvService.Projects.
+// CDPipeline parent fetch of EnvService.
 //
 //nolint:unused // false positives for fields populated through composite literals
 type envTestRecorder struct {
@@ -182,127 +182,6 @@ func newDeploymentByProjectServiceForTest(t *testing.T, rec *envTestRecorder) (*
 	return NewDeploymentByProjectService(client, "in-cluster", "ns"), closer
 }
 
-func TestEnvService_Projects_DeploymentNotFound(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t:          t,
-		listByKind: map[string]string{"Stage": stageListJSON(nil)},
-		getByName:  map[string]string{}, // empty → 404
-	}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	_, err := svc.Projects(context.Background(), "nope", "dev")
-	if !errors.Is(err, ErrDeploymentNotFound) {
-		t.Errorf("expected ErrDeploymentNotFound, got %v", err)
-	}
-
-	if !errors.Is(err, ErrNotFound) {
-		t.Errorf("ErrDeploymentNotFound must wrap ErrNotFound, got %v", err)
-	}
-}
-
-func TestEnvService_Projects_EnvNotFound(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t: t,
-		listByKind: map[string]string{
-			"Stage": stageListJSON([]stageStub{
-				{name: "my-pipeline-dev", deployment: "my-pipeline", env: "dev", order: 0},
-			}),
-		},
-		getByName: map[string]string{
-			"my-pipeline": cdPipelineGetJSON([]string{"foo"}),
-		},
-	}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	_, err := svc.Projects(context.Background(), "my-pipeline", "wat")
-	if !errors.Is(err, ErrEnvNotFound) {
-		t.Errorf("expected ErrEnvNotFound, got %v", err)
-	}
-
-	if !errors.Is(err, ErrNotFound) {
-		t.Errorf("ErrEnvNotFound must wrap ErrNotFound, got %v", err)
-	}
-}
-
-// The losing call answers first.
-func TestEnvService_Projects_ErrorOrder(t *testing.T) {
-	t.Parallel()
-
-	const late = 100 * time.Millisecond
-
-	stages := stageListJSON([]stageStub{{name: "my-pipeline-dev", deployment: "my-pipeline", env: "dev", order: 0}})
-	pipelines := map[string]string{"my-pipeline": cdPipelineGetJSON([]string{"foo"})}
-
-	cases := map[string]struct {
-		rec  *envTestRecorder
-		env  string
-		want error
-	}{
-		"missing deployment before a failed stage list": {
-			rec: &envTestRecorder{
-				getByName:    map[string]string{},
-				statusByKind: map[string]int{"Stage": http.StatusBadRequest},
-				delayByKind:  map[string]time.Duration{"CDPipeline": late},
-			},
-			env:  "dev",
-			want: ErrDeploymentNotFound,
-		},
-		"failed stage list before a missing environment": {
-			rec: &envTestRecorder{
-				getByName:    pipelines,
-				statusByKind: map[string]int{"Stage": http.StatusForbidden},
-				delayByKind:  map[string]time.Duration{"Stage": late},
-			},
-			env:  "wat",
-			want: ErrPermissionDenied,
-		},
-		"missing environment before a failed applications list": {
-			rec: &envTestRecorder{
-				listByKind:   map[string]string{"Stage": stages},
-				getByName:    pipelines,
-				statusByKind: map[string]int{"Application": http.StatusBadRequest},
-				delayByKind:  map[string]time.Duration{"Stage": late},
-			},
-			env:  "wat",
-			want: ErrEnvNotFound,
-		},
-		"failed applications list of a found environment": {
-			rec: &envTestRecorder{
-				listByKind:   map[string]string{"Stage": stages},
-				getByName:    pipelines,
-				statusByKind: map[string]int{"Application": http.StatusForbidden},
-			},
-			env:  "dev",
-			want: ErrPermissionDenied,
-		},
-	}
-
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			rec := tc.rec
-			rec.t = t
-
-			svc, closer := newEnvServiceForTest(t, rec)
-			defer closer()
-
-			_, err := svc.Projects(t.Context(), "my-pipeline", tc.env)
-			if !errors.Is(err, tc.want) {
-				t.Fatalf("err = %v, want %v", err, tc.want)
-			}
-		})
-	}
-}
-
 // env pods and env events resolve through namespaceOf. The losing call answers
 // first.
 func TestEnvService_NamespaceOf_DeploymentFirst(t *testing.T) {
@@ -321,75 +200,6 @@ func TestEnvService_NamespaceOf_DeploymentFirst(t *testing.T) {
 	_, _, err := svc.namespaceOf(t.Context(), "my-pipeline", "dev")
 	if !errors.Is(err, ErrDeploymentNotFound) {
 		t.Fatalf("err = %v, want %v", err, ErrDeploymentNotFound)
-	}
-}
-
-func TestEnvService_Projects_ProjectsRegisteredButNotDeployed(t *testing.T) {
-	t.Parallel()
-
-	rec := &envTestRecorder{
-		t: t,
-		listByKind: map[string]string{
-			"Stage": stageListJSON([]stageStub{
-				{name: "my-pipeline-prod", deployment: "my-pipeline", env: "prod", cluster: "in-cluster", namespace: "my-pipeline-prod", trigger: "Manual", order: 2, status: "created"},
-			}),
-			"Application": applicationListJSON([]applicationStub{
-				{appName: "foo", pipeline: "my-pipeline", stage: "prod", health: "Healthy", sync: "Synced", imageRepo: "registry/foo", imageTag: "1.2.0", imageDigest: "sha256:abc12345abc12345"},
-				{appName: "bar", pipeline: "my-pipeline", stage: "prod", health: "Healthy", sync: "Synced", imageRepo: "registry/bar", imageTag: "2.0.1", externalURLs: []string{"https://bar.prod.example.com"}},
-			}),
-		},
-		getByName: map[string]string{
-			"my-pipeline": cdPipelineGetJSON([]string{"foo", "bar", "baz"}),
-		},
-	}
-
-	svc, closer := newEnvServiceForTest(t, rec)
-	defer closer()
-
-	d, err := svc.Projects(context.Background(), "my-pipeline", "prod")
-	if err != nil {
-		t.Fatalf("Projects error: %v", err)
-	}
-
-	if len(d.Projects) != 3 {
-		t.Fatalf("got %d projects, want 3: %+v", len(d.Projects), d.Projects)
-	}
-
-	wantNames := []string{"bar", "baz", "foo"}
-	for i, p := range d.Projects {
-		if p.Name != wantNames[i] {
-			t.Errorf("projects[%d].name = %q, want %q (sort by name asc)", i, p.Name, wantNames[i])
-		}
-	}
-
-	// baz is registered but not deployed
-	for _, p := range d.Projects {
-		if p.Name == "baz" {
-			if p.Status != nil || p.Sync != nil || p.Version != nil || p.ImageDigest != nil {
-				t.Errorf("baz dynamic fields should be nil: %+v", p)
-			}
-			if len(p.IngressURLs) != 0 {
-				t.Errorf("baz ingressUrls should be empty, got %v", p.IngressURLs)
-			}
-		}
-	}
-
-	// foo deployed: check fields
-	for _, p := range d.Projects {
-		if p.Name == "foo" {
-			if p.Status == nil || *p.Status != "healthy" {
-				t.Errorf("foo.status = %v, want pointer to 'healthy'", p.Status)
-			}
-			if p.Sync == nil || *p.Sync != "synced" {
-				t.Errorf("foo.sync = %v, want pointer to 'synced'", p.Sync)
-			}
-			if p.Version == nil || *p.Version != "1.2.0" {
-				t.Errorf("foo.version = %v, want '1.2.0'", p.Version)
-			}
-			if p.ImageDigest == nil || !strings.HasPrefix(*p.ImageDigest, "sha256:") {
-				t.Errorf("foo.imageDigest = %v", p.ImageDigest)
-			}
-		}
 	}
 }
 

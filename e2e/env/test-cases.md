@@ -9,7 +9,8 @@ The `env` group surfaces KRCI `Stage` resources as user-facing
 order, the answer of the Environments route with no envelope. `get` takes two
 positionals (`<deployment> <env>`) and returns one Environment object, also
 with no envelope. `projects` takes the same positionals and returns the
-per-project sub-table with health/sync/version/image-digest/ingress.
+deployed state of each project: deployed version, health, sync, latest and
+stable version.
 `pods` and `events` take the same positionals and read the namespace of an
 environment on the cluster the Portal runs on.
 
@@ -22,7 +23,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 |------------------------|------------------------------------------------------------------------------------------------------|-----------------|
 | `{{DEPLOYMENT_OK}}`    | A deployment (CDPipeline) that exists and has at least one Stage in the configured namespace.        | `tekton`        |
 | `{{ENV_OK}}`           | A `Stage.spec.name` that exists under `{{DEPLOYMENT_OK}}` (e.g. `dev`, `stage`, `prod`, `qa`).       | `dev`           |
-| `{{ENV_MULTI_INGRESS}}` | An env on `{{DEPLOYMENT_OK}}` whose Projects sub-table includes a project with **>=2 ingress URLs**. | `dev`           |
+| `{{ENV_MULTI_INGRESS}}` | An env on `{{DEPLOYMENT_OK}}` with a project whose JSON row has **>=2 ingress URLs**.                | `dev`           |
 | `{{DEPLOYMENT_MISSING}}` | A deployment name that does NOT exist in the cluster.                                              | `does-not-exist`|
 | `{{ENV_MISSING}}`      | An env name that does NOT exist on `{{DEPLOYMENT_OK}}`.                                              | `nope`          |
 | `{{PROJECT_DEPLOYED}}` | A project (Codebase) registered in `{{DEPLOYMENT_OK}}.spec.applications` with a real Application.   | `krci-portal`   |
@@ -50,7 +51,7 @@ Fast, idempotent, no portal — these are the first line of defence.
 | ENV-H-06 | `krci env`                       | offline | —     | `exit=0; stdout~/^Available Commands:$/; stdout~/^\s+list\s/; stdout~/^\s+get\s/; stdout~/^\s+projects\s/; stdout~/^\s+pods\s/; stdout~/^\s+events\s/` |
 | ENV-H-07 | `krci env pods --help`           | offline | —     | `exit=0; stdout~/^Usage:$/; stdout~/^\s+krci env pods <deployment> <env> \[flags\]$/; stdout~/-o, --output string/; stdout~/reads only the cluster it runs on/` |
 | ENV-H-08 | `krci env events --help`         | offline | —     | `exit=0; stdout~/^\s+krci env events <deployment> <env> \[flags\]$/; stdout~/--pod string/; stdout~/--warnings/; stdout~/-o, --output string/; stdout~/one hour by default/` |
-| ENV-H-09 | `krci env projects --help`       | offline | —     | `exit=0; stdout~/^\s+krci env projects <deployment> <env> \[flags\]$/; stdout~/-o, --output string/; stdout~/Argo CD state/` |
+| ENV-H-09 | `krci env projects --help`       | offline | —     | `exit=0; stdout~/^\s+krci env projects <deployment> <env> \[flags\]$/; stdout~/-o, --output string/; stdout~/deployed state/` |
 
 ## 2. Argument validation (env: `offline`)
 
@@ -113,33 +114,32 @@ Verifies every documented field is present on the first item.
 |----------|---------------------------------------------------------------|--------|------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
 | ENV-G-01 | `krci env get {{DEPLOYMENT_OK}} {{ENV_OK}}`                   | portal | env exists                   | `exit=0; stdout~/^Environment:/; stdout~/^Deployment:/; stdout~/^Status:/; stdout~/^Cluster:/; stdout~/^Deploy Pipeline:/; stdout~/^Quality Gates \([0-9]+\)/; stdout!~/^Projects/` |
 | ENV-G-02 | `krci env get {{DEPLOYMENT_OK}} {{ENV_OK}} -o json`           | portal | env exists                   | `exit=0; stdout_json.deployment={{DEPLOYMENT_OK}}; stdout_json.name={{ENV_OK}}; stdout_json.qualityGates:exists; stdout_json.portalUrl:exists; stdout!~/schemaVersion/; stdout!~/"projects"/` |
-| ENV-G-03 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_OK}} -o json`      | portal | env exists with >=1 project  | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.projects.0.name:exists; stdout_json.data.projects.0.ingressUrls:exists`                      |
+| ENV-G-03 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_OK}} -o json`      | portal | env exists with >=1 project  | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.projects.0.project:exists; stdout_json.data.projects.0.ingressUrls:exists`                      |
 | ENV-G-04 | `krci env get {{DEPLOYMENT_OK}} {{ENV_OK}} -o json`           | portal | env exists                   | `exit=0; stdout_json.cluster:exists; stdout_json.namespace:exists; stdout_json.triggerType:exists; stdout_json.deployPipeline:exists; stdout_json.cleanPipeline:exists` |
 | ENV-G-05 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_OK}} -o json`      | portal | env exists with >=1 project  | `exit=0; stdout_json.data.projects.0.conditions:exists; stdout_json.data.projects.0.operation:exists`                                              |
 
-## 6. `projects` — sub-table layout (env: `portal`)
+## 6. `projects` — table and rows (env: `portal`)
 
-Verifies the Projects sub-table column order, the `IMAGE_SHA` column header,
-and that multi-ingress projects stack across rows.
+Verifies the table columns, which no longer include the image digest and the
+ingress URLs, and that the JSON rows carry the ingress URLs.
 
 | ID       | Command                                                            | Env    | Setup                                | Expect                                                                                                                                |
 |----------|--------------------------------------------------------------------|--------|--------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| ENV-T-01 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_OK}}`                   | portal | env has projects                     | `exit=0; stdout~/PROJECT/; stdout~/STATUS/; stdout~/SYNC/; stdout~/VERSION/; stdout~/IMAGE_SHA/; stdout~/INGRESS/; stdout!~/^IMAGE\s/` |
+| ENV-T-01 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_OK}}`                   | portal | env has projects                     | `exit=0; stdout~/PROJECT/; stdout~/DEPLOYED_VERSION/; stdout~/HEALTH/; stdout~/SYNC/; stdout~/LATEST/; stdout~/STABLE/; stdout!~/IMAGE_SHA/; stdout!~/INGRESS/` |
 | ENV-T-02 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_MULTI_INGRESS}} -o json` | portal | project with >=2 ingress URLs       | `exit=0; stdout_json.data.projects.0.ingressUrls:exists`                                                                              |
-| ENV-T-03 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_OK}} -o json`           | portal | project deployed                     | `exit=0; stdout_json.data.projects.0.status:exists`                                                                                   |
+| ENV-T-03 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_OK}} -o json`           | portal | project deployed                     | `exit=0; stdout_json.data.projects.0.deployed:exists; stdout_json.data.projects.0.health:exists`                                                                                   |
 
 ## 7. Not-found errors (env: `portal`)
 
-`list` and `get` print the message of the API on stderr, stdout empty.
-`projects` names the deployment and the environment and, under `-o json`,
-prints the error envelope on stdout.
+`list`, `get` and `projects` print the message of the API on stderr. Under
+`-o json`, `projects` also prints the error envelope on stdout.
 
 | ID       | Command                                                            | Env    | Setup                              | Expect                                                                                                              |
 |----------|--------------------------------------------------------------------|--------|------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | ENV-E-01 | `krci env get {{DEPLOYMENT_MISSING}} {{ENV_OK}}`                   | portal | deployment absent                  | `exit=1; stderr~/has no Deployment {{DEPLOYMENT_MISSING}}/`                                                         |
 | ENV-E-02 | `krci env get {{DEPLOYMENT_OK}} {{ENV_MISSING}} -o json`           | portal | env absent on deployment           | `exit=1; stdout_empty; stderr~/has no Environment {{ENV_MISSING}}/`                                                |
-| ENV-E-03 | `krci env projects {{DEPLOYMENT_MISSING}} {{ENV_OK}} -o json`      | portal | —                                  | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists; stderr~/deployment "{{DEPLOYMENT_MISSING}}" not found/` |
-| ENV-E-04 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_MISSING}}`              | portal | —                                  | `exit=1; stderr~/environment "{{ENV_MISSING}}" not found in deployment "{{DEPLOYMENT_OK}}"/`                       |
+| ENV-E-03 | `krci env projects {{DEPLOYMENT_MISSING}} {{ENV_OK}} -o json`      | portal | —                                  | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists; stderr~/has no Deployment {{DEPLOYMENT_MISSING}}/` |
+| ENV-E-04 | `krci env projects {{DEPLOYMENT_OK}} {{ENV_MISSING}}`              | portal | —                                  | `exit=1; stderr~/has no Environment {{ENV_MISSING}}/`                                                              |
 | ENV-E-05 | `krci env list {{DEPLOYMENT_MISSING}}`                             | portal | deployment absent                  | `exit=1; stderr~/has no Deployment {{DEPLOYMENT_MISSING}}/; stdout_empty`                                          |
 | ENV-E-06 | `krci env list {{DEPLOYMENT_OK}} -n {{NAMESPACE_OTHER}}`           | portal | DEPLOYMENT_OK not in NAMESPACE_OTHER | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Deployment {{DEPLOYMENT_OK}}/`                       |
 | ENV-E-07 | `KRCI_NAMESPACE={{NAMESPACE_OTHER}} krci env list {{DEPLOYMENT_OK}}` | portal | DEPLOYMENT_OK not in NAMESPACE_OTHER; no `-n` | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Deployment {{DEPLOYMENT_OK}}/` |
@@ -169,7 +169,8 @@ one hour by default, so a row that needs an event says so under Setup.
 
 ## 10. `pods` and `events` — refusals (env: `portal`)
 
-A missing deployment or env answers like `projects`. An environment on another
+A missing deployment or env is exit `1`; `pods` and `events` name it in their
+own text (`projects` shows the Portal message, see section 7). An environment on another
 cluster is exit `1` with a message that names the cluster; under `-o json`
 the error envelope is on stdout.
 

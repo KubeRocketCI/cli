@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "project": "my-app",
+      "deployed": true,
+      "deployedVersion": "1.2.3",
+      "health": "Healthy",
+      "sync": "Synced",
+      "customValues": false,
+      "imageDigest": null,
+      "versionSource": {
+        "branch": "main"
+      },
+      "latestVersion": "1.2.3",
+      "stableVersion": "1.2.3",
+      "operation": null,
+      "conditions": [],
+      "ingressUrls": [],
+      "argocdUrl": null,
+      "deployedAt": null,
+      "rollout": {
+        "strategy": "canary"
+      }
+    }
+  ]
+}

@@ -22,10 +22,10 @@ func NewCmdEnv(f *cmdutil.Factory) *cobra.Command {
 "environments" in the Portal — without leaving the terminal. Lists the
 environments of one deployment in order or shows one environment: target
 cluster and namespace, trigger type, Deploy and Clean pipelines, and quality
-gates. Shows the projects deployed in an environment with health, sync,
-version, image, and ingress URLs. For an environment on the cluster the
-Portal runs on, lists the pods of its namespace and the Kubernetes events of
-that namespace.`,
+gates. Shows the deployed state of the projects in an environment: version,
+health, sync, and the latest and stable version. For an environment on the
+cluster the Portal runs on, lists the pods of its namespace and the Kubernetes
+events of that namespace.`,
 	}
 
 	cmd.AddCommand(

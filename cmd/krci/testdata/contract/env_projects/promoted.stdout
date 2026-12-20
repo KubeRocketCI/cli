@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1",
+  "data": {
+    "projects": [
+      {
+        "project": "my-app",
+        "deployed": true,
+        "deployedVersion": "1.2.2",
+        "health": "Progressing",
+        "sync": "Synced",
+        "customValues": false,
+        "imageDigest": null,
+        "versionSource": {
+          "environment": "dev"
+        },
+        "latestVersion": "1.2.3",
+        "stableVersion": "1.2.2",
+        "operation": {
+          "phase": "Running",
+          "message": "waiting for healthy state of apps/Deployment/my-app",
+          "startedAt": "2026-01-02T09:50:00Z",
+          "finishedAt": null
+        },
+        "conditions": [],
+        "ingressUrls": [],
+        "argocdUrl": "/applications/my-pipeline-qa-my-app",
+        "deployedAt": null
+      }
+    ]
+  }
+}

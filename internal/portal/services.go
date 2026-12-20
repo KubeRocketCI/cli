@@ -74,8 +74,8 @@ func (s *Services) Deployment() *DeploymentService {
 	return NewDeploymentService(s.client, s.target.Namespace)
 }
 
-// Env returns the service of the resource routes of the target: `env projects`,
-// `env pods`, `env events`. Environment serves `env list` and `env get`.
+// Env returns the service of the resource routes of the target: `env pods`,
+// `env events`. Environment serves `env list`, `env get` and `env projects`.
 func (s *Services) Env() *EnvService {
 	return NewEnvService(s.client, s.target.Cluster, s.target.Namespace)
 }
