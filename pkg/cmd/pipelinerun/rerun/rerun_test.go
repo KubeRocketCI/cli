@@ -263,6 +263,43 @@ func TestRerun_JSONPrintsTheCreatedRunInTheEnvelope(t *testing.T) {
 	}
 }
 
+func TestRerun_JSONOfADeployRunPassesAutoDeployAndVersions(t *testing.T) {
+	t.Parallel()
+
+	const deployRun = "deploy-demo-dev-k4m2p"
+
+	body := `{"kind":"created","pipelineRun":{"name":"deploy-demo-dev-w7x8y","namespace":"ns","type":"deploy",` +
+		`"pipeline":"deploy","deployment":"demo","environment":"dev","status":"Pending","rerunOf":"` + deployRun + `",` +
+		`"autoDeploy":true,"versions":[{"project":"payments-api","version":"1.4.0-SNAPSHOT.8","customValues":null}],` +
+		`"origin":"live"}}`
+
+	portal := &portalCalls{}
+	f, out := cmdtest.NewPortalFactory(t, portal.handler(http.StatusCreated, body))
+
+	if err := cmdtest.Execute(NewCmdRerun, f, []string{deployRun, "-o", "json"}); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	var env struct {
+		Data struct {
+			AutoDeploy bool `json:"autoDeploy"`
+			Versions   []struct {
+				Project      string `json:"project"`
+				Version      string `json:"version"`
+				CustomValues *bool  `json:"customValues"`
+			} `json:"versions"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &env); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, out)
+	}
+
+	if !env.Data.AutoDeploy || len(env.Data.Versions) != 1 || env.Data.Versions[0].Project != "payments-api" ||
+		env.Data.Versions[0].Version != "1.4.0-SNAPSHOT.8" || env.Data.Versions[0].CustomValues != nil {
+		t.Errorf("envelope = %+v", env)
+	}
+}
+
 func TestRerun_ErrorOutput(t *testing.T) {
 	t.Parallel()
 

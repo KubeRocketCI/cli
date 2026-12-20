@@ -1415,14 +1415,15 @@ present; a field the run does not have is `null`.
 | `startTime`, `completionTime` | RFC 3339 times |
 | `commitSha` | Full 40-character commit SHA, or `null` |
 | `rerunOf` | Name of the immediate Source run of a Rerun. `null` when the run has no Rerun label, or for an archived item of `items` whose run history record does not carry it; `pipelinerun get` reads the stored record. `pipelinerun get` shows it as the line `Rerun of` |
-| `autoDeploy` | `true` when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts; a Rerun of such a run keeps the label. `false` for an archived item of `items` whose run history record does not carry the label; `pipelinerun get` reads the stored record |
-| `versions` | The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`; each entry has `project`, `version` (the `imageTag` of the payload entry) and `customValues` (`null` when the entry has none, as for AutoDeploy, or when it is not a boolean). `null` for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived item of `items`, which holds no params: read the run by name |
+| `autoDeploy` | `true` when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts; a Rerun of such a run keeps the label. `false` for an archived item of `items` whose run history record does not carry the label; `pipelinerun get` reads the stored record. `pipelinerun get` shows it as the line `AutoDeploy` (`yes` or `no`) for a run of type `deploy` |
+| `versions` | The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`; each entry has `project`, `version` (the `imageTag` of the payload entry) and `customValues` (`null` when the entry has none, as for AutoDeploy, or when it is not a boolean). `null` for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived item of `items`, which holds no params: read the run by name. `pipelinerun get` shows a list that is not `null` as the block `Versions`, with the columns `PROJECT`, `VERSION` and `CUSTOM VALUES` (`yes`, `no`, or `-` for `null`) |
 | `origin` | `live`: the cluster copy; `archived`: the run history copy |
 | `portalUrl` | Link to the run in the Portal |
 
 `rerunOf` is in API contract 4.1.0 or later, `autoDeploy` and `versions` in
 4.6.0 or later. For a field that the Portal does not send, krci prints `null`,
-`false` and `null`.
+`false` and `null`. The `pipelinerun list` table shows neither `autoDeploy` nor
+`versions`.
 
 Rules:
 

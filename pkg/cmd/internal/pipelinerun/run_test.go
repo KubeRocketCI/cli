@@ -149,6 +149,7 @@ func TestRenderRun_DeployRunWithATaskThatFailedWithNoStep(t *testing.T) {
 		"Type:         deploy\n" +
 		"Deployment:   demo\n" +
 		"Environment:  dev\n" +
+		"AutoDeploy:   no\n" +
 		"\n" +
 		"Tasks:\n" +
 		"  deploy-app   Failed\n" +

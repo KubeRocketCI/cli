@@ -7,3 +7,6 @@ generate:
 output-options:
   skip-prune: true
   nullable-type: true
+  overlay:
+    path: internal/portal/openapi/overlay.yaml
+    strict: true

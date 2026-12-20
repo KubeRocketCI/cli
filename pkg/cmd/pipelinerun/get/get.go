@@ -53,6 +53,8 @@ its fields, pipeline results (such as VCS_TAG of a build), tasks with their
 steps and exit codes, and for a failed run the failure cause: the failed task,
 the failed step and the last lines of its log.
 
+A Deploy run shows whether AutoDeploy started it and the Versions it requests.
+
 The statuses Pending, Running and Cancelling mean in progress; the other
 statuses are end statuses. --wait reads the run every 10 seconds until an end
 status. The full log of a task or a step: krci pipelinerun logs.`,
