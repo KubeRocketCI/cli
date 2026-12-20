@@ -503,6 +503,9 @@ build call of the KubeRocketCI API, with the field names of
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "rerunOf": null,
+    "autoDeploy": false,
+    "versions": null,
     "origin": "live",
     "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/krci/build-my-app-main-zhqvj"
   }

@@ -150,6 +150,7 @@ const detailBody = `{
   "pipeline": "review-pipeline", "deployment": null, "environment": null,
   "status": "Failed", "message": "Tasks Completed: 2 (Failed: 1, Cancelled 0), Skipped: 1",
   "startTime": "2026-01-02T10:00:00Z", "completionTime": "2026-01-02T10:05:00Z", "commitSha": null,
+  "rerunOf": null, "autoDeploy": false, "versions": null,
   "origin": "archived", "portalUrl": null,
   "results": [{"name": "VCS_TAG", "value": "build/1.2.3"}],
   "tasks": [

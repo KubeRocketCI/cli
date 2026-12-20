@@ -1,0 +1,50 @@
+{
+  "name": "build-my-app-main-r9e5t",
+  "namespace": "ns",
+  "project": "my-app",
+  "branch": "main",
+  "sourceBranch": null,
+  "changeNumber": null,
+  "changeUrl": null,
+  "author": null,
+  "type": "build",
+  "pipeline": "my-app-build-semver",
+  "deployment": null,
+  "environment": null,
+  "status": "Succeeded",
+  "message": null,
+  "startTime": "2026-01-02T09:30:00Z",
+  "completionTime": "2026-01-02T09:38:40Z",
+  "commitSha": null,
+  "rerunOf": "build-my-app-main-f9x8y",
+  "autoDeploy": false,
+  "versions": null,
+  "origin": "live",
+  "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-r9e5t",
+  "results": [
+    {
+      "name": "VCS_TAG",
+      "value": "build/1.4.0-SNAPSHOT.8"
+    }
+  ],
+  "tasks": [
+    {
+      "name": "build",
+      "status": "Succeeded",
+      "message": "All Steps have completed executing",
+      "startTime": "2026-01-02T09:30:05Z",
+      "completionTime": "2026-01-02T09:38:30Z",
+      "retries": 0,
+      "steps": [
+        {
+          "name": "compile",
+          "status": "Succeeded",
+          "exitCode": 0,
+          "startTime": "2026-01-02T09:30:06Z",
+          "completionTime": "2026-01-02T09:38:30Z"
+        }
+      ]
+    }
+  ],
+  "failureCause": null
+}

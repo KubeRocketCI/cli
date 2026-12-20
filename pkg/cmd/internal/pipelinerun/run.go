@@ -128,6 +128,7 @@ func runLines(run *portal.PipelineRunDetail, now time.Time) []output.DetailLine 
 		{"Change", run.ChangeNumber, run.ChangeURL},
 		{"Author", run.Author, nil},
 		{"Type", run.Type, nil},
+		{"Rerun of", run.RerunOf, nil},
 		{"Deployment", run.Deployment, nil},
 		{"Environment", run.Environment, nil},
 		{"Commit", run.CommitSHA, nil},

@@ -94,6 +94,7 @@ Groups:       admin, developers, viewers
 | `KRCI_TOKEN` or unreadable claims, portal unreachable or the answer is not the portal config | `1` | `verifying the token with the portal: <cause>` |
 | `KRCI_TOKEN` or unreadable claims, portal of an older major API contract version | `1` | `portal API contract 1.3.0 does not match krci API contract 2.4.1; upgrade the portal to API contract 2.x, or use a krci release for API contract 1.x` |
 | `KRCI_TOKEN` or unreadable claims, portal of a newer major API contract version | `1` | `portal API contract 3.0.0 does not match krci API contract 2.4.1; upgrade krci to a release for API contract 3.x` |
+| `KRCI_TOKEN` or unreadable claims, portal of the same major and an older minor API contract version | `1` | `portal API contract 2.3.0 is older than krci API contract 2.4.1; upgrade the portal to API contract 2.4.0 or later` |
 | `KRCI_TOKEN` or unreadable claims, portal sends no `contractVersion` (each portal before the field, also one of the same major API contract version), or `null`, `""` or a value that is not a string | `1` | `portal reports no API contract version; krci API contract 2.4.1 needs a portal with API contract 2.x; upgrade the portal` |
 | `KRCI_TOKEN` or unreadable claims, portal sends a `contractVersion` that is not `major.minor.patch`; the value is not shown | `1` | `portal reports an API contract version that is not in the form major.minor.patch; krci API contract 2.4.1 needs a portal with API contract 2.x; upgrade the portal or krci to one major API contract version` |
 | `KRCI_TOKEN` or unreadable claims, portal URL, cluster name, or namespace not set | `1` | `<setting> not configured`, then how to set it |
@@ -108,7 +109,7 @@ krci at API contract 4.x names the portal releases that serve it after
 For a portal of API contract 2.6.0:
 
 ```text
-portal API contract 2.6.0 does not match krci API contract 4.0.0; upgrade the portal to API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later), or use a krci release for API contract 2.x
+portal API contract 2.6.0 does not match krci API contract 4.6.0; upgrade the portal to API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later), or use a krci release for API contract 2.x
 ```
 
 The stored session comes from `krci auth login` and is checked locally. Its
@@ -123,10 +124,13 @@ one call to the portal through the configured portal URL, so the check needs
 the same configuration as every portal command: portal URL, cluster name, and
 namespace. An `http://` portal URL on `localhost` or a loopback IP works as it
 does for the other commands; see [Portal URL](#portal-url).
-The same call reads `contractVersion` of the portal and compares its major
-version with the API contract version of krci, the contract the client is
-generated from. A minor or patch difference passes. Only this check compares
-the versions; a stored session and the other commands get no version check.
+The same call reads `contractVersion` of the portal and compares it with the
+API contract version of krci, the contract the client is generated from. The
+major version must be equal and the minor version at least that of krci: a
+portal of an older minor version fails with the message that names
+`API contract <major>.<minor>.0 or later`. A newer minor version or any patch
+difference passes. Only this check compares the versions; a stored session and
+the other commands get no version check.
 
 With `KRCI_TOKEN` set, `User`, `Groups`, and `Expires` come from its claims,
 not from the stored session. When the portal accepts a token whose claims

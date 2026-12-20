@@ -18,6 +18,9 @@
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "rerunOf": null,
+    "autoDeploy": false,
+    "versions": null,
     "origin": "live",
     "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-x9k2p"
   }

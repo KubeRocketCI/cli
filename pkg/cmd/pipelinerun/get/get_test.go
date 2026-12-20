@@ -164,6 +164,58 @@ func TestGet_TableMeasuresARunInProgressToTheFactoryClock(t *testing.T) {
 	}
 }
 
+func rerunJSON(rerunOf string) string {
+	return `{"name":"build-my-app-main-r9e5t","namespace":"ns","project":"my-app","branch":"main","type":"build",
+		"pipeline":"my-app-build","status":"Succeeded","rerunOf":` + rerunOf + `,"autoDeploy":false,"versions":null,
+		"origin":"live","results":[],"tasks":[],"failureCause":null}`
+}
+
+func TestGet_TableShowsTheSourceRunOfARerun(t *testing.T) {
+	t.Parallel()
+
+	f, out := newFactory(t, rerunJSON(`"build-my-app-main-f9x8y"`))
+
+	if err := execute(f, "build-my-app-main-r9e5t"); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	const want = "Name:         build-my-app-main-r9e5t\n" +
+		"Status:       Succeeded\n" +
+		"Pipeline:     my-app-build\n" +
+		"Project:      my-app\n" +
+		"Branch:       main\n" +
+		"Type:         build\n" +
+		"Rerun of:     build-my-app-main-f9x8y\n"
+
+	if out.String() != want {
+		t.Errorf("table mismatch:\ngot:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+func TestGet_TableHasNoRerunOfLineForARunThatIsNotARerun(t *testing.T) {
+	t.Parallel()
+
+	for name, body := range map[string]string{
+		"rerunOf null":   rerunJSON("null"),
+		"rerunOf empty":  rerunJSON(`""`),
+		"rerunOf absent": runJSON("Succeeded"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			f, out := newFactory(t, body)
+
+			if err := execute(f, "run-x"); err != nil {
+				t.Fatalf("Execute: %v", err)
+			}
+
+			if strings.Contains(out.String(), "Rerun of") {
+				t.Errorf("table has a Rerun of line:\n%s", out.String())
+			}
+		})
+	}
+}
+
 func TestGet_NotFoundKeepsTheAPIMessageAndSentinel(t *testing.T) {
 	t.Parallel()
 

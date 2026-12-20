@@ -91,6 +91,7 @@ const (
 	runSucceeded    = "review-my-app-main-s1a2b"
 	runFailed       = "build-my-app-main-f9x8y"
 	runFailedNoStep = "deploy-demo-dev-n0p0d"
+	runRerun        = "build-my-app-main-r9e5t"
 
 	sourceBranch = "feature-x"
 
@@ -268,6 +269,8 @@ var verbRows = []contractRow{
 		format: formatJSON, fixture: "runs-source-branch", name: "source-branch"},
 	{cmd: cmdPipelineRunList, args: []string{"--source-branch", sourceBranch}, format: formatJSON, fixture: "none",
 		wantExit: 1, name: "source-branch-without-project"},
+	{cmd: cmdPipelineRunList, args: []string{"--project", projectName, "--type", "build"}, format: formatJSON,
+		fixture: "runs-rerun", name: "rerun-of"},
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-live-only", name: "live-only-new-values"},
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-401", wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdPipelineRunList, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
@@ -285,6 +288,7 @@ var verbRows = []contractRow{
 		name: "empty-namespace"},
 
 	{cmd: cmdPipelineRunGet, args: []string{runSucceeded}, format: formatJSON, fixture: "run-succeeded", name: "succeeded"},
+	{cmd: cmdPipelineRunGet, args: []string{runRerun}, format: formatJSON, fixture: "run-rerun", name: "rerun-of"},
 	{cmd: cmdPipelineRunGet, args: []string{runSucceeded, "-n", selectedNamespace}, format: formatJSON,
 		fixture: "run-namespace", name: nameNamespaceFlag},
 	{cmd: cmdPipelineRunGet, args: []string{runFailed}, format: formatJSON, fixture: "run-failed", name: "failure-cause"},
@@ -967,6 +971,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	sourceBranchRuns := typed(pathRuns, url.Values{
 		"project": {projectName}, "sourceBranch": {sourceBranch},
 	}, "runs-source-branch")
+	rerunRuns := typed(pathRuns, url.Values{"project": {projectName}, "type": {"build"}}, "runs-rerun")
 	liveOnly := runs
 	liveOnly.body = file("runs-live-only")
 	runRead := func(name, body string) route { return typed(pathRuns+"/"+name, url.Values{}, body) }
@@ -1133,9 +1138,11 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"build-namespace":           {inSelectedNamespace(buildBranch)},
 		"runs-review":               {reviewRuns},
 		"runs-source-branch":        {sourceBranchRuns},
+		"runs-rerun":                {rerunRuns},
 		"runs-live-only":            {liveOnly},
 		"runs-401":                  {deny(runs)},
 		"run-succeeded":             {runRead(runSucceeded, "run-succeeded")},
+		"run-rerun":                 {runRead(runRerun, "run-rerun")},
 		"run-failed":                {runRead(runFailed, "run-failed")},
 		"run-failed-no-step":        {runRead(runFailedNoStep, "run-failed-no-step")},
 		"run-404":                   {fail(runRead("ghost", "run-succeeded"), http.StatusNotFound, file("run-not-found"))},

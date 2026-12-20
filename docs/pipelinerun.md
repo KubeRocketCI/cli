@@ -21,8 +21,13 @@ or `json`. `start` has its own flag set (`--param`, `--label`, `--dry-run`,
 `-o`) — see below.
 
 `list`, `get`, `logs`, `start`, `stop` and `project build` need KubeRocketCI
-3.17.1 or later (krci-portal 0.12.0 or later, API contract 4.0.0). What
-KubeRocketCI 3.15 and 3.16 answer: [Portal version](../README.md#portal-version).
+3.17.1 or later (krci-portal 0.12.0 or later, API contract 4.6.0). The JSON
+field `rerunOf` and the `get` line `Rerun of` need a Portal of API contract
+4.1.0 or later, the fields `autoDeploy` and `versions` 4.6.0 or later; an older
+Portal does not send them and krci prints `null`, `false` and `null`. Only
+`auth status` with `KRCI_TOKEN`
+checks the Portal version: [auth.md](auth.md#exit-codes). What KubeRocketCI
+3.15 and 3.16 answer: [Portal version](../README.md#portal-version).
 
 ## Namespace
 
@@ -174,7 +179,10 @@ every attempt.
 
 A run of a change has the line `Source branch`, the branch that the change
 comes from; `Branch` is then the target branch. A deploy or clean run has the
-lines `Deployment` and `Environment`.
+lines `Deployment` and `Environment`. A Rerun has the line `Rerun of`, the name
+of its immediate Source run; a run that is not a Rerun has none. The Source run
+of a Rerun of a Rerun is the Rerun before it: read it with `get` to trace the
+chain.
 
 A task can fail with no failed step, for example when its pod cannot be
 created. The message of the task is then the cause, the failure cause names
@@ -341,6 +349,9 @@ krci pipelinerun start foo-build -o json
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "rerunOf": null,
+    "autoDeploy": false,
+    "versions": null,
     "origin": "live",
     "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/edp/foo-build-run-zhqvj"
   }
@@ -447,6 +458,9 @@ krci run list --project keycloak-operator --pr 336 --type review -o json
       "startTime": "2026-04-21T08:04:25Z",
       "completionTime": "2026-04-21T08:09:31Z",
       "commitSha": "43820618bd016654dc81e198fe5fac95a0e87fc2",
+      "rerunOf": null,
+      "autoDeploy": false,
+      "versions": null,
       "origin": "archived",
       "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/krci/review-keycloak-operator-master-x7k2p"
     }

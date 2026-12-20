@@ -874,6 +874,9 @@ KubeRocketCI API, the run the Portal created: the
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "rerunOf": null,
+    "autoDeploy": false,
+    "versions": null,
     "origin": "live",
     "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-x9k2p"
   }
@@ -1123,6 +1126,7 @@ Rules:
   | Portal unreachable or other failure                   | `verifying the token with the portal: <cause>`     |
   | Portal of an older major API contract version         | `portal API contract 1.3.0 does not match krci API contract 2.4.1; upgrade the portal to API contract 2.x, or use a krci release for API contract 1.x` |
   | Portal of a newer major API contract version          | `portal API contract 3.0.0 does not match krci API contract 2.4.1; upgrade krci to a release for API contract 3.x` |
+  | Portal of the same major and an older minor API contract version | `portal API contract 2.3.0 is older than krci API contract 2.4.1; upgrade the portal to API contract 2.4.0 or later` |
   | Portal sends no `contractVersion`                      | `portal reports no API contract version; krci API contract 2.4.1 needs a portal with API contract 2.x; upgrade the portal` |
   | Portal sends a `contractVersion` that is not `major.minor.patch` | `portal reports an API contract version that is not in the form major.minor.patch; krci API contract 2.4.1 needs a portal with API contract 2.x; upgrade the portal or krci to one major API contract version` |
   | `KRCI_TOKEN` or unreadable claims, portal URL, cluster name, or namespace not set | `<setting> not configured`, then how to set it |
@@ -1377,6 +1381,9 @@ Bare object, no envelope: the answer of the list call of the KubeRocketCI API
       "startTime": "2026-01-02T09:40:00Z",
       "completionTime": "2026-01-02T09:46:12Z",
       "commitSha": "3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
+      "rerunOf": null,
+      "autoDeploy": false,
+      "versions": null,
       "origin": "archived",
       "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/review-my-app-main-s1a2b"
     }
@@ -1407,8 +1414,15 @@ present; a field the run does not have is `null`.
 | `message` | Status message; can be `null` for an archived run |
 | `startTime`, `completionTime` | RFC 3339 times |
 | `commitSha` | Full 40-character commit SHA, or `null` |
+| `rerunOf` | Name of the immediate Source run of a Rerun. `null` when the run has no Rerun label, or for an archived item of `items` whose run history record does not carry it; `pipelinerun get` reads the stored record. `pipelinerun get` shows it as the line `Rerun of` |
+| `autoDeploy` | `true` when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts; a Rerun of such a run keeps the label. `false` for an archived item of `items` whose run history record does not carry the label; `pipelinerun get` reads the stored record |
+| `versions` | The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`; each entry has `project`, `version` (the `imageTag` of the payload entry) and `customValues` (`null` when the entry has none, as for AutoDeploy, or when it is not a boolean). `null` for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived item of `items`, which holds no params: read the run by name |
 | `origin` | `live`: the cluster copy; `archived`: the run history copy |
 | `portalUrl` | Link to the run in the Portal |
+
+`rerunOf` is in API contract 4.1.0 or later, `autoDeploy` and `versions` in
+4.6.0 or later. For a field that the Portal does not send, krci prints `null`,
+`false` and `null`.
 
 Rules:
 
@@ -1462,6 +1476,9 @@ Bare object, no envelope: the answer of the read call of the KubeRocketCI API
   "startTime": "2026-01-02T09:00:00Z",
   "completionTime": "2026-01-02T09:04:31Z",
   "commitSha": null,
+  "rerunOf": null,
+  "autoDeploy": false,
+  "versions": null,
   "origin": "archived",
   "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-main-f9x8y",
   "results": [],
@@ -1589,6 +1606,9 @@ KubeRocketCI API, the run the Portal created: the
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "rerunOf": null,
+    "autoDeploy": false,
+    "versions": null,
     "origin": "live",
     "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/edp/foo-build-run-x9k2p"
   }
