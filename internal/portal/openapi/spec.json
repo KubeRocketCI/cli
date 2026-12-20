@@ -3,7 +3,7 @@
   "info": {
     "title": "KubeRocketCI Portal API",
     "description": "Contract rule: a client ignores unknown response fields and accepts an unknown enum value in a response.",
-    "version": "4.6.0"
+    "version": "4.9.0"
   },
   "servers": [
     {
@@ -11,6 +11,256 @@
     }
   ],
   "paths": {
+    "/v1/branches": {
+      "get": {
+        "operationId": "branch-find",
+        "summary": "Find the Branches of every Project that have one Git branch name, sorted by Project name",
+        "description": "`lastBuildRun` is the newest Build run of the Branch, live or archived. The call needs the `list` right on Projects, Branches and PipelineRuns. A live run also needs the `get` right on PipelineRuns, and the `list` right on TaskRuns when it failed or has no commit annotation.",
+        "tags": [
+          "branch"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "The Git branch name; an exact match."
+            },
+            "required": true,
+            "description": "The Git branch name; an exact match."
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "description": "Default: the default namespace of the Portal."
+            },
+            "description": "Default: the default namespace of the Portal."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "description": "The maximum number of items. Default 20.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "description": "The maximum number of items. Default 20."
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8192,
+              "description": "The `nextCursor` of the last answer, with the same filters."
+            },
+            "description": "The `nextCursor` of the last answer, with the same filters."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "The Git branch name. It identifies the Branch in its Project."
+                          },
+                          "project": {
+                            "type": "string"
+                          },
+                          "default": {
+                            "type": "boolean",
+                            "description": "True when the name is equal to the `defaultBranch` of the Project."
+                          },
+                          "release": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "description": "Null when the versioning type of the Project gives a Branch no version.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "buildPipeline": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reviewPipeline": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "securityPipeline": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "lastSuccessfulBuild": {
+                            "description": "Build number. Null before the first successful build.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "description": "The status that the platform reports, for example `created`, `in_progress`, `failed`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "message": {
+                            "description": "The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "available": {
+                            "type": "boolean",
+                            "description": "True when the status is `created` and the Branch is not stale. The build call starts a build only then."
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "description": "True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it."
+                          },
+                          "portalUrl": {
+                            "description": "Link to the Branches tab of the Project page. Null when the Portal has no cluster name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "lastBuildRun": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/PipelineRunBasic"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The newest Build run of the Branch, as `view=basic` of the PipelineRun read gives it. Null: no Build run, or a run that could not be read."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "project",
+                          "default",
+                          "release",
+                          "version",
+                          "buildPipeline",
+                          "reviewPipeline",
+                          "securityPipeline",
+                          "lastSuccessfulBuild",
+                          "status",
+                          "message",
+                          "available",
+                          "stale",
+                          "portalUrl",
+                          "lastBuildRun"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Null at the end of the list.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "archive": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "notConfigured",
+                        "unreachable"
+                      ],
+                      "description": "The state of the run history. With `notConfigured` or `unreachable`, `lastBuildRun` can miss an archived run: it is null, or an older live run."
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor",
+                    "archive"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/config": {
       "get": {
         "operationId": "config-get",
@@ -1470,7 +1720,14 @@
                               ]
                             },
                             "commitSha": {
-                              "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                              "description": "A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gitTag": {
+                              "description": "The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.",
                               "type": [
                                 "string",
                                 "null"
@@ -1555,6 +1812,7 @@
                             "startTime",
                             "completionTime",
                             "commitSha",
+                            "gitTag",
                             "rerunOf",
                             "autoDeploy",
                             "versions",
@@ -1913,7 +2171,14 @@
                             ]
                           },
                           "commitSha": {
-                            "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                            "description": "A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "gitTag": {
+                            "description": "The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.",
                             "type": [
                               "string",
                               "null"
@@ -1998,6 +2263,7 @@
                           "startTime",
                           "completionTime",
                           "commitSha",
+                          "gitTag",
                           "rerunOf",
                           "autoDeploy",
                           "versions",
@@ -2230,7 +2496,8 @@
       },
       "get": {
         "operationId": "pipelineRun-get",
-        "summary": "Read one PipelineRun with its Tasks, Steps, results and failure cause",
+        "summary": "Read one PipelineRun",
+        "description": "`view=full` (default): the PipelineRun with its Tasks, Steps, results and failure cause. `view=basic`: the fields of `PipelineRunBasic`.",
         "tags": [
           "pipelinerun"
         ],
@@ -2262,6 +2529,20 @@
               "description": "Default: the default namespace of the Portal."
             },
             "description": "Default: the default namespace of the Portal."
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "schema": {
+              "default": "full",
+              "description": "`full`: the whole PipelineRun. `basic`: the fields of `PipelineRunBasic`; a later minor version can add fields to it, never remove one.",
+              "type": "string",
+              "enum": [
+                "basic",
+                "full"
+              ]
+            },
+            "description": "`full`: the whole PipelineRun. `basic`: the fields of `PipelineRunBasic`; a later minor version can add fields to it, never remove one."
           }
         ],
         "responses": {
@@ -2270,276 +2551,330 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "namespace": {
-                      "type": "string"
-                    },
-                    "project": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "branch": {
-                      "description": "Git branch name. For a Review run, the target Branch of the change.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "sourceBranch": {
-                      "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "changeNumber": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "changeUrl": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "author": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "type": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "pipeline": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "deployment": {
-                      "description": "The Deployment of a deploy or clean run.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "environment": {
-                      "description": "The Environment name in the Deployment: the value that the list filter `environment` takes.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "Pending",
-                        "Running",
-                        "Cancelling",
-                        "Succeeded",
-                        "Failed",
-                        "Timeout",
-                        "Cancelled",
-                        "Unknown"
-                      ],
-                      "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "startTime": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "completionTime": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "commitSha": {
-                      "description": "A full commit SHA of 40 hexadecimal characters, or null.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "rerunOf": {
-                      "description": "The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "autoDeploy": {
-                      "type": "boolean",
-                      "description": "True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record."
-                    },
-                    "versions": {
-                      "anyOf": [
-                        {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        },
+                        "project": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "branch": {
+                          "description": "Git branch name. For a Review run, the target Branch of the change.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceBranch": {
+                          "description": "The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "changeNumber": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "changeUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "author": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pipeline": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "deployment": {
+                          "description": "The Deployment of a deploy or clean run.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "environment": {
+                          "description": "The Environment name in the Deployment: the value that the list filter `environment` takes.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "Pending",
+                            "Running",
+                            "Cancelling",
+                            "Succeeded",
+                            "Failed",
+                            "Timeout",
+                            "Cancelled",
+                            "Unknown"
+                          ],
+                          "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
+                        },
+                        "message": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startTime": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "completionTime": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "commitSha": {
+                          "description": "A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "gitTag": {
+                          "description": "The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "rerunOf": {
+                          "description": "The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "autoDeploy": {
+                          "type": "boolean",
+                          "description": "True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record."
+                        },
+                        "versions": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "type": "string",
+                                    "description": "The `imageTag` of the payload entry."
+                                  },
+                                  "customValues": {
+                                    "description": "Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.",
+                                    "type": [
+                                      "boolean",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "project",
+                                  "version",
+                                  "customValues"
+                                ]
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name."
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "live",
+                            "archived"
+                          ],
+                          "description": "`live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read."
+                        },
+                        "portalUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "results": {
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
-                              "project": {
+                              "name": {
                                 "type": "string"
                               },
-                              "version": {
+                              "value": {
                                 "type": "string",
-                                "description": "The `imageTag` of the payload entry."
-                              },
-                              "customValues": {
-                                "description": "Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.",
-                                "type": [
-                                  "boolean",
-                                  "null"
-                                ]
+                                "description": "An array or object value is JSON text."
                               }
                             },
                             "required": [
-                              "project",
-                              "version",
-                              "customValues"
+                              "name",
+                              "value"
                             ]
                           }
                         },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name."
-                    },
-                    "origin": {
-                      "type": "string",
-                      "enum": [
-                        "live",
-                        "archived"
-                      ],
-                      "description": "`live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read."
-                    },
-                    "portalUrl": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "results": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "name": {
-                            "type": "string"
-                          },
-                          "value": {
-                            "type": "string",
-                            "description": "An array or object value is JSON text."
+                        "tasks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "Pending",
+                                  "Running",
+                                  "Cancelling",
+                                  "Succeeded",
+                                  "Failed",
+                                  "Timeout",
+                                  "Cancelled",
+                                  "Unknown"
+                                ],
+                                "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
+                              },
+                              "message": {
+                                "description": "The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "startTime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "completionTime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "retries": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "steps": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "Pending",
+                                        "Running",
+                                        "Cancelling",
+                                        "Succeeded",
+                                        "Failed",
+                                        "Timeout",
+                                        "Cancelled",
+                                        "Unknown"
+                                      ],
+                                      "description": "A Step that did not run after an earlier failure is `Cancelled`; its exit code can be 1."
+                                    },
+                                    "exitCode": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
+                                    "startTime": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "completionTime": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "status",
+                                    "exitCode",
+                                    "startTime",
+                                    "completionTime"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "status",
+                              "message",
+                              "startTime",
+                              "completionTime",
+                              "retries",
+                              "steps"
+                            ]
                           }
                         },
-                        "required": [
-                          "name",
-                          "value"
-                        ]
-                      }
-                    },
-                    "tasks": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "name": {
-                            "type": "string"
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": [
-                              "Pending",
-                              "Running",
-                              "Cancelling",
-                              "Succeeded",
-                              "Failed",
-                              "Timeout",
-                              "Cancelled",
-                              "Unknown"
-                            ],
-                            "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
-                          },
-                          "message": {
-                            "description": "The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.",
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "startTime": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "completionTime": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "retries": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "steps": {
-                            "type": "array",
-                            "items": {
+                        "failureCause": {
+                          "anyOf": [
+                            {
                               "type": "object",
                               "properties": {
-                                "name": {
-                                  "type": "string"
-                                },
-                                "status": {
+                                "task": {
                                   "type": "string",
-                                  "enum": [
-                                    "Pending",
-                                    "Running",
-                                    "Cancelling",
-                                    "Succeeded",
-                                    "Failed",
-                                    "Timeout",
-                                    "Cancelled",
-                                    "Unknown"
-                                  ],
-                                  "description": "A Step that did not run after an earlier failure is `Cancelled`; its exit code can be 1."
+                                  "description": "The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first."
                                 },
-                                "exitCode": {
-                                  "type": [
-                                    "integer",
-                                    "null"
-                                  ]
-                                },
-                                "startTime": {
+                                "step": {
+                                  "description": "The first Step in sequence with an exit code that is not zero.",
                                   "type": [
                                     "string",
                                     "null"
                                   ]
                                 },
-                                "completionTime": {
+                                "excerpt": {
+                                  "description": "The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.",
                                   "type": [
                                     "string",
                                     "null"
@@ -2547,88 +2882,49 @@
                                 }
                               },
                               "required": [
-                                "name",
-                                "status",
-                                "exitCode",
-                                "startTime",
-                                "completionTime"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "name",
-                          "status",
-                          "message",
-                          "startTime",
-                          "completionTime",
-                          "retries",
-                          "steps"
-                        ]
-                      }
-                    },
-                    "failureCause": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "task": {
-                              "type": "string",
-                              "description": "The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first."
-                            },
-                            "step": {
-                              "description": "The first Step in sequence with an exit code that is not zero.",
-                              "type": [
-                                "string",
-                                "null"
+                                "task",
+                                "step",
+                                "excerpt"
                               ]
                             },
-                            "excerpt": {
-                              "description": "The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.",
-                              "type": [
-                                "string",
-                                "null"
-                              ]
+                            {
+                              "type": "null"
                             }
-                          },
-                          "required": [
-                            "task",
-                            "step",
-                            "excerpt"
                           ]
-                        },
-                        {
-                          "type": "null"
                         }
+                      },
+                      "required": [
+                        "name",
+                        "namespace",
+                        "project",
+                        "branch",
+                        "sourceBranch",
+                        "changeNumber",
+                        "changeUrl",
+                        "author",
+                        "type",
+                        "pipeline",
+                        "deployment",
+                        "environment",
+                        "status",
+                        "message",
+                        "startTime",
+                        "completionTime",
+                        "commitSha",
+                        "gitTag",
+                        "rerunOf",
+                        "autoDeploy",
+                        "versions",
+                        "origin",
+                        "portalUrl",
+                        "results",
+                        "tasks",
+                        "failureCause"
                       ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/PipelineRunBasic"
                     }
-                  },
-                  "required": [
-                    "name",
-                    "namespace",
-                    "project",
-                    "branch",
-                    "sourceBranch",
-                    "changeNumber",
-                    "changeUrl",
-                    "author",
-                    "type",
-                    "pipeline",
-                    "deployment",
-                    "environment",
-                    "status",
-                    "message",
-                    "startTime",
-                    "completionTime",
-                    "commitSha",
-                    "rerunOf",
-                    "autoDeploy",
-                    "versions",
-                    "origin",
-                    "portalUrl",
-                    "results",
-                    "tasks",
-                    "failureCause"
                   ]
                 }
               }
@@ -3159,7 +3455,14 @@
                               ]
                             },
                             "commitSha": {
-                              "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                              "description": "A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gitTag": {
+                              "description": "The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.",
                               "type": [
                                 "string",
                                 "null"
@@ -3244,6 +3547,7 @@
                             "startTime",
                             "completionTime",
                             "commitSha",
+                            "gitTag",
                             "rerunOf",
                             "autoDeploy",
                             "versions",
@@ -4710,7 +5014,14 @@
                               ]
                             },
                             "commitSha": {
-                              "description": "A full commit SHA of 40 hexadecimal characters, or null.",
+                              "description": "A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gitTag": {
+                              "description": "The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.",
                               "type": [
                                 "string",
                                 "null"
@@ -4795,6 +5106,7 @@
                             "startTime",
                             "completionTime",
                             "commitSha",
+                            "gitTag",
                             "rerunOf",
                             "autoDeploy",
                             "versions",
@@ -7369,6 +7681,169 @@
   },
   "components": {
     "schemas": {
+      "PipelineRunBasic": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "project": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "branch": {
+            "description": "Git branch name. For a Review run, the target Branch of the change.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changeNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deployment": {
+            "description": "The Deployment of a deploy or clean run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environment": {
+            "description": "The Environment name in the Deployment: the value that the list filter `environment` takes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Running",
+              "Cancelling",
+              "Succeeded",
+              "Failed",
+              "Timeout",
+              "Cancelled",
+              "Unknown"
+            ],
+            "description": "`Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses."
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startTime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completionTime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commitSha": {
+            "description": "A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gitTag": {
+            "description": "The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rerunOf": {
+            "description": "The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "portalUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failureCause": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "task": {
+                    "type": "string",
+                    "description": "The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first."
+                  },
+                  "step": {
+                    "description": "The first Step in sequence with an exit code that is not zero.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "excerpt": {
+                    "description": "The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "task",
+                  "step",
+                  "excerpt"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "namespace",
+          "project",
+          "branch",
+          "changeNumber",
+          "type",
+          "deployment",
+          "environment",
+          "status",
+          "message",
+          "startTime",
+          "completionTime",
+          "commitSha",
+          "gitTag",
+          "rerunOf",
+          "portalUrl",
+          "failureCause"
+        ]
+      },
       "error.BAD_GATEWAY": {
         "type": "object",
         "title": "BAD_GATEWAY error envelope (502)",

@@ -8,6 +8,7 @@ import (
 	"github.com/KubeRocketCI/cli/internal/output"
 	"github.com/KubeRocketCI/cli/internal/portal"
 	"github.com/KubeRocketCI/cli/internal/ptr"
+	"github.com/KubeRocketCI/cli/pkg/cmd/internal/pipelinerun"
 	"github.com/KubeRocketCI/cli/pkg/cmd/internal/render"
 )
 
@@ -19,6 +20,39 @@ func Row(b *portal.Branch) []output.Cell {
 		output.Text(b.Name), yesNoCell(b.Default), yesNoCell(b.Release), statusCell(b.Status),
 		output.AvailableText(b.Available), staleCell(b.Stale),
 	}
+}
+
+// FoundHeaders: every row of the Branch find has the same Git branch name, so
+// there is no name column.
+var FoundHeaders = []string{"PROJECT", "READY", "STALE", "BUILD RUN", "STATUS", "COMMIT", "GIT TAG"}
+
+const shortCommitLen = 7
+
+func FoundRow(b *portal.FoundBranch) []output.Cell {
+	run := b.LastBuildRun
+	cells := []output.Cell{
+		output.Text(b.Project), output.AvailableText(b.Available), staleCell(b.Stale),
+	}
+
+	if run == nil {
+		return append(cells, output.Texts(output.EmptyCell, output.EmptyCell, output.EmptyCell, output.EmptyCell)...)
+	}
+
+	return append(cells,
+		output.Hyperlink(run.Name, ptr.Deref(run.PortalURL, "")),
+		pipelinerun.StatusColor(run.Status),
+		output.Text(output.OrDash(shortCommit(ptr.Deref(run.CommitSHA, "")))),
+		textCell(run.GitTag),
+	)
+}
+
+func shortCommit(sha string) string {
+	runes := []rune(sha)
+	if len(runes) > shortCommitLen {
+		runes = runes[:shortCommitLen]
+	}
+
+	return string(runes)
 }
 
 func PresentBranch(ios *iostreams.IOStreams, format string, b *portal.Branch) error {

@@ -526,6 +526,36 @@ Schema: [json-schemas.md](json-schemas.md#krci-branch-list-project)
 | env-namespace | `KRCI_NAMESPACE=team-b krci branch list my-app -o json` | 0 | bare | empty |
 | config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci branch list my-app -o json)` | 0 | bare | empty |
 
+## `krci branch find`
+
+Schema: [json-schemas.md](json-schemas.md#krci-branch-find-git-branch)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| three-projects | `krci branch find main -o json` | 0 | bare | empty |
+| feature-no-run-in-one-project | `krci branch find feature/login -o json` | 0 | bare | empty |
+| feature-failed | `krci branch find feature/login -o json` | 0 | bare | empty |
+| feature-running | `krci branch find feature/login -o json` | 0 | bare | empty |
+| feature-cancelled | `krci branch find feature/login -o json` | 0 | bare | empty |
+| empty | `krci branch find ghost -o json` | 0 | bare | empty |
+| next-cursor | `krci branch find main --limit 1 -o json` | 0 | bare | empty |
+| cursor | `krci branch find main --limit 1 --cursor eyJ2IjoxLCJxIjoieGdUVkxaa3Y3aWkxQ3lZbFU0bVR2VSIsImsiOlsibXktYXBwIl0sIm4iOiJteS1hcHAtbWFpbiJ9 -o json` | 0 | bare | empty |
+| namespace-flag | `krci branch find main -n team-b -o json` | 0 | bare | empty |
+| invalid-cursor | `krci branch find main --cursor forged-cursor --limit 1 -o json` | 1 | empty | `` Error: The input is not valid. `cursor` is not the nextCursor of a list with the same filters. `` |
+| permission-denied | `krci branch find main -o json` | 1 | empty | `Error: The Caller has no permission to list Projects in the namespace ns. A platform administrator gives this permission. A call with the same token fails.` |
+| unauthorized | `krci branch find main -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| route-missing | `krci branch find main -o json` | 1 | empty | `Error: portal has no endpoint for this command (Route GET:/rest/v1/branches?name=main not found); upgrade the portal` |
+| not-found-no-reason | `krci branch find main -o json` | 1 | empty | `Error: resource not found` |
+| unknown-reason | `krci branch find main -o json` | 1 | empty | `Error: The namespace ns archived the Project my-app. A platform administrator restores it.` |
+| page-not-json | `krci branch find main -o json` | 1 | empty | `Error: finding branches: unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON` |
+| empty-name | `krci branch find  -o json` | 1 | empty | `Error: <git-branch> must not be empty` |
+| no-name | `krci branch find -o json` | 1 | empty | `Error: requires a Git branch name\n\nUsage: krci branch find <git-branch> [flags]\n\nHint: to read one branch of a project: krci branch get <project> <branch>` |
+| empty-cursor | `krci branch find main --cursor= -o json` | 1 | empty | `Error: --cursor requires a non-empty value` |
+| cursor-swallows-a-flag | `krci branch find main --cursor --limit 5 -o json` | 1 | empty | `Error: flag needs an argument: --cursor` |
+| unknown-format | `krci branch find main -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+| env-namespace | `KRCI_NAMESPACE=team-b krci branch find main -o json` | 0 | bare | empty |
+| config-file-namespace | `(HOME=$(mktemp -d) && mkdir -p ~/.config/krci && printf 'namespace: team-b\n' >~/.config/krci/config.yaml && KRCI_NAMESPACE= krci branch find main -o json)` | 0 | bare | empty |
+
 ## `krci branch get`
 
 Schema: [json-schemas.md](json-schemas.md#krci-branch-get-project-branch)

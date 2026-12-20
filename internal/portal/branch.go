@@ -21,6 +21,21 @@ func (s *BranchService) List(ctx context.Context, project string, q PageQuery) (
 	return decodeTagged[BranchPage](resp.StatusCode(), resp.Body, "branch list")
 }
 
+// Find matches the Git branch name exactly; it is not a pattern.
+func (s *BranchService) Find(ctx context.Context, gitBranch string, q PageQuery) (*BranchFindPage, error) {
+	resp, err := s.client.BranchFindWithResponse(ctx, &restapi.BranchFindParams{
+		Name:      gitBranch,
+		Namespace: s.namespaceParam(),
+		Limit:     q.Limit,
+		Cursor:    optional(q.Cursor),
+	})
+	if err != nil {
+		return nil, withContext(err, "finding branches")
+	}
+
+	return decodeTagged[BranchFindPage](resp.StatusCode(), resp.Body, "branch find")
+}
+
 // Get reads a Branch by its Git branch name. The client percent-encodes the
 // name in the path, a slash included.
 func (s *BranchService) Get(ctx context.Context, project, branch string) (*Branch, error) {

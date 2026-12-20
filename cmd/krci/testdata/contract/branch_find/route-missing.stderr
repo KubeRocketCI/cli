@@ -1,0 +1,1 @@
+Error: portal has no endpoint for this command (Route GET:/rest/v1/branches?name=main not found); upgrade the portal

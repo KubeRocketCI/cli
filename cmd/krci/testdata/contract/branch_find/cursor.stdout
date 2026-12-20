@@ -1,0 +1,45 @@
+{
+  "items": [
+    {
+      "name": "main",
+      "project": "my-lib",
+      "default": true,
+      "release": false,
+      "version": null,
+      "buildPipeline": "my-build",
+      "reviewPipeline": "my-review",
+      "securityPipeline": null,
+      "lastSuccessfulBuild": null,
+      "status": "created",
+      "message": null,
+      "available": true,
+      "stale": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-lib?tab=branches",
+      "lastBuildRun": {
+        "name": "r-build-my-lib-main-hgr52-1b02-e37b-9e8c-07eb-176e",
+        "namespace": "ns",
+        "project": "my-lib",
+        "branch": "main",
+        "changeNumber": null,
+        "type": "build",
+        "deployment": null,
+        "environment": null,
+        "status": "Failed",
+        "message": "Tasks Completed: 9 (Failed: 1, Cancelled 0), Skipped: 3",
+        "startTime": "2026-01-02T09:21:14Z",
+        "completionTime": "2026-01-02T09:22:47Z",
+        "commitSha": "89abcdef0123456789abcdef0123456789abcdef",
+        "gitTag": "main-20260102-100000",
+        "rerunOf": "r-build-my-lib-main-hgr52-1b02-e37b-9e8c-07eb",
+        "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/r-build-my-lib-main-hgr52-1b02-e37b-9e8c-07eb-176e",
+        "failureCause": {
+          "task": "sonar",
+          "step": "sonar-scanner",
+          "excerpt": "sonar-scanner: quality gate failed\nERROR: Total time: 43.653s"
+        }
+      }
+    }
+  ],
+  "nextCursor": "eyJ2IjoxLCJxIjoieGdUVkxaa3Y3aWkxQ3lZbFU0bVR2VSIsImsiOlsibXktbGliIl0sIm4iOiJteS1saWItbWFpbiJ9",
+  "archive": "ready"
+}

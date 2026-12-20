@@ -2,13 +2,15 @@
 
 Covers the `branch` command group. Source: `pkg/cmd/branch/`. Row IDs use
 `BR-<SECTION>-NN` (`BR-H` help, `BR-V` validation, `BR-L` list, `BR-G` get,
-`BR-C` create).
+`BR-F` find, `BR-C` create).
 
 `krci branch list <project>` lists one page of the branches of a project;
 `krci branch get <project> <branch>` reads one branch by its Git branch name;
+`krci branch find <git-branch>` finds the branches of every project that have
+a Git branch name, with the newest build run of each, one page;
 `krci branch create <project> <name>` creates a branch. Each sends one call
-of the KubeRocketCI API; `-o json` is the API answer as is. `list` and `get`
-are read-only.
+of the KubeRocketCI API; `-o json` is the API answer as is. `list`, `get` and
+`find` are read-only.
 
 The `BR-C` rows that create a Branch have env `portal-write`
 ([Environment classes](../README.md#environment-classes)): `/e2e` runs them
@@ -46,12 +48,13 @@ unique per run.
 
 | ID      | Command                    | Env     | Setup | Expect                                                                                              |
 |---------|----------------------------|---------|-------|-----------------------------------------------------------------------------------------------------|
-| BR-H-01 | `krci branch --help`       | offline | —     | `exit=0; stdout~/Read and create the branches of a project/; stdout~/^\s+list\s/; stdout~/^\s+get\s/; stdout~/^\s+create\s/` |
+| BR-H-01 | `krci branch --help`       | offline | —     | `exit=0; stdout~/Read, find and create branches/; stdout~/^\s+list\s/; stdout~/^\s+get\s/; stdout~/^\s+find\s/; stdout~/^\s+create\s/` |
 | BR-H-02 | `krci branch`              | offline | —     | `exit=0; stdout~/^Available Commands:$/`                                                            |
 | BR-H-03 | `krci branch list --help`  | offline | —     | `exit=0; stdout~/krci branch list <project> \[flags\]/; stdout~/--limit int/; stdout~/--cursor string/; stdout~/^\s+list, ls$/` |
 | BR-H-04 | `krci branch get --help`   | offline | —     | `exit=0; stdout~/krci branch get <project> <branch> \[flags\]/; stdout~/-o, --output string/`       |
 | BR-H-05 | `krci branch create --help` | offline | —    | `exit=0; stdout~/krci branch create <project> <name> \[flags\]/; stdout~/--from-commit string/; stdout~/--build-pipeline string/; stdout~/--review-pipeline string/; stdout~/-o, --output string/` |
 | BR-H-06 | `krci branch create --help` | offline | —    | `exit=0; stdout~/creates the Git branch/; stdout~/default branch of the project/; stdout~/until available is true/; stdout~/branch_exists/` |
+| BR-H-07 | `krci branch find --help`  | offline | —     | `exit=0; stdout~/krci branch find <git-branch> \[flags\]/; stdout~/--limit int/; stdout~/--cursor string/; stdout~/-o, --output string/` |
 
 ## 2. Argument validation (env: `offline`)
 
@@ -72,6 +75,10 @@ unique per run.
 | BR-V-13 | `krci branch create my-app x --wait` | offline | —     | `exit=1; stderr~/unknown flag: --wait/`                             |
 | BR-V-14 | `krci branch create my-app x -o yaml` | offline | —    | `exit=1; stderr~/unknown output format/; stdout_empty`              |
 | BR-V-15 | `krci branch create my-app .. -o json` | offline | —   | `exit=1; stderr~/<name> must not be "\." or "\.\."/; stdout_empty`  |
+| BR-V-16 | `krci branch find`                   | offline | —     | `exit=1; stderr~/requires a Git branch name/`                       |
+| BR-V-17 | `krci branch find ''`                | offline | —     | `exit=1; stderr~/<git-branch> must not be empty/`                   |
+| BR-V-18 | `krci branch find main --cursor=`    | offline | —     | `exit=1; stderr~/--cursor requires a non-empty value/`              |
+| BR-V-19 | `krci branch find main -o yaml`      | offline | —     | `exit=1; stderr~/unknown output format/; stdout_empty`              |
 
 ## 3. `branch list` (env: `portal`)
 
@@ -95,7 +102,20 @@ unique per run.
 | BR-G-03 | `krci branch get {{BRANCH_PROJECT}} does/not/exist`             | portal | —     | `exit=1; stderr~/has no Branch does\/not\/exist/`                                         |
 | BR-G-04 | `krci branch get {{BRANCH_PROJECT_MISSING}} main`               | portal | —     | `exit=1; stderr~/has no Project/`                                                         |
 
-## 5. `branch create` (env: `portal`, `portal-write`)
+## 5. `branch find` (env: `portal`)
+
+| ID      | Command                                                     | Env    | Setup                                   | Expect                                                                                       |
+|---------|-------------------------------------------------------------|--------|-----------------------------------------|----------------------------------------------------------------------------------------------|
+| BR-F-01 | `krci branch find {{BRANCH_FROM}}`                          | portal | —                                       | `exit=0; stdout~/^PROJECT\s+READY\s+STALE\s+BUILD RUN\s+STATUS\s+COMMIT\s+GIT TAG$/; stdout~/^{{BRANCH_PROJECT}}\s+/` |
+| BR-F-02 | `krci branch find {{BRANCH_FROM}} -o json`                  | portal | —                                       | `exit=0; stdout_json.items:exists; stdout_json.nextCursor:exists; stdout_json.archive:exists; stdout_json.items.0.name={{BRANCH_FROM}}; stdout_json.items.0.stale:exists` |
+| BR-F-03 | `krci branch find {{BRANCH_FROM}} --limit 1 -o json`        | portal | two or more projects with the branch    | `exit=0; stdout_json.items:len=1; stdout_json.nextCursor!=null`                              |
+| BR-F-04 | `krci branch find {{BRANCH_FROM}} --limit 1`                | portal | two or more projects with the branch    | `exit=0; stderr~/more exist/`                                                                |
+| BR-F-05 | `krci branch find {{BRANCH_FROM}} --limit 51`               | portal | —                                       | `exit=1; stderr~/limit. must be 50 or less/; stdout!~/./`                                    |
+| BR-F-06 | `krci branch find {{BRANCH_PROJECT_MISSING}} -o json`       | portal | no project has the Git branch           | `exit=0; stdout_json.items:len=0`                                                            |
+| BR-F-07 | `krci branch find {{BRANCH_PROJECT_MISSING}}`               | portal | no project has the Git branch           | `exit=0; stdout~/No branches found/`                                                         |
+| BR-F-08 | `krci branch find {{BRANCH_FROM}} --cursor forged`          | portal | —                                       | `exit=1; stderr~/cursor. is not the nextCursor/; stdout!~/./`                                |
+
+## 6. `branch create` (env: `portal`, `portal-write`)
 
 A `portal-write` row creates the Git branch names in its Setup column, after
 `creates`. Its Setup step, when it has one, runs before its command. The

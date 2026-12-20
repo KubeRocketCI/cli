@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "name": "feature/login",
+      "project": "my-app",
+      "default": false,
+      "release": false,
+      "version": null,
+      "buildPipeline": "my-build",
+      "reviewPipeline": "my-review",
+      "securityPipeline": null,
+      "lastSuccessfulBuild": null,
+      "status": "created",
+      "message": null,
+      "available": true,
+      "stale": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app?tab=branches",
+      "lastBuildRun": {
+        "name": "build-my-app-feature-login-2e6e2-nxgv6",
+        "namespace": "ns",
+        "project": "my-app",
+        "branch": "feature/login",
+        "changeNumber": null,
+        "type": "build",
+        "deployment": null,
+        "environment": null,
+        "status": "Cancelled",
+        "message": "PipelineRun \"build-my-app-feature-login-2e6e2-nxgv6\" was cancelled",
+        "startTime": "2026-01-02T16:27:07Z",
+        "completionTime": "2026-01-02T16:27:10Z",
+        "commitSha": null,
+        "gitTag": null,
+        "rerunOf": null,
+        "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-feature-login-2e6e2-nxgv6",
+        "failureCause": null
+      }
+    },
+    {
+      "name": "feature/login",
+      "project": "my-lib",
+      "default": false,
+      "release": false,
+      "version": null,
+      "buildPipeline": "my-build",
+      "reviewPipeline": "my-review",
+      "securityPipeline": null,
+      "lastSuccessfulBuild": null,
+      "status": "created",
+      "message": null,
+      "available": true,
+      "stale": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-lib?tab=branches",
+      "lastBuildRun": null
+    }
+  ],
+  "nextCursor": null,
+  "archive": "ready"
+}

@@ -17,6 +17,63 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for PipelineRunBasicStatus.
+const (
+	PipelineRunBasicStatusCancelled  PipelineRunBasicStatus = "Cancelled"
+	PipelineRunBasicStatusCancelling PipelineRunBasicStatus = "Cancelling"
+	PipelineRunBasicStatusFailed     PipelineRunBasicStatus = "Failed"
+	PipelineRunBasicStatusPending    PipelineRunBasicStatus = "Pending"
+	PipelineRunBasicStatusRunning    PipelineRunBasicStatus = "Running"
+	PipelineRunBasicStatusSucceeded  PipelineRunBasicStatus = "Succeeded"
+	PipelineRunBasicStatusTimeout    PipelineRunBasicStatus = "Timeout"
+	PipelineRunBasicStatusUnknown    PipelineRunBasicStatus = "Unknown"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunBasicStatus enum.
+func (e PipelineRunBasicStatus) Valid() bool {
+	switch e {
+	case PipelineRunBasicStatusCancelled:
+		return true
+	case PipelineRunBasicStatusCancelling:
+		return true
+	case PipelineRunBasicStatusFailed:
+		return true
+	case PipelineRunBasicStatusPending:
+		return true
+	case PipelineRunBasicStatusRunning:
+		return true
+	case PipelineRunBasicStatusSucceeded:
+		return true
+	case PipelineRunBasicStatusTimeout:
+		return true
+	case PipelineRunBasicStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BranchFind200JSONResponseBodyArchive.
+const (
+	BranchFind200JSONResponseBodyArchiveNotConfigured BranchFind200JSONResponseBodyArchive = "notConfigured"
+	BranchFind200JSONResponseBodyArchiveReady         BranchFind200JSONResponseBodyArchive = "ready"
+	BranchFind200JSONResponseBodyArchiveUnreachable   BranchFind200JSONResponseBodyArchive = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the BranchFind200JSONResponseBodyArchive enum.
+func (e BranchFind200JSONResponseBodyArchive) Valid() bool {
+	switch e {
+	case BranchFind200JSONResponseBodyArchiveNotConfigured:
+		return true
+	case BranchFind200JSONResponseBodyArchiveReady:
+		return true
+	case BranchFind200JSONResponseBodyArchiveUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PipelineRunListParamsStatus.
 const (
 	PipelineRunListParamsStatusCancelled  PipelineRunListParamsStatus = "Cancelled"
@@ -55,19 +112,19 @@ func (e PipelineRunListParamsStatus) Valid() bool {
 
 // Defines values for PipelineRunList200JSONResponseBodyArchive.
 const (
-	NotConfigured PipelineRunList200JSONResponseBodyArchive = "notConfigured"
-	Ready         PipelineRunList200JSONResponseBodyArchive = "ready"
-	Unreachable   PipelineRunList200JSONResponseBodyArchive = "unreachable"
+	PipelineRunList200JSONResponseBodyArchiveNotConfigured PipelineRunList200JSONResponseBodyArchive = "notConfigured"
+	PipelineRunList200JSONResponseBodyArchiveReady         PipelineRunList200JSONResponseBodyArchive = "ready"
+	PipelineRunList200JSONResponseBodyArchiveUnreachable   PipelineRunList200JSONResponseBodyArchive = "unreachable"
 )
 
 // Valid indicates whether the value is a known member of the PipelineRunList200JSONResponseBodyArchive enum.
 func (e PipelineRunList200JSONResponseBodyArchive) Valid() bool {
 	switch e {
-	case NotConfigured:
+	case PipelineRunList200JSONResponseBodyArchiveNotConfigured:
 		return true
-	case Ready:
+	case PipelineRunList200JSONResponseBodyArchiveReady:
 		return true
-	case Unreachable:
+	case PipelineRunList200JSONResponseBodyArchiveUnreachable:
 		return true
 	default:
 		return false
@@ -212,126 +269,144 @@ func (e PipelineRunStart201JSONResponseBody1Kind) Valid() bool {
 	}
 }
 
-// Defines values for PipelineRunGet200JSONResponseBodyOrigin.
+// Defines values for PipelineRunGetParamsView.
 const (
-	PipelineRunGet200JSONResponseBodyOriginArchived PipelineRunGet200JSONResponseBodyOrigin = "archived"
-	PipelineRunGet200JSONResponseBodyOriginLive     PipelineRunGet200JSONResponseBodyOrigin = "live"
+	Basic PipelineRunGetParamsView = "basic"
+	Full  PipelineRunGetParamsView = "full"
 )
 
-// Valid indicates whether the value is a known member of the PipelineRunGet200JSONResponseBodyOrigin enum.
-func (e PipelineRunGet200JSONResponseBodyOrigin) Valid() bool {
+// Valid indicates whether the value is a known member of the PipelineRunGetParamsView enum.
+func (e PipelineRunGetParamsView) Valid() bool {
 	switch e {
-	case PipelineRunGet200JSONResponseBodyOriginArchived:
+	case Basic:
 		return true
-	case PipelineRunGet200JSONResponseBodyOriginLive:
+	case Full:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for PipelineRunGet200JSONResponseBodyStatus.
+// Defines values for PipelineRunGet200JSONResponseBody0Origin.
 const (
-	PipelineRunGet200JSONResponseBodyStatusCancelled  PipelineRunGet200JSONResponseBodyStatus = "Cancelled"
-	PipelineRunGet200JSONResponseBodyStatusCancelling PipelineRunGet200JSONResponseBodyStatus = "Cancelling"
-	PipelineRunGet200JSONResponseBodyStatusFailed     PipelineRunGet200JSONResponseBodyStatus = "Failed"
-	PipelineRunGet200JSONResponseBodyStatusPending    PipelineRunGet200JSONResponseBodyStatus = "Pending"
-	PipelineRunGet200JSONResponseBodyStatusRunning    PipelineRunGet200JSONResponseBodyStatus = "Running"
-	PipelineRunGet200JSONResponseBodyStatusSucceeded  PipelineRunGet200JSONResponseBodyStatus = "Succeeded"
-	PipelineRunGet200JSONResponseBodyStatusTimeout    PipelineRunGet200JSONResponseBodyStatus = "Timeout"
-	PipelineRunGet200JSONResponseBodyStatusUnknown    PipelineRunGet200JSONResponseBodyStatus = "Unknown"
+	PipelineRunGet200JSONResponseBody0OriginArchived PipelineRunGet200JSONResponseBody0Origin = "archived"
+	PipelineRunGet200JSONResponseBody0OriginLive     PipelineRunGet200JSONResponseBody0Origin = "live"
 )
 
-// Valid indicates whether the value is a known member of the PipelineRunGet200JSONResponseBodyStatus enum.
-func (e PipelineRunGet200JSONResponseBodyStatus) Valid() bool {
+// Valid indicates whether the value is a known member of the PipelineRunGet200JSONResponseBody0Origin enum.
+func (e PipelineRunGet200JSONResponseBody0Origin) Valid() bool {
 	switch e {
-	case PipelineRunGet200JSONResponseBodyStatusCancelled:
+	case PipelineRunGet200JSONResponseBody0OriginArchived:
 		return true
-	case PipelineRunGet200JSONResponseBodyStatusCancelling:
-		return true
-	case PipelineRunGet200JSONResponseBodyStatusFailed:
-		return true
-	case PipelineRunGet200JSONResponseBodyStatusPending:
-		return true
-	case PipelineRunGet200JSONResponseBodyStatusRunning:
-		return true
-	case PipelineRunGet200JSONResponseBodyStatusSucceeded:
-		return true
-	case PipelineRunGet200JSONResponseBodyStatusTimeout:
-		return true
-	case PipelineRunGet200JSONResponseBodyStatusUnknown:
+	case PipelineRunGet200JSONResponseBody0OriginLive:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for PipelineRunGet200JSONResponseBodyTasksStatus.
+// Defines values for PipelineRunGet200JSONResponseBody0Status.
 const (
-	PipelineRunGet200JSONResponseBodyTasksStatusCancelled  PipelineRunGet200JSONResponseBodyTasksStatus = "Cancelled"
-	PipelineRunGet200JSONResponseBodyTasksStatusCancelling PipelineRunGet200JSONResponseBodyTasksStatus = "Cancelling"
-	PipelineRunGet200JSONResponseBodyTasksStatusFailed     PipelineRunGet200JSONResponseBodyTasksStatus = "Failed"
-	PipelineRunGet200JSONResponseBodyTasksStatusPending    PipelineRunGet200JSONResponseBodyTasksStatus = "Pending"
-	PipelineRunGet200JSONResponseBodyTasksStatusRunning    PipelineRunGet200JSONResponseBodyTasksStatus = "Running"
-	PipelineRunGet200JSONResponseBodyTasksStatusSucceeded  PipelineRunGet200JSONResponseBodyTasksStatus = "Succeeded"
-	PipelineRunGet200JSONResponseBodyTasksStatusTimeout    PipelineRunGet200JSONResponseBodyTasksStatus = "Timeout"
-	PipelineRunGet200JSONResponseBodyTasksStatusUnknown    PipelineRunGet200JSONResponseBodyTasksStatus = "Unknown"
+	PipelineRunGet200JSONResponseBody0StatusCancelled  PipelineRunGet200JSONResponseBody0Status = "Cancelled"
+	PipelineRunGet200JSONResponseBody0StatusCancelling PipelineRunGet200JSONResponseBody0Status = "Cancelling"
+	PipelineRunGet200JSONResponseBody0StatusFailed     PipelineRunGet200JSONResponseBody0Status = "Failed"
+	PipelineRunGet200JSONResponseBody0StatusPending    PipelineRunGet200JSONResponseBody0Status = "Pending"
+	PipelineRunGet200JSONResponseBody0StatusRunning    PipelineRunGet200JSONResponseBody0Status = "Running"
+	PipelineRunGet200JSONResponseBody0StatusSucceeded  PipelineRunGet200JSONResponseBody0Status = "Succeeded"
+	PipelineRunGet200JSONResponseBody0StatusTimeout    PipelineRunGet200JSONResponseBody0Status = "Timeout"
+	PipelineRunGet200JSONResponseBody0StatusUnknown    PipelineRunGet200JSONResponseBody0Status = "Unknown"
 )
 
-// Valid indicates whether the value is a known member of the PipelineRunGet200JSONResponseBodyTasksStatus enum.
-func (e PipelineRunGet200JSONResponseBodyTasksStatus) Valid() bool {
+// Valid indicates whether the value is a known member of the PipelineRunGet200JSONResponseBody0Status enum.
+func (e PipelineRunGet200JSONResponseBody0Status) Valid() bool {
 	switch e {
-	case PipelineRunGet200JSONResponseBodyTasksStatusCancelled:
+	case PipelineRunGet200JSONResponseBody0StatusCancelled:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStatusCancelling:
+	case PipelineRunGet200JSONResponseBody0StatusCancelling:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStatusFailed:
+	case PipelineRunGet200JSONResponseBody0StatusFailed:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStatusPending:
+	case PipelineRunGet200JSONResponseBody0StatusPending:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStatusRunning:
+	case PipelineRunGet200JSONResponseBody0StatusRunning:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStatusSucceeded:
+	case PipelineRunGet200JSONResponseBody0StatusSucceeded:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStatusTimeout:
+	case PipelineRunGet200JSONResponseBody0StatusTimeout:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStatusUnknown:
+	case PipelineRunGet200JSONResponseBody0StatusUnknown:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for PipelineRunGet200JSONResponseBodyTasksStepsStatus.
+// Defines values for PipelineRunGet200JSONResponseBody0TasksStatus.
 const (
-	PipelineRunGet200JSONResponseBodyTasksStepsStatusCancelled  PipelineRunGet200JSONResponseBodyTasksStepsStatus = "Cancelled"
-	PipelineRunGet200JSONResponseBodyTasksStepsStatusCancelling PipelineRunGet200JSONResponseBodyTasksStepsStatus = "Cancelling"
-	PipelineRunGet200JSONResponseBodyTasksStepsStatusFailed     PipelineRunGet200JSONResponseBodyTasksStepsStatus = "Failed"
-	PipelineRunGet200JSONResponseBodyTasksStepsStatusPending    PipelineRunGet200JSONResponseBodyTasksStepsStatus = "Pending"
-	PipelineRunGet200JSONResponseBodyTasksStepsStatusRunning    PipelineRunGet200JSONResponseBodyTasksStepsStatus = "Running"
-	PipelineRunGet200JSONResponseBodyTasksStepsStatusSucceeded  PipelineRunGet200JSONResponseBodyTasksStepsStatus = "Succeeded"
-	PipelineRunGet200JSONResponseBodyTasksStepsStatusTimeout    PipelineRunGet200JSONResponseBodyTasksStepsStatus = "Timeout"
-	PipelineRunGet200JSONResponseBodyTasksStepsStatusUnknown    PipelineRunGet200JSONResponseBodyTasksStepsStatus = "Unknown"
+	PipelineRunGet200JSONResponseBody0TasksStatusCancelled  PipelineRunGet200JSONResponseBody0TasksStatus = "Cancelled"
+	PipelineRunGet200JSONResponseBody0TasksStatusCancelling PipelineRunGet200JSONResponseBody0TasksStatus = "Cancelling"
+	PipelineRunGet200JSONResponseBody0TasksStatusFailed     PipelineRunGet200JSONResponseBody0TasksStatus = "Failed"
+	PipelineRunGet200JSONResponseBody0TasksStatusPending    PipelineRunGet200JSONResponseBody0TasksStatus = "Pending"
+	PipelineRunGet200JSONResponseBody0TasksStatusRunning    PipelineRunGet200JSONResponseBody0TasksStatus = "Running"
+	PipelineRunGet200JSONResponseBody0TasksStatusSucceeded  PipelineRunGet200JSONResponseBody0TasksStatus = "Succeeded"
+	PipelineRunGet200JSONResponseBody0TasksStatusTimeout    PipelineRunGet200JSONResponseBody0TasksStatus = "Timeout"
+	PipelineRunGet200JSONResponseBody0TasksStatusUnknown    PipelineRunGet200JSONResponseBody0TasksStatus = "Unknown"
 )
 
-// Valid indicates whether the value is a known member of the PipelineRunGet200JSONResponseBodyTasksStepsStatus enum.
-func (e PipelineRunGet200JSONResponseBodyTasksStepsStatus) Valid() bool {
+// Valid indicates whether the value is a known member of the PipelineRunGet200JSONResponseBody0TasksStatus enum.
+func (e PipelineRunGet200JSONResponseBody0TasksStatus) Valid() bool {
 	switch e {
-	case PipelineRunGet200JSONResponseBodyTasksStepsStatusCancelled:
+	case PipelineRunGet200JSONResponseBody0TasksStatusCancelled:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStepsStatusCancelling:
+	case PipelineRunGet200JSONResponseBody0TasksStatusCancelling:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStepsStatusFailed:
+	case PipelineRunGet200JSONResponseBody0TasksStatusFailed:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStepsStatusPending:
+	case PipelineRunGet200JSONResponseBody0TasksStatusPending:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStepsStatusRunning:
+	case PipelineRunGet200JSONResponseBody0TasksStatusRunning:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStepsStatusSucceeded:
+	case PipelineRunGet200JSONResponseBody0TasksStatusSucceeded:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStepsStatusTimeout:
+	case PipelineRunGet200JSONResponseBody0TasksStatusTimeout:
 		return true
-	case PipelineRunGet200JSONResponseBodyTasksStepsStatusUnknown:
+	case PipelineRunGet200JSONResponseBody0TasksStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PipelineRunGet200JSONResponseBody0TasksStepsStatus.
+const (
+	PipelineRunGet200JSONResponseBody0TasksStepsStatusCancelled  PipelineRunGet200JSONResponseBody0TasksStepsStatus = "Cancelled"
+	PipelineRunGet200JSONResponseBody0TasksStepsStatusCancelling PipelineRunGet200JSONResponseBody0TasksStepsStatus = "Cancelling"
+	PipelineRunGet200JSONResponseBody0TasksStepsStatusFailed     PipelineRunGet200JSONResponseBody0TasksStepsStatus = "Failed"
+	PipelineRunGet200JSONResponseBody0TasksStepsStatusPending    PipelineRunGet200JSONResponseBody0TasksStepsStatus = "Pending"
+	PipelineRunGet200JSONResponseBody0TasksStepsStatusRunning    PipelineRunGet200JSONResponseBody0TasksStepsStatus = "Running"
+	PipelineRunGet200JSONResponseBody0TasksStepsStatusSucceeded  PipelineRunGet200JSONResponseBody0TasksStepsStatus = "Succeeded"
+	PipelineRunGet200JSONResponseBody0TasksStepsStatusTimeout    PipelineRunGet200JSONResponseBody0TasksStepsStatus = "Timeout"
+	PipelineRunGet200JSONResponseBody0TasksStepsStatusUnknown    PipelineRunGet200JSONResponseBody0TasksStepsStatus = "Unknown"
+)
+
+// Valid indicates whether the value is a known member of the PipelineRunGet200JSONResponseBody0TasksStepsStatus enum.
+func (e PipelineRunGet200JSONResponseBody0TasksStepsStatus) Valid() bool {
+	switch e {
+	case PipelineRunGet200JSONResponseBody0TasksStepsStatusCancelled:
+		return true
+	case PipelineRunGet200JSONResponseBody0TasksStepsStatusCancelling:
+		return true
+	case PipelineRunGet200JSONResponseBody0TasksStepsStatusFailed:
+		return true
+	case PipelineRunGet200JSONResponseBody0TasksStepsStatusPending:
+		return true
+	case PipelineRunGet200JSONResponseBody0TasksStepsStatusRunning:
+		return true
+	case PipelineRunGet200JSONResponseBody0TasksStepsStatusSucceeded:
+		return true
+	case PipelineRunGet200JSONResponseBody0TasksStepsStatusTimeout:
+		return true
+	case PipelineRunGet200JSONResponseBody0TasksStepsStatusUnknown:
 		return true
 	default:
 		return false
@@ -1049,6 +1124,52 @@ func (e SonarqubeGetQualityGateDetails200JSONResponseBodyProjectStatusStatus) Va
 	}
 }
 
+// PipelineRunBasic defines model for PipelineRunBasic.
+type PipelineRunBasic struct {
+	// Branch Git branch name. For a Review run, the target Branch of the change.
+	Branch       nullable.Nullable[string] `json:"branch"`
+	ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
+
+	// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
+	CommitSha      nullable.Nullable[string] `json:"commitSha"`
+	CompletionTime nullable.Nullable[string] `json:"completionTime"`
+
+	// Deployment The Deployment of a deploy or clean run.
+	Deployment nullable.Nullable[string] `json:"deployment"`
+
+	// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+	Environment  nullable.Nullable[string] `json:"environment"`
+	FailureCause nullable.Nullable[struct {
+		// Excerpt The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.
+		Excerpt nullable.Nullable[string] `json:"excerpt"`
+
+		// Step The first Step in sequence with an exit code that is not zero.
+		Step nullable.Nullable[string] `json:"step"`
+
+		// Task The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first.
+		Task string `json:"task"`
+	}] `json:"failureCause"`
+
+	// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+	GitTag    nullable.Nullable[string] `json:"gitTag"`
+	Message   nullable.Nullable[string] `json:"message"`
+	Name      string                    `json:"name"`
+	Namespace string                    `json:"namespace"`
+	PortalUrl nullable.Nullable[string] `json:"portalUrl"`
+	Project   nullable.Nullable[string] `json:"project"`
+
+	// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+	RerunOf   nullable.Nullable[string] `json:"rerunOf"`
+	StartTime nullable.Nullable[string] `json:"startTime"`
+
+	// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
+	Status PipelineRunBasicStatus    `json:"status"`
+	Type   nullable.Nullable[string] `json:"type"`
+}
+
+// PipelineRunBasicStatus `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
+type PipelineRunBasicStatus string
+
 // ErrorBADGATEWAY REST error envelope emitted by sendRestError. `reason` (when present) is a public machine-readable tag from a fixed set that consumers should key off rather than parsing the human message. `message` is the fixed public text of the tag with names as parameters; with no tag, the HTTP status phrase (per status and integration for 503 not configured).
 //
 // Example: {"error":{"code":"BAD_GATEWAY","message":"Bad Gateway"}}
@@ -1469,6 +1590,24 @@ type ErrorUNSUPPORTEDMEDIATYPE struct {
 	} `json:"error"`
 }
 
+// BranchFindParams defines parameters for BranchFind.
+type BranchFindParams struct {
+	// Name The Git branch name; an exact match.
+	Name string `form:"name" json:"name"`
+
+	// Namespace Default: the default namespace of the Portal.
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+
+	// Limit The maximum number of items. Default 20.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `nextCursor` of the last answer, with the same filters.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// BranchFind200JSONResponseBodyArchive defines model for BranchFind200JSONResponseBody.Archive.
+type BranchFind200JSONResponseBodyArchive string
+
 // DeploymentListParams defines parameters for DeploymentList.
 type DeploymentListParams struct {
 	// Namespace Default: the default namespace of the Portal.
@@ -1583,7 +1722,7 @@ type PipelineRunStart201JSONResponseBody0 struct {
 		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
 		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
 
-		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+		// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
 		CommitSha      nullable.Nullable[string] `json:"commitSha"`
 		CompletionTime nullable.Nullable[string] `json:"completionTime"`
 
@@ -1592,9 +1731,12 @@ type PipelineRunStart201JSONResponseBody0 struct {
 
 		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
 		Environment nullable.Nullable[string] `json:"environment"`
-		Message     nullable.Nullable[string] `json:"message"`
-		Name        string                    `json:"name"`
-		Namespace   string                    `json:"namespace"`
+
+		// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+		GitTag    nullable.Nullable[string] `json:"gitTag"`
+		Message   nullable.Nullable[string] `json:"message"`
+		Name      string                    `json:"name"`
+		Namespace string                    `json:"namespace"`
 
 		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 		Origin    PipelineRunStart201JSONResponseBody0PipelineRunOrigin `json:"origin"`
@@ -1652,19 +1794,123 @@ type PipelineRunStart201JSONResponseBody struct {
 type PipelineRunGetParams struct {
 	// Namespace Default: the default namespace of the Portal.
 	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+
+	// View `full`: the whole PipelineRun. `basic`: the fields of `PipelineRunBasic`; a later minor version can add fields to it, never remove one.
+	View *PipelineRunGetParamsView `form:"view,omitempty" json:"view,omitempty"`
 }
 
-// PipelineRunGet200JSONResponseBodyOrigin defines model for PipelineRunGet200JSONResponseBody.Origin.
-type PipelineRunGet200JSONResponseBodyOrigin string
+// PipelineRunGetParamsView defines parameters for PipelineRunGet.
+type PipelineRunGetParamsView string
 
-// PipelineRunGet200JSONResponseBodyStatus defines model for PipelineRunGet200JSONResponseBody.Status.
-type PipelineRunGet200JSONResponseBodyStatus string
+// PipelineRunGet200JSONResponseBody0 defines model for PipelineRunGet200JSONResponseBody.0.
+type PipelineRunGet200JSONResponseBody0 struct {
+	Author nullable.Nullable[string] `json:"author"`
 
-// PipelineRunGet200JSONResponseBodyTasksStatus defines model for PipelineRunGet200JSONResponseBody.Tasks.Status.
-type PipelineRunGet200JSONResponseBodyTasksStatus string
+	// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
+	AutoDeploy bool `json:"autoDeploy"`
 
-// PipelineRunGet200JSONResponseBodyTasksStepsStatus defines model for PipelineRunGet200JSONResponseBody.Tasks.Steps.Status.
-type PipelineRunGet200JSONResponseBodyTasksStepsStatus string
+	// Branch Git branch name. For a Review run, the target Branch of the change.
+	Branch       nullable.Nullable[string] `json:"branch"`
+	ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
+	ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
+
+	// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
+	CommitSha      nullable.Nullable[string] `json:"commitSha"`
+	CompletionTime nullable.Nullable[string] `json:"completionTime"`
+
+	// Deployment The Deployment of a deploy or clean run.
+	Deployment nullable.Nullable[string] `json:"deployment"`
+
+	// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
+	Environment  nullable.Nullable[string] `json:"environment"`
+	FailureCause nullable.Nullable[struct {
+		// Excerpt The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.
+		Excerpt nullable.Nullable[string] `json:"excerpt"`
+
+		// Step The first Step in sequence with an exit code that is not zero.
+		Step nullable.Nullable[string] `json:"step"`
+
+		// Task The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first.
+		Task string `json:"task"`
+	}] `json:"failureCause"`
+
+	// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+	GitTag    nullable.Nullable[string] `json:"gitTag"`
+	Message   nullable.Nullable[string] `json:"message"`
+	Name      string                    `json:"name"`
+	Namespace string                    `json:"namespace"`
+
+	// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
+	Origin    PipelineRunGet200JSONResponseBody0Origin `json:"origin"`
+	Pipeline  nullable.Nullable[string]                `json:"pipeline"`
+	PortalUrl nullable.Nullable[string]                `json:"portalUrl"`
+	Project   nullable.Nullable[string]                `json:"project"`
+
+	// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
+	RerunOf nullable.Nullable[string] `json:"rerunOf"`
+	Results []struct {
+		Name string `json:"name"`
+
+		// Value An array or object value is JSON text.
+		Value string `json:"value"`
+	} `json:"results"`
+
+	// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
+	SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
+	StartTime    nullable.Nullable[string] `json:"startTime"`
+
+	// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
+	Status PipelineRunGet200JSONResponseBody0Status `json:"status"`
+	Tasks  []struct {
+		CompletionTime nullable.Nullable[string] `json:"completionTime"`
+
+		// Message The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.
+		Message   nullable.Nullable[string] `json:"message"`
+		Name      string                    `json:"name"`
+		Retries   int                       `json:"retries"`
+		StartTime nullable.Nullable[string] `json:"startTime"`
+
+		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
+		Status PipelineRunGet200JSONResponseBody0TasksStatus `json:"status"`
+		Steps  []struct {
+			CompletionTime nullable.Nullable[string] `json:"completionTime"`
+			ExitCode       nullable.Nullable[int]    `json:"exitCode"`
+			Name           string                    `json:"name"`
+			StartTime      nullable.Nullable[string] `json:"startTime"`
+
+			// Status A Step that did not run after an earlier failure is `Cancelled`; its exit code can be 1.
+			Status PipelineRunGet200JSONResponseBody0TasksStepsStatus `json:"status"`
+		} `json:"steps"`
+	} `json:"tasks"`
+	Type nullable.Nullable[string] `json:"type"`
+
+	// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
+	Versions nullable.Nullable[[]struct {
+		// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
+		CustomValues nullable.Nullable[bool] `json:"customValues"`
+		Project      string                  `json:"project"`
+
+		// Version The `imageTag` of the payload entry.
+		Version string `json:"version"`
+	}] `json:"versions"`
+}
+
+// PipelineRunGet200JSONResponseBody0Origin defines model for PipelineRunGet200JSONResponseBody.0.Origin.
+type PipelineRunGet200JSONResponseBody0Origin string
+
+// PipelineRunGet200JSONResponseBody0Status defines model for PipelineRunGet200JSONResponseBody.0.Status.
+type PipelineRunGet200JSONResponseBody0Status string
+
+// PipelineRunGet200JSONResponseBody0TasksStatus defines model for PipelineRunGet200JSONResponseBody.0.Tasks.Status.
+type PipelineRunGet200JSONResponseBody0TasksStatus string
+
+// PipelineRunGet200JSONResponseBody0TasksStepsStatus defines model for PipelineRunGet200JSONResponseBody.0.Tasks.Steps.Status.
+type PipelineRunGet200JSONResponseBody0TasksStepsStatus string
+
+// PipelineRunGet200JSONResponseBody defines the 200 response body for PipelineRunGet for application/json ContentType.
+type PipelineRunGet200JSONResponseBody struct {
+	union json.RawMessage
+}
 
 // PipelineRunUpdateJSONBody defines body for PipelineRunUpdate for application/json ContentType.
 type PipelineRunUpdateJSONBody struct {
@@ -1802,7 +2048,7 @@ type PipelineRunRerun201JSONResponseBody0 struct {
 		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
 		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
 
-		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+		// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
 		CommitSha      nullable.Nullable[string] `json:"commitSha"`
 		CompletionTime nullable.Nullable[string] `json:"completionTime"`
 
@@ -1811,9 +2057,12 @@ type PipelineRunRerun201JSONResponseBody0 struct {
 
 		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
 		Environment nullable.Nullable[string] `json:"environment"`
-		Message     nullable.Nullable[string] `json:"message"`
-		Name        string                    `json:"name"`
-		Namespace   string                    `json:"namespace"`
+
+		// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+		GitTag    nullable.Nullable[string] `json:"gitTag"`
+		Message   nullable.Nullable[string] `json:"message"`
+		Name      string                    `json:"name"`
+		Namespace string                    `json:"namespace"`
 
 		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 		Origin    PipelineRunRerun201JSONResponseBody0PipelineRunOrigin `json:"origin"`
@@ -1953,7 +2202,7 @@ type PipelineRunBuild201JSONResponseBody0 struct {
 		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
 		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
 
-		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+		// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
 		CommitSha      nullable.Nullable[string] `json:"commitSha"`
 		CompletionTime nullable.Nullable[string] `json:"completionTime"`
 
@@ -1962,9 +2211,12 @@ type PipelineRunBuild201JSONResponseBody0 struct {
 
 		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
 		Environment nullable.Nullable[string] `json:"environment"`
-		Message     nullable.Nullable[string] `json:"message"`
-		Name        string                    `json:"name"`
-		Namespace   string                    `json:"namespace"`
+
+		// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+		GitTag    nullable.Nullable[string] `json:"gitTag"`
+		Message   nullable.Nullable[string] `json:"message"`
+		Name      string                    `json:"name"`
+		Namespace string                    `json:"namespace"`
 
 		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 		Origin    PipelineRunBuild201JSONResponseBody0PipelineRunOrigin `json:"origin"`
@@ -5354,6 +5606,68 @@ func (t *PipelineRunStart201JSONResponseBody) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsPipelineRunGet200JSONResponseBody0 returns the union data inside the PipelineRunGet200JSONResponseBody as a PipelineRunGet200JSONResponseBody0
+func (t PipelineRunGet200JSONResponseBody) AsPipelineRunGet200JSONResponseBody0() (PipelineRunGet200JSONResponseBody0, error) {
+	var body PipelineRunGet200JSONResponseBody0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPipelineRunGet200JSONResponseBody0 overwrites any union data inside the PipelineRunGet200JSONResponseBody as the provided PipelineRunGet200JSONResponseBody0
+func (t *PipelineRunGet200JSONResponseBody) FromPipelineRunGet200JSONResponseBody0(v PipelineRunGet200JSONResponseBody0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergePipelineRunGet200JSONResponseBody0 performs a merge with any union data inside the PipelineRunGet200JSONResponseBody, using the provided PipelineRunGet200JSONResponseBody0
+func (t *PipelineRunGet200JSONResponseBody) MergePipelineRunGet200JSONResponseBody0(v PipelineRunGet200JSONResponseBody0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPipelineRunBasic returns the union data inside the PipelineRunGet200JSONResponseBody as a PipelineRunBasic
+func (t PipelineRunGet200JSONResponseBody) AsPipelineRunBasic() (PipelineRunBasic, error) {
+	var body PipelineRunBasic
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPipelineRunBasic overwrites any union data inside the PipelineRunGet200JSONResponseBody as the provided PipelineRunBasic
+func (t *PipelineRunGet200JSONResponseBody) FromPipelineRunBasic(v PipelineRunBasic) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergePipelineRunBasic performs a merge with any union data inside the PipelineRunGet200JSONResponseBody, using the provided PipelineRunBasic
+func (t *PipelineRunGet200JSONResponseBody) MergePipelineRunBasic(v PipelineRunBasic) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PipelineRunGet200JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PipelineRunGet200JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPipelineRunLogs200JSONResponseBody0 returns the union data inside the PipelineRunLogs200JSONResponseBody as a PipelineRunLogs200JSONResponseBody0
 func (t PipelineRunLogs200JSONResponseBody) AsPipelineRunLogs200JSONResponseBody0() (PipelineRunLogs200JSONResponseBody0, error) {
 	var body PipelineRunLogs200JSONResponseBody0
@@ -5692,6 +6006,13 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// BranchFind Find the Branches of every Project that have one Git branch name, sorted by Project name
+	//
+	// `lastBuildRun` is the newest Build run of the Branch, live or archived. The call needs the `list` right on Projects, Branches and PipelineRuns. A live run also needs the `get` right on PipelineRuns, and the `list` right on TaskRuns when it failed or has no commit annotation.
+	//
+	// Corresponds with GET /v1/branches (the `BranchFind` operationId).
+	BranchFind(ctx context.Context, params *BranchFindParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ConfigGet performs a GET /v1/config (the `ConfigGet` operationId) request.
 	ConfigGet(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -5746,7 +6067,9 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/pipelineruns (the `PipelineRunStart` operationId).
 	PipelineRunStart(ctx context.Context, body PipelineRunStartJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PipelineRunGet Read one PipelineRun with its Tasks, Steps, results and failure cause
+	// PipelineRunGet Read one PipelineRun
+	//
+	// `view=full` (default): the PipelineRun with its Tasks, Steps, results and failure cause. `view=basic`: the fields of `PipelineRunBasic`.
 	//
 	// Corresponds with GET /v1/pipelineruns/{name} (the `PipelineRunGet` operationId).
 	PipelineRunGet(ctx context.Context, name string, params *PipelineRunGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5909,6 +6232,23 @@ type ClientInterface interface {
 	SonarqubeGetQualityGateDetails(ctx context.Context, projectKey string, params *SonarqubeGetQualityGateDetailsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
+// BranchFind Find the Branches of every Project that have one Git branch name, sorted by Project name
+//
+// `lastBuildRun` is the newest Build run of the Branch, live or archived. The call needs the `list` right on Projects, Branches and PipelineRuns. A live run also needs the `get` right on PipelineRuns, and the `list` right on TaskRuns when it failed or has no commit annotation.
+//
+// Corresponds with GET /v1/branches (the `BranchFind` operationId).
+func (c *Client) BranchFind(ctx context.Context, params *BranchFindParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBranchFindRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ConfigGet performs a GET /v1/config (the `ConfigGet` operationId) request.
 func (c *Client) ConfigGet(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConfigGetRequest(c.Server)
@@ -6063,7 +6403,9 @@ func (c *Client) PipelineRunStart(ctx context.Context, body PipelineRunStartJSON
 	return c.Client.Do(req)
 }
 
-// PipelineRunGet Read one PipelineRun with its Tasks, Steps, results and failure cause
+// PipelineRunGet Read one PipelineRun
+//
+// `view=full` (default): the PipelineRun with its Tasks, Steps, results and failure cause. `view=basic`: the fields of `PipelineRunBasic`.
 //
 // Corresponds with GET /v1/pipelineruns/{name} (the `PipelineRunGet` operationId).
 func (c *Client) PipelineRunGet(ctx context.Context, name string, params *PipelineRunGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -6483,6 +6825,92 @@ func (c *Client) SonarqubeGetQualityGateDetails(ctx context.Context, projectKey 
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewBranchFindRequest constructs an http.Request for the BranchFind method
+func NewBranchFindRequest(server string, params *BranchFindParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/branches"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "name", params.Name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "namespace", *params.Namespace, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewConfigGetRequest constructs an http.Request for the ConfigGet method
@@ -7163,6 +7591,18 @@ func NewPipelineRunGetRequest(server string, name string, params *PipelineRunGet
 		if params.Namespace != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "namespace", *params.Namespace, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.View != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "view", *params.View, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8670,6 +9110,15 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// BranchFindWithResponse Find the Branches of every Project that have one Git branch name, sorted by Project name
+	//
+	// `lastBuildRun` is the newest Build run of the Branch, live or archived. The call needs the `list` right on Projects, Branches and PipelineRuns. A live run also needs the `get` right on PipelineRuns, and the `list` right on TaskRuns when it failed or has no commit annotation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/branches (the `BranchFind` operationId).
+	BranchFindWithResponse(ctx context.Context, params *BranchFindParams, reqEditors ...RequestEditorFn) (*BranchFindResponse, error)
+
 	// ConfigGetWithResponse performs a GET /v1/config (the `ConfigGet` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -8740,7 +9189,9 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/pipelineruns (the `PipelineRunStart` operationId).
 	PipelineRunStartWithResponse(ctx context.Context, body PipelineRunStartJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineRunStartResponse, error)
 
-	// PipelineRunGetWithResponse Read one PipelineRun with its Tasks, Steps, results and failure cause
+	// PipelineRunGetWithResponse Read one PipelineRun
+	//
+	// `view=full` (default): the PipelineRun with its Tasks, Steps, results and failure cause. `view=basic`: the fields of `PipelineRunBasic`.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -8933,6 +9384,159 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1/sonar/projects/{projectKey}/quality-gate (the `SonarqubeGetQualityGateDetails` operationId).
 	SonarqubeGetQualityGateDetailsWithResponse(ctx context.Context, projectKey string, params *SonarqubeGetQualityGateDetailsParams, reqEditors ...RequestEditorFn) (*SonarqubeGetQualityGateDetailsResponse, error)
+}
+
+type BranchFindResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Archive The state of the run history. With `notConfigured` or `unreachable`, `lastBuildRun` can miss an archived run: it is null, or an older live run.
+		Archive BranchFind200JSONResponseBodyArchive `json:"archive"`
+		Items   []struct {
+			// Available True when the status is `created` and the Branch is not stale. The build call starts a build only then.
+			Available     bool                      `json:"available"`
+			BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+			// Default True when the name is equal to the `defaultBranch` of the Project.
+			Default bool `json:"default"`
+
+			// LastBuildRun The newest Build run of the Branch, as `view=basic` of the PipelineRun read gives it. Null: no Build run, or a run that could not be read.
+			LastBuildRun nullable.Nullable[PipelineRunBasic] `json:"lastBuildRun"`
+
+			// LastSuccessfulBuild Build number. Null before the first successful build.
+			LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+			// Message The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.
+			Message nullable.Nullable[string] `json:"message"`
+
+			// Name The Git branch name. It identifies the Branch in its Project.
+			Name string `json:"name"`
+
+			// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+			PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+			Project          string                    `json:"project"`
+			Release          bool                      `json:"release"`
+			ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+			SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+			// Stale True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it.
+			Stale bool `json:"stale"`
+
+			// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+			Status nullable.Nullable[string] `json:"status"`
+
+			// Version Null when the versioning type of the Project gives a Branch no version.
+			Version nullable.Nullable[string] `json:"version"`
+		} `json:"items"`
+
+		// NextCursor Null at the end of the list.
+		NextCursor nullable.Nullable[string] `json:"nextCursor"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ErrorBADREQUEST
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *ErrorUNAUTHORIZED
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ErrorFORBIDDEN
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ErrorINTERNALSERVERERROR
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r BranchFindResponse) GetJSON200() *struct {
+	// Archive The state of the run history. With `notConfigured` or `unreachable`, `lastBuildRun` can miss an archived run: it is null, or an older live run.
+	Archive BranchFind200JSONResponseBodyArchive `json:"archive"`
+	Items   []struct {
+		// Available True when the status is `created` and the Branch is not stale. The build call starts a build only then.
+		Available     bool                      `json:"available"`
+		BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+		// Default True when the name is equal to the `defaultBranch` of the Project.
+		Default bool `json:"default"`
+
+		// LastBuildRun The newest Build run of the Branch, as `view=basic` of the PipelineRun read gives it. Null: no Build run, or a run that could not be read.
+		LastBuildRun nullable.Nullable[PipelineRunBasic] `json:"lastBuildRun"`
+
+		// LastSuccessfulBuild Build number. Null before the first successful build.
+		LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+		// Message The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.
+		Message nullable.Nullable[string] `json:"message"`
+
+		// Name The Git branch name. It identifies the Branch in its Project.
+		Name string `json:"name"`
+
+		// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+		PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+		Project          string                    `json:"project"`
+		Release          bool                      `json:"release"`
+		ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+		SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+		// Stale True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it.
+		Stale bool `json:"stale"`
+
+		// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+		Status nullable.Nullable[string] `json:"status"`
+
+		// Version Null when the versioning type of the Project gives a Branch no version.
+		Version nullable.Nullable[string] `json:"version"`
+	} `json:"items"`
+
+	// NextCursor Null at the end of the list.
+	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r BranchFindResponse) GetJSON400() *ErrorBADREQUEST {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r BranchFindResponse) GetJSON401() *ErrorUNAUTHORIZED {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r BranchFindResponse) GetJSON403() *ErrorFORBIDDEN {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r BranchFindResponse) GetJSON500() *ErrorINTERNALSERVERERROR {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r BranchFindResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r BranchFindResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BranchFindResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r BranchFindResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type ConfigGetResponse struct {
@@ -9868,7 +10472,7 @@ type PipelineRunListResponse struct {
 			ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
 			ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
 
-			// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+			// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
 			CommitSha      nullable.Nullable[string] `json:"commitSha"`
 			CompletionTime nullable.Nullable[string] `json:"completionTime"`
 
@@ -9877,9 +10481,12 @@ type PipelineRunListResponse struct {
 
 			// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
 			Environment nullable.Nullable[string] `json:"environment"`
-			Message     nullable.Nullable[string] `json:"message"`
-			Name        string                    `json:"name"`
-			Namespace   string                    `json:"namespace"`
+
+			// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+			GitTag    nullable.Nullable[string] `json:"gitTag"`
+			Message   nullable.Nullable[string] `json:"message"`
+			Name      string                    `json:"name"`
+			Namespace string                    `json:"namespace"`
 
 			// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 			Origin    PipelineRunList200JSONResponseBodyItemsOrigin `json:"origin"`
@@ -9943,7 +10550,7 @@ func (r PipelineRunListResponse) GetJSON200() *struct {
 		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
 		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
 
-		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+		// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
 		CommitSha      nullable.Nullable[string] `json:"commitSha"`
 		CompletionTime nullable.Nullable[string] `json:"completionTime"`
 
@@ -9952,9 +10559,12 @@ func (r PipelineRunListResponse) GetJSON200() *struct {
 
 		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
 		Environment nullable.Nullable[string] `json:"environment"`
-		Message     nullable.Nullable[string] `json:"message"`
-		Name        string                    `json:"name"`
-		Namespace   string                    `json:"namespace"`
+
+		// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+		GitTag    nullable.Nullable[string] `json:"gitTag"`
+		Message   nullable.Nullable[string] `json:"message"`
+		Name      string                    `json:"name"`
+		Namespace string                    `json:"namespace"`
 
 		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 		Origin    PipelineRunList200JSONResponseBodyItemsOrigin `json:"origin"`
@@ -10129,94 +10739,7 @@ type PipelineRunGetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *struct {
-		Author nullable.Nullable[string] `json:"author"`
-
-		// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
-		AutoDeploy bool `json:"autoDeploy"`
-
-		// Branch Git branch name. For a Review run, the target Branch of the change.
-		Branch       nullable.Nullable[string] `json:"branch"`
-		ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
-		ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
-
-		// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
-		CommitSha      nullable.Nullable[string] `json:"commitSha"`
-		CompletionTime nullable.Nullable[string] `json:"completionTime"`
-
-		// Deployment The Deployment of a deploy or clean run.
-		Deployment nullable.Nullable[string] `json:"deployment"`
-
-		// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
-		Environment  nullable.Nullable[string] `json:"environment"`
-		FailureCause nullable.Nullable[struct {
-			// Excerpt The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.
-			Excerpt nullable.Nullable[string] `json:"excerpt"`
-
-			// Step The first Step in sequence with an exit code that is not zero.
-			Step nullable.Nullable[string] `json:"step"`
-
-			// Task The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first.
-			Task string `json:"task"`
-		}] `json:"failureCause"`
-		Message   nullable.Nullable[string] `json:"message"`
-		Name      string                    `json:"name"`
-		Namespace string                    `json:"namespace"`
-
-		// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
-		Origin    PipelineRunGet200JSONResponseBodyOrigin `json:"origin"`
-		Pipeline  nullable.Nullable[string]               `json:"pipeline"`
-		PortalUrl nullable.Nullable[string]               `json:"portalUrl"`
-		Project   nullable.Nullable[string]               `json:"project"`
-
-		// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
-		RerunOf nullable.Nullable[string] `json:"rerunOf"`
-		Results []struct {
-			Name string `json:"name"`
-
-			// Value An array or object value is JSON text.
-			Value string `json:"value"`
-		} `json:"results"`
-
-		// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
-		SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
-		StartTime    nullable.Nullable[string] `json:"startTime"`
-
-		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
-		Status PipelineRunGet200JSONResponseBodyStatus `json:"status"`
-		Tasks  []struct {
-			CompletionTime nullable.Nullable[string] `json:"completionTime"`
-
-			// Message The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.
-			Message   nullable.Nullable[string] `json:"message"`
-			Name      string                    `json:"name"`
-			Retries   int                       `json:"retries"`
-			StartTime nullable.Nullable[string] `json:"startTime"`
-
-			// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
-			Status PipelineRunGet200JSONResponseBodyTasksStatus `json:"status"`
-			Steps  []struct {
-				CompletionTime nullable.Nullable[string] `json:"completionTime"`
-				ExitCode       nullable.Nullable[int]    `json:"exitCode"`
-				Name           string                    `json:"name"`
-				StartTime      nullable.Nullable[string] `json:"startTime"`
-
-				// Status A Step that did not run after an earlier failure is `Cancelled`; its exit code can be 1.
-				Status PipelineRunGet200JSONResponseBodyTasksStepsStatus `json:"status"`
-			} `json:"steps"`
-		} `json:"tasks"`
-		Type nullable.Nullable[string] `json:"type"`
-
-		// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-		Versions nullable.Nullable[[]struct {
-			// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
-			CustomValues nullable.Nullable[bool] `json:"customValues"`
-			Project      string                  `json:"project"`
-
-			// Version The `imageTag` of the payload entry.
-			Version string `json:"version"`
-		}] `json:"versions"`
-	}
+	JSON200 *PipelineRunGet200JSONResponseBody
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *ErrorBADREQUEST
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -10232,94 +10755,7 @@ type PipelineRunGetResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r PipelineRunGetResponse) GetJSON200() *struct {
-	Author nullable.Nullable[string] `json:"author"`
-
-	// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
-	AutoDeploy bool `json:"autoDeploy"`
-
-	// Branch Git branch name. For a Review run, the target Branch of the change.
-	Branch       nullable.Nullable[string] `json:"branch"`
-	ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
-	ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
-
-	// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
-	CommitSha      nullable.Nullable[string] `json:"commitSha"`
-	CompletionTime nullable.Nullable[string] `json:"completionTime"`
-
-	// Deployment The Deployment of a deploy or clean run.
-	Deployment nullable.Nullable[string] `json:"deployment"`
-
-	// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
-	Environment  nullable.Nullable[string] `json:"environment"`
-	FailureCause nullable.Nullable[struct {
-		// Excerpt The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.
-		Excerpt nullable.Nullable[string] `json:"excerpt"`
-
-		// Step The first Step in sequence with an exit code that is not zero.
-		Step nullable.Nullable[string] `json:"step"`
-
-		// Task The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first.
-		Task string `json:"task"`
-	}] `json:"failureCause"`
-	Message   nullable.Nullable[string] `json:"message"`
-	Name      string                    `json:"name"`
-	Namespace string                    `json:"namespace"`
-
-	// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
-	Origin    PipelineRunGet200JSONResponseBodyOrigin `json:"origin"`
-	Pipeline  nullable.Nullable[string]               `json:"pipeline"`
-	PortalUrl nullable.Nullable[string]               `json:"portalUrl"`
-	Project   nullable.Nullable[string]               `json:"project"`
-
-	// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
-	RerunOf nullable.Nullable[string] `json:"rerunOf"`
-	Results []struct {
-		Name string `json:"name"`
-
-		// Value An array or object value is JSON text.
-		Value string `json:"value"`
-	} `json:"results"`
-
-	// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
-	SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
-	StartTime    nullable.Nullable[string] `json:"startTime"`
-
-	// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
-	Status PipelineRunGet200JSONResponseBodyStatus `json:"status"`
-	Tasks  []struct {
-		CompletionTime nullable.Nullable[string] `json:"completionTime"`
-
-		// Message The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.
-		Message   nullable.Nullable[string] `json:"message"`
-		Name      string                    `json:"name"`
-		Retries   int                       `json:"retries"`
-		StartTime nullable.Nullable[string] `json:"startTime"`
-
-		// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
-		Status PipelineRunGet200JSONResponseBodyTasksStatus `json:"status"`
-		Steps  []struct {
-			CompletionTime nullable.Nullable[string] `json:"completionTime"`
-			ExitCode       nullable.Nullable[int]    `json:"exitCode"`
-			Name           string                    `json:"name"`
-			StartTime      nullable.Nullable[string] `json:"startTime"`
-
-			// Status A Step that did not run after an earlier failure is `Cancelled`; its exit code can be 1.
-			Status PipelineRunGet200JSONResponseBodyTasksStepsStatus `json:"status"`
-		} `json:"steps"`
-	} `json:"tasks"`
-	Type nullable.Nullable[string] `json:"type"`
-
-	// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-	Versions nullable.Nullable[[]struct {
-		// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
-		CustomValues nullable.Nullable[bool] `json:"customValues"`
-		Project      string                  `json:"project"`
-
-		// Version The `imageTag` of the payload entry.
-		Version string `json:"version"`
-	}] `json:"versions"`
-} {
+func (r PipelineRunGetResponse) GetJSON200() *PipelineRunGet200JSONResponseBody {
 	return r.JSON200
 }
 
@@ -12539,6 +12975,21 @@ func (r SonarqubeGetQualityGateDetailsResponse) ContentType() string {
 	return ""
 }
 
+// BranchFindWithResponse Find the Branches of every Project that have one Git branch name, sorted by Project name
+//
+// `lastBuildRun` is the newest Build run of the Branch, live or archived. The call needs the `list` right on Projects, Branches and PipelineRuns. A live run also needs the `get` right on PipelineRuns, and the `list` right on TaskRuns when it failed or has no commit annotation.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/branches (the `BranchFind` operationId).
+func (c *ClientWithResponses) BranchFindWithResponse(ctx context.Context, params *BranchFindParams, reqEditors ...RequestEditorFn) (*BranchFindResponse, error) {
+	rsp, err := c.BranchFind(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBranchFindResponse(rsp)
+}
+
 // ConfigGetWithResponse performs a GET /v1/config (the `ConfigGet` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -12669,7 +13120,9 @@ func (c *ClientWithResponses) PipelineRunStartWithResponse(ctx context.Context, 
 	return ParsePipelineRunStartResponse(rsp)
 }
 
-// PipelineRunGetWithResponse Read one PipelineRun with its Tasks, Steps, results and failure cause
+// PipelineRunGetWithResponse Read one PipelineRun
+//
+// `view=full` (default): the PipelineRun with its Tasks, Steps, results and failure cause. `view=basic`: the fields of `PipelineRunBasic`.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -13017,6 +13470,102 @@ func (c *ClientWithResponses) SonarqubeGetQualityGateDetailsWithResponse(ctx con
 		return nil, err
 	}
 	return ParseSonarqubeGetQualityGateDetailsResponse(rsp)
+}
+
+// ParseBranchFindResponse parses an HTTP response from a BranchFindWithResponse call
+func ParseBranchFindResponse(rsp *http.Response) (*BranchFindResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BranchFindResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Archive The state of the run history. With `notConfigured` or `unreachable`, `lastBuildRun` can miss an archived run: it is null, or an older live run.
+			Archive BranchFind200JSONResponseBodyArchive `json:"archive"`
+			Items   []struct {
+				// Available True when the status is `created` and the Branch is not stale. The build call starts a build only then.
+				Available     bool                      `json:"available"`
+				BuildPipeline nullable.Nullable[string] `json:"buildPipeline"`
+
+				// Default True when the name is equal to the `defaultBranch` of the Project.
+				Default bool `json:"default"`
+
+				// LastBuildRun The newest Build run of the Branch, as `view=basic` of the PipelineRun read gives it. Null: no Build run, or a run that could not be read.
+				LastBuildRun nullable.Nullable[PipelineRunBasic] `json:"lastBuildRun"`
+
+				// LastSuccessfulBuild Build number. Null before the first successful build.
+				LastSuccessfulBuild nullable.Nullable[string] `json:"lastSuccessfulBuild"`
+
+				// Message The detailed message of the status. For a stale Branch with the status `created`: the message of the `Stale` condition, null with no `Stale` condition.
+				Message nullable.Nullable[string] `json:"message"`
+
+				// Name The Git branch name. It identifies the Branch in its Project.
+				Name string `json:"name"`
+
+				// PortalUrl Link to the Branches tab of the Project page. Null when the Portal has no cluster name.
+				PortalUrl        nullable.Nullable[string] `json:"portalUrl"`
+				Project          string                    `json:"project"`
+				Release          bool                      `json:"release"`
+				ReviewPipeline   nullable.Nullable[string] `json:"reviewPipeline"`
+				SecurityPipeline nullable.Nullable[string] `json:"securityPipeline"`
+
+				// Stale True when the codebase operator did not find the Git branch in the Git repository at its last check. False for the default Branch of the Project: the operator does not check it.
+				Stale bool `json:"stale"`
+
+				// Status The status that the platform reports, for example `created`, `in_progress`, `failed`.
+				Status nullable.Nullable[string] `json:"status"`
+
+				// Version Null when the versioning type of the Project gives a Branch no version.
+				Version nullable.Nullable[string] `json:"version"`
+			} `json:"items"`
+
+			// NextCursor Null at the end of the list.
+			NextCursor nullable.Nullable[string] `json:"nextCursor"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorBADREQUEST
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorUNAUTHORIZED
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorFORBIDDEN
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorINTERNALSERVERERROR
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseConfigGetResponse parses an HTTP response from a ConfigGetWithResponse call
@@ -13643,7 +14192,7 @@ func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse,
 				ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
 				ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
 
-				// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
+				// CommitSha A full commit SHA of 40 hexadecimal characters, or null. The Result annotation `app.edp.epam.com/git-commit-sha` when it holds one; for a Build run, else the `commit` result of the Task `fetch-repository`. A Build run that the Portal starts has no SHA in the annotation. A list item has the annotation SHA only when the Portal could not read its TaskRuns or run records, and for an archived item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`.
 				CommitSha      nullable.Nullable[string] `json:"commitSha"`
 				CompletionTime nullable.Nullable[string] `json:"completionTime"`
 
@@ -13652,9 +14201,12 @@ func ParsePipelineRunListResponse(rsp *http.Response) (*PipelineRunListResponse,
 
 				// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
 				Environment nullable.Nullable[string] `json:"environment"`
-				Message     nullable.Nullable[string] `json:"message"`
-				Name        string                    `json:"name"`
-				Namespace   string                    `json:"namespace"`
+
+				// GitTag The Git tag that a Build run recorded: its `VCS_TAG` result. Null for a run that is not a Build run, for a Build run with no `VCS_TAG` result, for an archived list item whose Tekton Result does not carry the label `app.edp.epam.com/pipelinetype`, and for a list item whose run records the Portal could not read: read the run by name.
+				GitTag    nullable.Nullable[string] `json:"gitTag"`
+				Message   nullable.Nullable[string] `json:"message"`
+				Name      string                    `json:"name"`
+				Namespace string                    `json:"namespace"`
 
 				// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
 				Origin    PipelineRunList200JSONResponseBodyItemsOrigin `json:"origin"`
@@ -13815,94 +14367,7 @@ func ParsePipelineRunGetResponse(rsp *http.Response) (*PipelineRunGetResponse, e
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Author nullable.Nullable[string] `json:"author"`
-
-			// AutoDeploy True when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts. A Rerun of such a run keeps the label. False for an archived list item whose Tekton Result does not carry the label. A full archived read uses the stored PipelineRun record.
-			AutoDeploy bool `json:"autoDeploy"`
-
-			// Branch Git branch name. For a Review run, the target Branch of the change.
-			Branch       nullable.Nullable[string] `json:"branch"`
-			ChangeNumber nullable.Nullable[string] `json:"changeNumber"`
-			ChangeUrl    nullable.Nullable[string] `json:"changeUrl"`
-
-			// CommitSha A full commit SHA of 40 hexadecimal characters, or null.
-			CommitSha      nullable.Nullable[string] `json:"commitSha"`
-			CompletionTime nullable.Nullable[string] `json:"completionTime"`
-
-			// Deployment The Deployment of a deploy or clean run.
-			Deployment nullable.Nullable[string] `json:"deployment"`
-
-			// Environment The Environment name in the Deployment: the value that the list filter `environment` takes.
-			Environment  nullable.Nullable[string] `json:"environment"`
-			FailureCause nullable.Nullable[struct {
-				// Excerpt The last 25 lines of the log of the failed Step, with the Step prefix and the control characters removed; a line with carriage returns keeps its last state. A line longer than 500 characters is cut and ends with `…`. With no failed Step, or no line with the prefix of the failed Step: the Task log, each line with its Step prefix. Null when the run is live, the run history stores no log of the Task, or the cluster still has the ended run and its stored log cannot be read.
-				Excerpt nullable.Nullable[string] `json:"excerpt"`
-
-				// Step The first Step in sequence with an exit code that is not zero.
-				Step nullable.Nullable[string] `json:"step"`
-
-				// Task The Task with status `Failed` or `Timeout` that ended first. For a `Timeout` run with no such Task: the `Cancelled` Task that ended first.
-				Task string `json:"task"`
-			}] `json:"failureCause"`
-			Message   nullable.Nullable[string] `json:"message"`
-			Name      string                    `json:"name"`
-			Namespace string                    `json:"namespace"`
-
-			// Origin `live`: the cluster copy of the run. `archived`: the run history copy. An ended run that both stores hold is `live` in a list and `archived` in a read.
-			Origin    PipelineRunGet200JSONResponseBodyOrigin `json:"origin"`
-			Pipeline  nullable.Nullable[string]               `json:"pipeline"`
-			PortalUrl nullable.Nullable[string]               `json:"portalUrl"`
-			Project   nullable.Nullable[string]               `json:"project"`
-
-			// RerunOf The name of the immediate Source run. Null if there is no Rerun label or if the archived list item's Tekton Result does not carry it. A full archived read uses the stored PipelineRun record.
-			RerunOf nullable.Nullable[string] `json:"rerunOf"`
-			Results []struct {
-				Name string `json:"name"`
-
-				// Value An array or object value is JSON text.
-				Value string `json:"value"`
-			} `json:"results"`
-
-			// SourceBranch The Git branch that the change comes from, for a run with a change number: a Review run, and a Build run that Git starts after the merge. Null for a run with no change number, and for a Gerrit change.
-			SourceBranch nullable.Nullable[string] `json:"sourceBranch"`
-			StartTime    nullable.Nullable[string] `json:"startTime"`
-
-			// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
-			Status PipelineRunGet200JSONResponseBodyStatus `json:"status"`
-			Tasks  []struct {
-				CompletionTime nullable.Nullable[string] `json:"completionTime"`
-
-				// Message The message of the TaskRun condition, for each status, as Tekton gives it; a Task that passed has a standard text. It holds the cause when a Task fails or does not start and no Step failed: a pod that cannot be created, an image that cannot be pulled. Null with no condition or an empty message.
-				Message   nullable.Nullable[string] `json:"message"`
-				Name      string                    `json:"name"`
-				Retries   int                       `json:"retries"`
-				StartTime nullable.Nullable[string] `json:"startTime"`
-
-				// Status `Pending`, `Running` and `Cancelling` mean in progress; the other values are end statuses.
-				Status PipelineRunGet200JSONResponseBodyTasksStatus `json:"status"`
-				Steps  []struct {
-					CompletionTime nullable.Nullable[string] `json:"completionTime"`
-					ExitCode       nullable.Nullable[int]    `json:"exitCode"`
-					Name           string                    `json:"name"`
-					StartTime      nullable.Nullable[string] `json:"startTime"`
-
-					// Status A Step that did not run after an earlier failure is `Cancelled`; its exit code can be 1.
-					Status PipelineRunGet200JSONResponseBodyTasksStepsStatus `json:"status"`
-				} `json:"steps"`
-			} `json:"tasks"`
-			Type nullable.Nullable[string] `json:"type"`
-
-			// Versions The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`. Null for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived list item, which holds no params: read the run by name.
-			Versions nullable.Nullable[[]struct {
-				// CustomValues Null when the payload entry has none, as for AutoDeploy, or when it is not a boolean.
-				CustomValues nullable.Nullable[bool] `json:"customValues"`
-				Project      string                  `json:"project"`
-
-				// Version The `imageTag` of the payload entry.
-				Version string `json:"version"`
-			}] `json:"versions"`
-		}
+		var dest PipelineRunGet200JSONResponseBody
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

@@ -46,6 +46,31 @@ func run(t *testing.T, args ...string) (portal.PageQuery, error) {
 	return got, root.Execute()
 }
 
+func TestAddFlagsInRange_UsageNamesTheRangeOfTheRoute(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		add  func(*cobra.Command) *Flags
+		want string
+	}{
+		"the standard range": {
+			add:  func(cmd *cobra.Command) *Flags { return AddFlags(cmd, projects) },
+			want: "Maximum number of projects, 1 to 100 (default 50)",
+		},
+		"a range of the route": {
+			add: func(cmd *cobra.Command) *Flags {
+				return AddFlagsInRange(cmd, projects, Range{Default: 20, Max: 50})
+			},
+			want: "Maximum number of projects, 1 to 50 (default 20)",
+		},
+	} {
+		cmd := &cobra.Command{Use: "list"}
+		tc.add(cmd)
+
+		assert.Equal(t, tc.want, cmd.Flags().Lookup("limit").Usage, name)
+	}
+}
+
 func TestQuery(t *testing.T) {
 	t.Parallel()
 
@@ -133,6 +158,30 @@ func TestPrint(t *testing.T) {
 			assert.Equal(t, tc.stderr, sgr.ReplaceAllString(stderr.String(), ""))
 		})
 	}
+
+	t.Run("a route with a lower maximum limit", func(t *testing.T) {
+		t.Parallel()
+
+		for name, tc := range map[string]struct {
+			limit  *int
+			stderr string
+		}{
+			"below the maximum": {
+				limit: ptr.To(20), stderr: "Showing 2 projects; more exist. Show up to 50: add --limit 50\n",
+			},
+			"at the maximum": {
+				limit:  ptr.To(50),
+				stderr: "Showing 2 projects; more exist. Read the next page: --cursor with the nextCursor of -o json\n",
+			},
+		} {
+			var stdout, stderr bytes.Buffer
+
+			err := Print(&stdout, &stderr, projects, Page{Shown: 2, NextCursor: ptr.To("c2"), Limit: tc.limit, Max: 50},
+				func() error { return nil })
+			require.NoError(t, err, name)
+			assert.Equal(t, tc.stderr, sgr.ReplaceAllString(stderr.String(), ""), name)
+		}
+	})
 
 	t.Run("an error of the rows is returned", func(t *testing.T) {
 		t.Parallel()

@@ -32,6 +32,7 @@ verbs are
 [`project get`](#krci-project-get-name),
 [`branch list`](#krci-branch-list-project),
 [`branch get`](#krci-branch-get-project-branch),
+[`branch find`](#krci-branch-find-git-branch),
 [`branch create`](#krci-branch-create-project-name),
 [`deployment list`](#krci-deployment-list),
 [`deployment get`](#krci-deployment-get-name),
@@ -911,6 +912,7 @@ KubeRocketCI API, the run the Portal created: the
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "gitTag": null,
     "rerunOf": null,
     "autoDeploy": false,
     "versions": null,
@@ -1218,8 +1220,9 @@ know included.
 
 Each item of `items`, and the output of
 [`branch get`](#krci-branch-get-project-branch) and
-[`branch create`](#krci-branch-create-project-name). Every field is always
-present; a value that the Branch does not have is `null`.
+[`branch create`](#krci-branch-create-project-name); each item of
+[`branch find`](#krci-branch-find-git-branch) adds `lastBuildRun`. Every field
+is always present; a value that the Branch does not have is `null`.
 
 | Field | Value |
 |---|---|
@@ -1270,6 +1273,105 @@ Rules:
   `<branch> must not be "." or ".."`. A `<project>` that is not lowercase
   letters, digits and `-` is refused before the call: `<project> must be a
   valid DNS-1123 name: …`.
+
+## `krci branch find <git-branch>`
+
+Bare object, no envelope: the answer of the find call of the KubeRocketCI API
+(`GET /rest/v1/branches?name=<git-branch>`) as is, a field that krci does not
+know included. Needs API contract 4.9.0.
+
+```json
+{
+  "items": [
+    {
+      "name": "feature/login",
+      "project": "my-app",
+      "default": false,
+      "release": false,
+      "version": null,
+      "buildPipeline": "my-app-build",
+      "reviewPipeline": "my-app-review",
+      "securityPipeline": null,
+      "lastSuccessfulBuild": null,
+      "status": "created",
+      "message": null,
+      "available": true,
+      "stale": false,
+      "portalUrl": "https://portal.example.com/c/in-cluster/projects/ns/my-app?tab=branches",
+      "lastBuildRun": {
+        "name": "build-my-app-feature-login-r2b3c",
+        "namespace": "ns",
+        "project": "my-app",
+        "branch": "feature/login",
+        "changeNumber": null,
+        "type": "build",
+        "deployment": null,
+        "environment": null,
+        "status": "Failed",
+        "message": "Tasks Completed: 3 (Failed: 1, Cancelled 0), Skipped: 1",
+        "startTime": "2026-01-02T09:40:00Z",
+        "completionTime": "2026-01-02T09:46:12Z",
+        "commitSha": "3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
+        "gitTag": null,
+        "rerunOf": null,
+        "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/build-my-app-feature-login-r2b3c",
+        "failureCause": {
+          "task": "sonar",
+          "step": "scan",
+          "excerpt": "sonar-scanner: quality gate failed"
+        }
+      }
+    }
+  ],
+  "nextCursor": null,
+  "archive": "ready"
+}
+```
+
+Each item is the [Branch object](#branch-object) with `lastBuildRun`: the
+newest Build run of the Branch, live or from the run history, or `null`.
+
+| Field of `lastBuildRun` | Value |
+|---|---|
+| `name`, `namespace`, `project`, `branch`, `type` | The run reference; `type` is `build` |
+| `changeNumber` | Number of the pull request or merge request, or `null` |
+| `deployment`, `environment` | `null` for a Build run |
+| `status`, `message` | As in the [PipelineRun object](#pipelinerun-object) |
+| `startTime`, `completionTime` | RFC 3339 times; `completionTime` is `null` while the run is in progress |
+| `commitSha` | Full 40-character commit SHA, or `null` |
+| `gitTag` | Git tag that the run recorded, or `null`; see the [PipelineRun object](#pipelinerun-object) |
+| `rerunOf` | Name of the Source run of a Rerun, or `null` |
+| `portalUrl` | Link to the run in the Portal |
+| `failureCause` | `task`, `step` and `excerpt` of the first failed step of a failed run, or `null` |
+
+Rules:
+
+- One call of the API. `<git-branch>` is an exact match on the Git branch name,
+  slash included (`feature/login`), not a pattern and not the name of the
+  CodebaseBranch resource. `items` is sorted by project name.
+- `nextCursor` is `null` on the last page; pass it to `--cursor`, with the same
+  `<git-branch>`, for the next page. The CLI reads no next page by itself.
+- `--limit` is sent as given; the API answers 20 items by default and refuses a
+  value out of 1 to 50 with its message, exit `1`.
+- `lastBuildRun` is `null` when the Branch has no Build run, or the run could
+  not be read. It is the newest of the Branch, so a Branch can show a run that
+  differs from the last Build run of its Project.
+- `archive` is the state of the run history: `ready`, `notConfigured` or
+  `unreachable`. With the last two, `lastBuildRun` can be `null` or not the
+  newest for a run that the cluster no longer holds. The table prints a note on
+  stderr for them, when `items` is not empty.
+- An empty `items` exits `0`: no Project has a Branch with the name.
+- Table columns: `PROJECT`, `READY`, `STALE`, `BUILD RUN`, `STATUS`, `COMMIT`
+  (first 7 characters) and `GIT TAG`; a dash for a Branch with no `lastBuildRun`.
+- Errors are reported on stderr only, with the message of the API, e.g. the
+  `invalid_input` message for a `--cursor` that does not belong to the name, or
+  the `permission_denied` message. A 404 with no reason: `resource not found`.
+  A Portal that has no route: `portal has no endpoint for this command (Route
+  GET:/rest/v1/branches?name=<git-branch> not found); upgrade the portal`. A
+  401 prints `authentication required: unauthorized: please run 'krci auth
+  login'`.
+- An empty `<git-branch>` is refused before the call, exit `1`:
+  `<git-branch> must not be empty`. `-o` is checked before the call too.
 
 ## `krci branch create <project> <name>`
 
@@ -1382,7 +1484,7 @@ Common messages:
 | Portal rejects the token (401)               | `authentication required: [<context>: ]unauthorized: please run 'krci auth login'` |
 | RBAC denied (403) with no reason             | `permission denied`                                                                      |
 | Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
-| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0, `pipelinerun rerun` before 4.2.0, `env projects` before 4.5.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
+| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0, `pipelinerun rerun` before 4.2.0, `env projects` before 4.5.0, `branch find` before 4.9.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <text>`; `<text>` is the `error.message` of a Portal error envelope, the HTTP status phrase when it has none; any other body is the first 200 bytes of the body, ending with `...` when cut |
 | Portal answers 200, or 201 for `pipelinerun start`, `pipelinerun rerun`, `project build` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
@@ -1422,6 +1524,7 @@ Bare object, no envelope: the answer of the list call of the KubeRocketCI API
       "startTime": "2026-01-02T09:40:00Z",
       "completionTime": "2026-01-02T09:46:12Z",
       "commitSha": "3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
+      "gitTag": null,
       "rerunOf": null,
       "autoDeploy": false,
       "versions": null,
@@ -1455,6 +1558,7 @@ present; a field the run does not have is `null`.
 | `message` | Status message; can be `null` for an archived run |
 | `startTime`, `completionTime` | RFC 3339 times |
 | `commitSha` | Full 40-character commit SHA, or `null` |
+| `gitTag` | Git tag that a Build run recorded: its `VCS_TAG` result. `null` for a run that is not a Build run, for a Build run with no such result, for an archived item of `items` whose run history record does not carry the pipeline type label, and for an item whose run records the Portal could not read: read the run by name. `pipelinerun get` shows it as the line `Git tag` |
 | `rerunOf` | Name of the immediate Source run of a Rerun. `null` when the run has no Rerun label, or for an archived item of `items` whose run history record does not carry it; `pipelinerun get` reads the stored record. `pipelinerun get` shows it as the line `Rerun of` |
 | `autoDeploy` | `true` when the run has the label `app.edp.epam.com/cdstagedeploy`, which the codebase operator writes on a Deploy run that AutoDeploy starts; a Rerun of such a run keeps the label. `false` for an archived item of `items` whose run history record does not carry the label; `pipelinerun get` reads the stored record. `pipelinerun get` shows it as the line `AutoDeploy` (`yes` or `no`) for a run of type `deploy` |
 | `versions` | The Versions that a Deploy run requests: the parsed `APPLICATIONS_PAYLOAD` param, sorted by `project`; each entry has `project`, `version` (the `imageTag` of the payload entry) and `customValues` (`null` when the entry has none, as for AutoDeploy, or when it is not a boolean). `null` for a run that is not a Deploy run, for a param that is absent or is not a JSON object of entries with a string `imageTag` (one bad entry nulls the whole list), and for an archived item of `items`, which holds no params: read the run by name. `pipelinerun get` shows a list that is not `null` as the block `Versions`, with the columns `PROJECT`, `VERSION` and `CUSTOM VALUES` (`yes`, `no`, or `-` for `null`) |
@@ -1462,8 +1566,8 @@ present; a field the run does not have is `null`.
 | `portalUrl` | Link to the run in the Portal |
 
 `rerunOf` is in API contract 4.1.0 or later, `autoDeploy` and `versions` in
-4.6.0 or later. For a field that the Portal does not send, krci prints `null`,
-`false` and `null`. The `pipelinerun list` table shows neither `autoDeploy` nor
+4.6.0 or later, `gitTag` in 4.9.0 or later. For a field that the Portal does
+not send, krci prints `null`, `false`, `null` and `null`. The `pipelinerun list` table shows neither `autoDeploy` nor
 `versions`.
 
 Rules:
@@ -1518,6 +1622,7 @@ Bare object, no envelope: the answer of the read call of the KubeRocketCI API
   "startTime": "2026-01-02T09:00:00Z",
   "completionTime": "2026-01-02T09:04:31Z",
   "commitSha": null,
+  "gitTag": null,
   "rerunOf": null,
   "autoDeploy": false,
   "versions": null,
@@ -1648,6 +1753,7 @@ KubeRocketCI API, the run the Portal created: the
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "gitTag": null,
     "rerunOf": null,
     "autoDeploy": false,
     "versions": null,
@@ -1754,6 +1860,7 @@ run the Portal created: the [PipelineRun object](#pipelinerun-object) of
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "gitTag": null,
     "rerunOf": "build-my-app-main-f9x8y",
     "autoDeploy": false,
     "versions": null,

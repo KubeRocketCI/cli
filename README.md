@@ -138,9 +138,9 @@ Check the installation with `krci version` (on Windows, in a new terminal).
 
 ## Portal version
 
-krci uses API contract 4.6.0: KubeRocketCI 3.17.1 or later (krci-portal
+krci uses API contract 4.9.0: KubeRocketCI 3.17.1 or later (krci-portal
 0.12.0 or later) serve API contract 4.x. `auth status` with `KRCI_TOKEN`
-also needs a Portal of API contract 4.6.0 or later and refuses an older
+also needs a Portal of API contract 4.9.0 or later and refuses an older
 minor version; see [auth.md](docs/auth.md#exit-codes). KubeRocketCI 3.15.0,
 3.16.0 and 3.16.1 run krci-portal 0.8.0, 0.9.0 and 0.10.0: API contract 1.0.0,
 no `contractVersion` in the Portal config. This section does not cover
@@ -154,16 +154,17 @@ The others fail, exit `1`:
 
 | Commands | KubeRocketCI | Error |
 |---|---|---|
-| `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get`, `env projects` | 3.15.0, 3.16.0 | The verb's context, then `unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON`: the Portal answers with its web page |
-| `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `deployment list`, `deployment get`, `env list`, `env get`, `env projects` | 3.16.1 | A not-found message, also for an object that exists: the Portal has no route for the command. `project get`, `branch list`, `branch get`, `deployment get`, `env list`, `env get` and `env projects` name the object, e.g. `project "my-app" not found`; the others print `resource not found` |
+| `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `branch find`, `deployment list`, `deployment get`, `env list`, `env get`, `env projects` | 3.15.0, 3.16.0 | The verb's context, then `unexpected portal response: HTTP 200 with Content-Type "text/html; charset=utf-8", not JSON`: the Portal answers with its web page |
+| `pipelinerun list`, `pipelinerun get`, `pipelinerun logs`, `project list`, `project get`, `branch list`, `branch get`, `branch find`, `deployment list`, `deployment get`, `env list`, `env get`, `env projects` | 3.16.1 | A not-found message, also for an object that exists: the Portal has no route for the command. `project get`, `branch list`, `branch get`, `deployment get`, `env list`, `env get` and `env projects` name the object, e.g. `project "my-app" not found`; the others print `resource not found` |
 | `pipelinerun start`, `pipelinerun stop`, `project build --branch`, also with `--dry-run` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; a route-not-found answer gives `portal has no endpoint for this command (Route <METHOD>:<path> not found); upgrade the portal`. Nothing is created or stopped |
 | `branch create` | 3.15.0 to 3.16.1, and any Portal of API contract 3.0.0 | The route needs API contract 3.1.0; a Portal before it answers route-not-found: `portal has no endpoint for this command (Route POST:/rest/v1/projects/<project>/branches not found); upgrade the portal`. Nothing is created |
 | `pipelinerun rerun`, also with `--dry-run` | 3.15.0 to 3.16.1, and any Portal of API contract before 4.2.0 | The route needs API contract 4.2.0; a Portal before it answers route-not-found: `portal has no endpoint for this command (Route POST:/rest/v1/pipelineruns/<name>/reruns not found); upgrade the portal`. Nothing is created |
 | `env projects` | any Portal of API contract 3.0.0 to 4.4.x | The route needs API contract 4.5.0; a Portal before it answers route-not-found: `portal has no endpoint for this command (Route GET:/rest/v1/deployments/<deployment>/environments/<env>/projects not found); upgrade the portal` |
+| `branch find` | any Portal of API contract 3.0.0 to 4.8.x | The route needs API contract 4.9.0; a Portal before it answers route-not-found: `portal has no endpoint for this command (Route GET:/rest/v1/branches?name=<git-branch> not found); upgrade the portal` |
 | `project build` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
 | `sca get`, `sca components`, `sca findings` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
 | `sonar list`, `sonar get`, `sonar gate`, `sonar issues`, `sca list`, `sca get`, `sca components`, `sca findings` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; the answer is the one of the `GET` commands in the first two rows, per release |
-| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 4.6.0 needs a portal with API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later); upgrade the portal` |
+| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 4.9.0 needs a portal with API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later); upgrade the portal` |
 
 ## 30-second tour
 
@@ -194,7 +195,7 @@ start with the area you care about. Changes that break a script, by release:
 krci [--portal-url <url>] [--namespace <namespace>]
   auth        login | status | logout
   project     list | get <name> | deployments <name> | versions <name> | build <name>
-  branch      list <project> | get <project> <branch> | create <project> <name>
+  branch      list <project> | get <project> <branch> | create <project> <name> | find <git-branch>
   deployment  list | get <name>
   env         list <deployment> | get | projects | pods | events <deployment> <env>
   pipelinerun list | get <name> | logs <name> | start <pipeline> | rerun <name> | stop <name>...   (also filters, --wait)
@@ -231,7 +232,7 @@ With `--namespace`, no configured namespace is needed.
 
 | Commands | Use of the namespace |
 |---|---|
-| `pipelinerun list`, `get`, `logs`, `start`, `rerun`, `project list`, `get`, `build`, `branch list`, `get`, `create`, `deployment list`, `get`, `env list`, `get`, `projects` | The CLI sends it as `namespace` |
+| `pipelinerun list`, `get`, `logs`, `start`, `rerun`, `project list`, `get`, `build`, `branch list`, `get`, `create`, `find`, `deployment list`, `get`, `env list`, `get`, `projects` | The CLI sends it as `namespace` |
 | `pipelinerun stop` | The CLI sends it as `namespace` of each run |
 | `project deployments`, `versions`, `env pods`, `events` | The CLI reads in it |
 | `sca get`, `sca components`, `sca findings` without `--branch` | The CLI reads the Project in it |

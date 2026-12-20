@@ -23,11 +23,13 @@ API. `-o` takes `table` (default) or `json`. `start` has its own flag set
 `--dry-run`, `-o`) — see below.
 
 `list`, `get`, `logs`, `start`, `rerun`, `stop` and `project build` need
-KubeRocketCI 3.17.1 or later (krci-portal 0.12.0 or later, API contract 4.6.0).
+KubeRocketCI 3.17.1 or later (krci-portal 0.12.0 or later, API contract 4.9.0).
 The JSON
 field `rerunOf` and the `get` line `Rerun of` need a Portal of API contract
-4.1.0 or later, the fields `autoDeploy` and `versions` 4.6.0 or later; an older
-Portal does not send them and krci prints `null`, `false` and `null`. Only `auth status` with `KRCI_TOKEN`
+4.1.0 or later, the fields `autoDeploy` and `versions` 4.6.0 or later, the
+field `gitTag` and the `get` line `Git tag` 4.9.0 or later; an older Portal does
+not send them and krci prints `rerunOf`, `versions` and `gitTag` as `null` and
+`autoDeploy` as `false`. Only `auth status` with `KRCI_TOKEN`
 checks the Portal version: [auth.md](auth.md#exit-codes). What KubeRocketCI
 3.15 and 3.16 answer: [Portal version](../README.md#portal-version).
 
@@ -185,6 +187,12 @@ lines `Deployment` and `Environment`. A Rerun has the line `Rerun of`, the name
 of its immediate Source run; a run that is not a Rerun has none. The Source run
 of a Rerun of a Rerun is the Rerun before it: read it with `get` to trace the
 chain.
+
+A Build run that recorded a Git tag has the line `Git tag`, after `Commit`: the
+`VCS_TAG` result of the run, the tag that the build set on the commit. A run
+with no tag has no line. The `-o json` output of `get` and `list` has the field
+`gitTag`, `null` when the run has no tag. An archived item of `list` can have
+`null` for a run that has a tag: read the run with `get`.
 
 A Deploy run (type `deploy`) has the line `AutoDeploy`: `yes` when AutoDeploy
 started the run, `no` for a run that a user started. When `versions` is not
@@ -388,6 +396,7 @@ krci pipelinerun start foo-build -o json
     "startTime": null,
     "completionTime": null,
     "commitSha": null,
+    "gitTag": null,
     "rerunOf": null,
     "autoDeploy": false,
     "versions": null,
@@ -661,6 +670,7 @@ krci run list --project keycloak-operator --pr 336 --type review -o json
       "startTime": "2026-04-21T08:04:25Z",
       "completionTime": "2026-04-21T08:09:31Z",
       "commitSha": "43820618bd016654dc81e198fe5fac95a0e87fc2",
+      "gitTag": null,
       "rerunOf": null,
       "autoDeploy": false,
       "versions": null,

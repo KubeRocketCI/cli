@@ -1,7 +1,7 @@
 # `krci branch` — branches of a project
 
-List the branches of a project, read one branch by its Git branch name, and
-create a branch.
+List the branches of a project, read one branch by its Git branch name, find
+the branches of every project that have a Git branch name, and create a branch.
 
 ## Subcommands
 
@@ -9,6 +9,7 @@ create a branch.
 |-------------------------------------|----------------------------------------------|
 | `branch list <project>` (`ls`)      | List the branches of a project, one page     |
 | `branch get <project> <branch>`     | Read a branch by its Git branch name         |
+| `branch find <git-branch>`          | Find the branches of every project with a Git branch name, with the newest build run of each |
 | `branch create <project> <name>`    | Create a branch; the platform creates the Git branch |
 
 Each subcommand sends one call of the KubeRocketCI API, and its `-o json`
@@ -16,11 +17,15 @@ output is the answer of the API as is: the field names of the API, a `null`
 stays `null`. `-o` takes `table` (default) or `json`. Schemas:
 [`branch list`](json-schemas.md#krci-branch-list-project),
 [`branch get`](json-schemas.md#krci-branch-get-project-branch),
+[`branch find`](json-schemas.md#krci-branch-find-git-branch),
 [`branch create`](json-schemas.md#krci-branch-create-project-name).
 
-All need KubeRocketCI 3.17.1 or later. What KubeRocketCI 3.15 and 3.16 answer:
+`list`, `get` and `create` need KubeRocketCI 3.17.1 or later; `find` needs API
+contract 4.9.0. What KubeRocketCI 3.15 and 3.16 answer:
 [Portal version](../README.md#portal-version). `branch create` needs API
-contract 3.1.0; a Portal of API contract 3.0.0 has no route for it.
+contract 3.1.0; a Portal of API contract 3.0.0 has no route for it. A Portal
+before API contract 4.9.0 has no route for `branch find` and answers
+route-not-found.
 
 API contract 2.6.0 adds the field `stale`. A Portal before 2.6.0 sends no
 `stale`: the table shows `-` for it, and `available` there means only that the
@@ -111,6 +116,56 @@ is refused before the call (`<branch> must not be "." or ".."`); the API
 refuses a name over 253 characters. A `<project>` that is not lowercase
 letters, digits and `-` is refused before the call: `<project> must be a
 valid DNS-1123 name: …`.
+
+## `branch find`
+
+`<git-branch>` is an exact match on the Git branch name, such as
+`feature/login`, not a pattern and not the name of the CodebaseBranch
+resource. The command reads every Project of the namespace, so a Git branch
+name that several Projects share gives one item for each Project, sorted by
+project name.
+
+```bash
+krci branch find main
+```
+
+```
+PROJECT   READY   STALE   BUILD RUN                 STATUS      COMMIT    GIT TAG
+my-app    Yes     No      build-my-app-main-a1b2c   Succeeded   0123456   main-20260102-100000
+my-lib    Yes     No      build-my-lib-main-d3e4f   Failed      89abcde   -
+my-tool   Yes     No      -                         -           -         -
+```
+
+Each item has the fields of `branch get` and `lastBuildRun`: the newest build
+run of the branch, live or from the run history, with its status, `commitSha`,
+`gitTag` and, for a failed run, the failure cause. The table shows the first 7
+characters of the commit; a dash stands for a value that is `null`. A branch
+with no build run, or whose run could not be read, has `lastBuildRun` `null`.
+
+```bash
+krci branch find main -o json | jq -r '.items[] | select(.lastBuildRun.status == "Failed") | .project'
+```
+
+| Flag | Meaning |
+|---|---|
+| `--limit <n>` | Branches per page, 1 to 50; the API default is 20. The value is sent as given; the API refuses one out of range |
+| `--cursor <c>` | The `nextCursor` of the last page, to read the next page |
+
+The CLI reads one page. When more branches exist, the table output ends with
+a note on stderr; the `nextCursor` of the JSON output reads the next page,
+with the same `<git-branch>`, `--limit` and `--namespace`. It is `null` on the
+last page. A `--cursor` that belongs to another name is refused by the API
+with `invalid_input`.
+
+When the run history is not configured or does not answer, the answer has
+`archive` `notConfigured` or `unreachable`. When `items` is not empty, the table
+output prints a note on stderr: a build run that the cluster no longer holds
+can be missing, so `lastBuildRun` can be `null` or not the newest.
+
+An unknown name gives an empty `items`, exit `0`. An empty `<git-branch>` is
+refused before the call, exit `1`. The errors of the API are those of the
+table of [Errors](#errors): `permission_denied` (403) and `invalid_input`
+(400).
 
 ## `branch create`
 

@@ -1,0 +1,5 @@
+Error: requires a Git branch name
+
+Usage: krci branch find <git-branch> [flags]
+
+Hint: to read one branch of a project: krci branch get <project> <branch>

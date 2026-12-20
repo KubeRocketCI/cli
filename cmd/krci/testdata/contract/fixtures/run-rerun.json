@@ -16,6 +16,7 @@
   "startTime": "2026-01-02T09:30:00Z",
   "completionTime": "2026-01-02T09:38:40Z",
   "commitSha": null,
+  "gitTag": "build/1.4.0-SNAPSHOT.8",
   "rerunOf": "build-my-app-main-f9x8y",
   "autoDeploy": false,
   "versions": null,

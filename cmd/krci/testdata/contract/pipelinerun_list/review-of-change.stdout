@@ -18,6 +18,7 @@
       "startTime": "2026-01-02T09:40:00Z",
       "completionTime": "2026-01-02T09:46:12Z",
       "commitSha": "3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
+      "gitTag": null,
       "rerunOf": null,
       "autoDeploy": false,
       "versions": null,
