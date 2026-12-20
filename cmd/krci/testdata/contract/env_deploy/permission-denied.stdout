@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Caller has no permission to create PipelineRuns in the namespace ns. A platform administrator gives this permission. A call with the same token fails."
+  }
+}

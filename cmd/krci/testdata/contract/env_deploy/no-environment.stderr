@@ -1,0 +1,5 @@
+Error: requires a deployment and an env (e.g. krci env deploy my-pipeline prod)
+
+Usage: krci env deploy <deployment> <env> [flags]
+
+Hint: to see the deployments: krci deployment list; their environments: krci env list <deployment>

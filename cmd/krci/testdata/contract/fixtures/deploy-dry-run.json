@@ -1,0 +1,49 @@
+{
+  "kind": "dryRun",
+  "manifest": {
+    "apiVersion": "tekton.dev/v1",
+    "kind": "PipelineRun",
+    "metadata": {
+      "annotations": {
+        "argocd.argoproj.io/compare-options": "IgnoreExtraneous"
+      },
+      "labels": {
+        "app.edp.epam.com/cdpipeline": "my-pipeline",
+        "app.edp.epam.com/cdstage": "my-pipeline-dev",
+        "app.edp.epam.com/pipelinetype": "deploy",
+        "app.edp.epam.com/stage": "my-pipeline-dev"
+      },
+      "name": "deploy-my-pipeline-dev-x7k2",
+      "namespace": "ns"
+    },
+    "spec": {
+      "params": [
+        {
+          "name": "APPLICATIONS_PAYLOAD",
+          "value": "{\"my-app\":{\"imageTag\":\"main-20260102-100000\",\"customValues\":false,\"imageDigest\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"my-web\":{\"imageTag\":\"2.0.1\",\"customValues\":false,\"imageDigest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}}"
+        },
+        {
+          "name": "CDSTAGE",
+          "value": "dev"
+        },
+        {
+          "name": "CDPIPELINE",
+          "value": "my-pipeline"
+        },
+        {
+          "name": "KUBECONFIG_SECRET_NAME",
+          "value": "in-cluster"
+        }
+      ],
+      "pipelineRef": {
+        "name": "deploy"
+      },
+      "taskRunTemplate": {
+        "serviceAccountName": "tekton-cd"
+      },
+      "timeouts": {
+        "pipeline": "1h00m0s"
+      }
+    }
+  }
+}

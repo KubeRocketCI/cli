@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Environment dev of the Deployment my-pipeline names the TriggerTemplate deploy-template, and the namespace ns has no TriggerTemplate with this name. A platform administrator adds the TriggerTemplate or corrects the Environment."
+  }
+}

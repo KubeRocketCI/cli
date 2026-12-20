@@ -1,7 +1,7 @@
 # `krci env` — e2e test cases
 
 Covers the `env` command group (alias `e`) and its subcommands `list`
-(alias `ls`), `get`, `projects`, `pods` and `events`. Source: `pkg/cmd/env/`,
+(alias `ls`), `get`, `projects`, `pods`, `events` and `deploy`. Source: `pkg/cmd/env/`,
 `pkg/cmd/internal/discovery/`, and `docs/json-schemas.md`.
 
 The `env` group surfaces KRCI `Stage` resources as user-facing
@@ -13,6 +13,8 @@ deployed state of each project: deployed version, health, sync, latest and
 stable version.
 `pods` and `events` take the same positionals and read the namespace of an
 environment on the cluster the Portal runs on.
+`deploy` starts a Deploy run; every `deploy` row against the Portal uses `--dry-run`
+or fails before a run exists, so no row creates a PipelineRun.
 
 Every row is a self-contained contract a Haiku agent can execute. See
 `../runner.md` for the agent brief and the **expect grammar** reference.
@@ -32,6 +34,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{DEPLOYMENT_REMOTE}}` | A deployment with an env on another cluster (`Stage.spec.clusterName` is not `in-cluster`).         | `tekton`        |
 | `{{ENV_REMOTE}}`       | That env of `{{DEPLOYMENT_REMOTE}}`.                                                                 | `prod`          |
 | `{{NAMESPACE_OTHER}}`  | A namespace with no deployment `{{DEPLOYMENT_OK}}`.                                                  | `team-b`        |
+| `{{DEPLOY_VERSION_FLAGS}}` | One `--version <project>=<version>` flag for each Project of `{{DEPLOYMENT_OK}}`, each with a Version that exists in `{{ENV_OK}}`. | `--version payments-api=1.4.2` |
 
 The orchestrator fills these; the table never hard-codes them.
 
@@ -52,6 +55,7 @@ Fast, idempotent, no portal — these are the first line of defence.
 | ENV-H-07 | `krci env pods --help`           | offline | —     | `exit=0; stdout~/^Usage:$/; stdout~/^\s+krci env pods <deployment> <env> \[flags\]$/; stdout~/-o, --output string/; stdout~/reads only the cluster it runs on/` |
 | ENV-H-08 | `krci env events --help`         | offline | —     | `exit=0; stdout~/^\s+krci env events <deployment> <env> \[flags\]$/; stdout~/--pod string/; stdout~/--warnings/; stdout~/-o, --output string/; stdout~/one hour by default/` |
 | ENV-H-09 | `krci env projects --help`       | offline | —     | `exit=0; stdout~/^\s+krci env projects <deployment> <env> \[flags\]$/; stdout~/-o, --output string/; stdout~/deployed state/` |
+| ENV-H-10 | `krci env deploy --help`         | offline | —     | `exit=0; stdout~/^\s+krci env deploy <deployment> <env> \[flags\]$/; stdout~/--version stringArray/; stdout~/--custom-values stringArray/; stdout~/--dry-run/; stdout~/-o, --output string/; stdout~/krci env projects/; stdout~/krci project versions/; stdout~/krci pipelinerun get/` |
 
 ## 2. Argument validation (env: `offline`)
 
@@ -86,6 +90,14 @@ non-zero exit. Catches DNS-1123, output-format, and arg-count regressions.
 | ENV-V-24 | `krci env events my-pipeline $(printf 'e%.0s' $(seq 64))` | offline | — | `exit=1; stderr~/<env> is not a valid environment name: use at most 63 characters/`                  |
 | ENV-V-25 | `krci env list my-pipeline --cursor ""`              | offline | —     | `exit=1; stderr~/--cursor/`                                             |
 | ENV-V-26 | `krci env projects only-one`                         | offline | —     | `exit=1; stderr~/requires a deployment and an env/`                     |
+| ENV-V-27 | `krci env deploy only-one --version a=1`             | offline | —     | `exit=1; stderr~/requires a deployment and an env/`                     |
+| ENV-V-28 | `krci env deploy my-pipeline dev`                    | offline | —     | `exit=1; stderr~/--version is required/`                                |
+| ENV-V-29 | `krci env deploy my-pipeline dev --version my-app`   | offline | —     | `exit=1; stderr~/must be <project>=<version>/`                          |
+| ENV-V-30 | `krci env deploy my-pipeline dev --version my-app=1 --version my-app=2` | offline | — | `exit=1; stderr~/names the project my-app twice/`                  |
+| ENV-V-31 | `krci env deploy my-pipeline dev --version my-app=1 --custom-values my-app=yes` | offline | — | `exit=1; stderr~/the value must be true or false/`    |
+| ENV-V-32 | `krci env deploy my-pipeline dev --version my-app=1 --custom-values my-lib=true` | offline | — | `exit=1; stderr~/names the project my-lib, which has no --version/` |
+| ENV-V-33 | `krci env deploy my-pipeline dev --version my-app=1 -o table --dry-run` | offline | — | `exit=1; stderr~/--dry-run cannot use -o table/`             |
+| ENV-V-34 | `krci env deploy Bad_Name dev --version my-app=1`    | offline | —     | `exit=1; stderr~/<deployment> is not a valid deployment name/`          |
 
 ## 3. `list` — happy paths (env: `portal`)
 
@@ -180,3 +192,21 @@ the error envelope is on stdout.
 | ENV-PE-02 | `krci env events {{DEPLOYMENT_OK}} {{ENV_MISSING}} -o json`    | portal | env absent on deployment | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists; stderr~/environment "{{ENV_MISSING}}" not found in deployment "{{DEPLOYMENT_OK}}"/`    |
 | ENV-PE-03 | `krci env pods {{DEPLOYMENT_REMOTE}} {{ENV_REMOTE}}`           | portal | env on another cluster   | `exit=1; stderr~/environment "{{ENV_REMOTE}}" of deployment "{{DEPLOYMENT_REMOTE}}" runs on cluster/; stderr~/only on its own cluster/; stdout_empty` |
 | ENV-PE-04 | `krci env events {{DEPLOYMENT_REMOTE}} {{ENV_REMOTE}} -o json` | portal | env on another cluster   | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists`                                                                                |
+
+## 11. `deploy` — dry runs and refusals (env: `portal`)
+
+Every row carries `--dry-run` or is refused before a run exists. `--dry-run`
+prints the manifest of the Deploy run as YAML, or in the JSON envelope under
+`-o json`; it checks the Deployment, the Environment and the Versions, and
+creates nothing. The Portal message is on stderr, also under `-o json`, where
+stdout holds the error envelope.
+
+| ID        | Command                                                                                        | Env    | Setup                               | Expect                                                                                                                  |
+|-----------|------------------------------------------------------------------------------------------------|--------|-------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| ENV-D-01  | `krci env deploy {{DEPLOYMENT_OK}} {{ENV_OK}} {{DEPLOY_VERSION_FLAGS}} --dry-run`             | portal | DEPLOY_VERSION_FLAGS valid          | `exit=0; stdout~/^kind: PipelineRun$/; stdout~/APPLICATIONS_PAYLOAD/; stdout~/app.edp.epam.com\/pipelinetype: deploy/` |
+| ENV-D-02  | `krci env deploy {{DEPLOYMENT_OK}} {{ENV_OK}} {{DEPLOY_VERSION_FLAGS}} --dry-run -o json`      | portal | DEPLOY_VERSION_FLAGS valid          | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.kind=PipelineRun; stdout_json.data.spec.params:exists`          |
+| ENV-D-03  | `krci env deploy {{DEPLOYMENT_MISSING}} {{ENV_OK}} {{DEPLOY_VERSION_FLAGS}} --dry-run`        | portal | deployment absent                   | `exit=1; stdout_empty; stderr~/has no Deployment {{DEPLOYMENT_MISSING}}/`                                              |
+| ENV-D-04  | `krci env deploy {{DEPLOYMENT_OK}} {{ENV_MISSING}} {{DEPLOY_VERSION_FLAGS}} --dry-run`        | portal | env absent on deployment            | `exit=1; stdout_empty; stderr~/has no Environment {{ENV_MISSING}}/`                                                    |
+| ENV-D-05  | `krci env deploy {{DEPLOYMENT_OK}} {{ENV_OK}} {{DEPLOY_VERSION_FLAGS}} --version no-such-project=1.0.0 --dry-run` | portal | DEPLOY_VERSION_FLAGS valid | `exit=1; stdout_empty; stderr~/does not deploy the Project no-such-project/`                                  |
+| ENV-D-06  | `krci env deploy {{DEPLOYMENT_OK}} {{ENV_OK}} {{DEPLOY_VERSION_FLAGS}} --dry-run -n {{NAMESPACE_OTHER}}` | portal | DEPLOYMENT_OK not in NAMESPACE_OTHER | `exit=1; stderr~/The namespace {{NAMESPACE_OTHER}} has no Deployment {{DEPLOYMENT_OK}}/`                       |
+| ENV-D-07  | `krci env deploy {{DEPLOYMENT_MISSING}} {{ENV_OK}} {{DEPLOY_VERSION_FLAGS}} --dry-run -o json` | portal | deployment absent                   | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists; stderr~/has no Deployment {{DEPLOYMENT_MISSING}}/` |

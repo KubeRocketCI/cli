@@ -87,6 +87,8 @@ var branchCreateTags = map[string]bool{
 	"build_pipeline_not_configured":    true,
 	"build_template_misconfigured":     true,
 	"deploy_in_progress":               true,
+	"deploy_template_misconfigured":    true,
+	"deploy_template_not_found":        true,
 	"deployment_not_found":             true,
 	"environment_not_found":            true,
 	"git_server_not_found":             true,
@@ -100,10 +102,13 @@ var branchCreateTags = map[string]bool{
 	"pipeline_not_found":               true,
 	"pipelinerun_not_found":            true,
 	"project_not_found":                true,
+	"project_not_in_deployment":        true,
+	"project_version_missing":          true,
 	"rerun_superseded":                 true,
 	"task_not_found":                   true,
 	"trigger_template_not_found":       true,
 	"unauthenticated":                  true,
+	"version_not_found":                true,
 }
 
 // Create does not wait: the new Branch is not available at once.

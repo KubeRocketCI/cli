@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "portal has no endpoint for this command (Route POST:/rest/v1/deployments/my-pipeline/environments/dev/deploys not found); upgrade the portal"
+  }
+}

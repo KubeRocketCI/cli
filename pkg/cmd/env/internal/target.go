@@ -36,11 +36,15 @@ func ValidateTarget(outputFormat, deployment, env string) error {
 		return err
 	}
 
-	return cmdutil.ValidateDNSLabel("<env>", "environment name", env)
+	return ValidateEnv(env)
 }
 
 func ValidateDeployment(deployment string) error {
 	return cmdutil.ValidateDNSLabel("<deployment>", "deployment name", deployment)
+}
+
+func ValidateEnv(env string) error {
+	return cmdutil.ValidateDNSLabel("<env>", "environment name", env)
 }
 
 // MapNotFound rewrites the not-found sentinels of portal.EnvService into the

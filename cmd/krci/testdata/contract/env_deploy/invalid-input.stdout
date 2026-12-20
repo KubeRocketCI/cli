@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The input is not valid. `versions.2.project` names a Project that an earlier item names."
+  }
+}

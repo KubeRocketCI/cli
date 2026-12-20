@@ -68,6 +68,10 @@ var (
 	// of the project carries the requested git branch.
 	ErrBranchNotFound = fmt.Errorf("branch %w", ErrNotFound)
 
+	// ErrVersionNotFound is returned by `env deploy` when a requested Version
+	// does not exist for its Project in the Environment.
+	ErrVersionNotFound = fmt.Errorf("version %w", ErrNotFound)
+
 	// ErrBranchExists is returned by `branch create` when a Branch of the
 	// project has the Git branch name.
 	ErrBranchExists = errors.New("branch already exists")

@@ -594,6 +594,105 @@ with no reason reads `environment "<env>" not found in deployment
 before any Portal call, with no JSON envelope:
 `<deployment> is not a valid deployment name: use at most 63 characters`.
 
+## `krci env deploy <deployment> <env>`
+
+Envelope verb. One call of the deploy route of the KubeRocketCI API,
+`POST /rest/v1/deployments/{deployment}/environments/{environment}/deploys`
+(since API contract 4.10.0). The body is `namespace` (the namespace of the
+command), `versions` and `dryRun` (only with `--dry-run`). `versions` has one
+item for each `--version`, in the order of the flags: `project`, `version` and
+`customValues` only for a Project that `--custom-values` names. `data` is the
+`pipelineRun` object of the answer, the run the Portal created: the
+[PipelineRun object](#pipelinerun-object) of `pipelinerun list`, with `type`
+`deploy`, `deployment`, `environment` and `versions` set.
+
+### Success envelope
+
+```json
+{
+  "schemaVersion": "1",
+  "data": {
+    "name": "deploy-my-pipeline-dev-x7k2",
+    "namespace": "ns",
+    "project": null,
+    "branch": null,
+    "sourceBranch": null,
+    "changeNumber": null,
+    "changeUrl": null,
+    "author": null,
+    "type": "deploy",
+    "pipeline": "deploy",
+    "deployment": "my-pipeline",
+    "environment": "dev",
+    "status": "Pending",
+    "message": null,
+    "startTime": null,
+    "completionTime": null,
+    "commitSha": null,
+    "gitTag": null,
+    "rerunOf": null,
+    "autoDeploy": false,
+    "versions": [
+      { "project": "my-app", "version": "main-20260102-100000", "customValues": false },
+      { "project": "my-web", "version": "2.0.1", "customValues": false }
+    ],
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/deploy-my-pipeline-dev-x7k2"
+  }
+}
+```
+
+`versions` holds the Versions of the request; `customValues` is the value that
+the Portal resolved for a Project that no `--custom-values` names. Follow the
+run with `krci pipelinerun get <name> --wait`.
+
+### Dry-run envelope (-o json)
+
+`data` carries the manifest of the new run as a parsed JSON object, as for
+[`pipelinerun start`](#krci-pipelinerun-start). Default and `-o yaml` modes
+emit the same manifest as YAML. A dry run creates no run.
+
+### Error envelope
+
+An error after the flags and the arguments are validated prints the envelope
+with the message only; `reason` and `requestId` are not printed.
+
+```json
+{
+  "schemaVersion": "1",
+  "error": { "message": "A Deploy run or a Clean run of this Environment is in progress: the PipelineRun deploy-my-pipeline-dev-q9r8 in the namespace ns. Call again after this PipelineRun ends." }
+}
+```
+
+### Common messages
+
+All errors exit `1`. Every reason, also one that krci does not know, gives the
+Portal message as is. A Portal that sends only the HTTP status phrase as the
+message gives a krci text built from `<deployment>` and `<env>`. The tables of
+reasons and texts: [env.md](env.md#deploy-errors).
+
+| Condition                                   | Message                                                                                       |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Any reason (`permission_denied`, `deployment_not_found`, `environment_not_found`, `version_not_found`, `deploy_in_progress`, `deploy_template_not_found`, `deploy_template_misconfigured`, `project_version_missing`, `project_not_in_deployment`, `invalid_input`, a reason krci does not know) | The Portal message as is |
+| 404 with no reason                          | `environment '<env>' not found in deployment '<deployment>'`                                  |
+| A Portal before API contract 4.10.0 (route missing) | `portal has no endpoint for this command (Route POST:/rest/v1/deployments/<deployment>/environments/<env>/deploys not found); upgrade the portal` |
+| No `--version`                              | `--version is required: give one --version <project>=<version> for each Project of the deployment` |
+| `--version` without `=`                     | `--version "<value>" must be <project>=<version>`                                             |
+| `--version` with an empty or invalid project, an empty or invalid version | `--version project must be a valid DNS-1123 name: <rule>`; `--version "<value>": the version must not be empty`; `--version "<value>": the version "<version>" is not valid: <rule>`; `--version "<value>": the version must be at most 128 characters` |
+| A project in two `--version`                | `--version names the project <project> twice`                                                 |
+| More than 500 `--version`                   | `at most 500 --version flags are allowed, got <n>`                                            |
+| `--custom-values` without `=`               | `--custom-values "<value>" must be <project>=true or <project>=false`                         |
+| `--custom-values` with a value that is not `true` or `false` | `--custom-values "<value>": the value must be true or false`                 |
+| A project in two `--custom-values`          | `--custom-values names the project <project> twice`                                           |
+| `--custom-values` for a project with no `--version` | `--custom-values names the project <project>, which has no --version`                 |
+| `--dry-run` with `-o table`                 | `--dry-run cannot use -o table (use -o json or -o yaml)`                                      |
+| `-o yaml` without `--dry-run`               | `-o yaml requires --dry-run`                                                                  |
+| Unknown `-o`                                | `unknown output format: <format> (use 'json', 'yaml', or 'table')`                            |
+
+Rejected flags and arguments (`--version` and `--custom-values` errors, `-o`
+errors, a name that is not valid) are reported on stderr only; no envelope, and
+no request is sent.
+
 ## `krci env pods <deployment> <env>`
 
 ```json
@@ -1484,10 +1583,10 @@ Common messages:
 | Portal rejects the token (401)               | `authentication required: [<context>: ]unauthorized: please run 'krci auth login'` |
 | RBAC denied (403) with no reason             | `permission denied`                                                                      |
 | Resource missing (404) with no reason, no verb-specific text | `resource not found`                                                     |
-| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0, `pipelinerun rerun` before 4.2.0, `env projects` before 4.5.0, `branch find` before 4.9.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
+| Portal answers the route-not-found 404 of its web server (`Route <METHOD>:<path> not found`), e.g. for `pipelinerun start`, `pipelinerun stop`, `project build`, `sca` and `sonar` on a Portal before API contract 3.0.0, `branch create` before 3.1.0, `pipelinerun rerun` before 4.2.0, `env projects` before 4.5.0, `branch find` before 4.9.0, `env deploy` before 4.10.0 | `portal has no endpoint for this command (<route>); upgrade the portal` |
 | Portal upstream 502/503/504                  | `upstream service unavailable: <Portal message or HTTP status phrase>`                   |
 | Other status, 500 included                   | `portal returned HTTP <code>: <text>`; `<text>` is the `error.message` of a Portal error envelope, the HTTP status phrase when it has none; any other body is the first 200 bytes of the body, ending with `...` when cut |
-| Portal answers 200, or 201 for `pipelinerun start`, `pipelinerun rerun`, `project build` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
+| Portal answers 200, or 201 for `pipelinerun start`, `pipelinerun rerun`, `project build`, `env deploy` and `branch create`, with a Content-Type that is not JSON (a proxy page, or the web page served for a wrong portal path or for a GET route that KubeRocketCI 3.15.0 and 3.16.0 lack) | the verb's context, then `unexpected portal response: HTTP <status> with Content-Type "<type>", not JSON` |
 | `branch create`: Portal answers a `2xx` other than `201`, e.g. `200` | `creating branch: unexpected portal response: HTTP <status>, not 201` |
 | Portal response body over 64 MiB (1 MiB for the config calls of `auth login`) | the verb's context, then `portal response too large: more than <n> bytes`                |
 | Network failure                              | the verb's context, then the transport error                                             |

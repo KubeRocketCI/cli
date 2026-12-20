@@ -1,0 +1,39 @@
+{
+  "kind": "created",
+  "pipelineRun": {
+    "name": "deploy-my-pipeline-dev-x7k2",
+    "namespace": "ns",
+    "project": null,
+    "branch": null,
+    "sourceBranch": null,
+    "changeNumber": null,
+    "changeUrl": null,
+    "author": null,
+    "type": "deploy",
+    "pipeline": "deploy",
+    "deployment": "my-pipeline",
+    "environment": "dev",
+    "status": "Pending",
+    "message": null,
+    "startTime": null,
+    "completionTime": null,
+    "commitSha": null,
+    "gitTag": null,
+    "rerunOf": null,
+    "autoDeploy": false,
+    "versions": [
+      {
+        "project": "my-app",
+        "version": "main-20260102-100000",
+        "customValues": true
+      },
+      {
+        "project": "my-web",
+        "version": "2.0.1",
+        "customValues": false
+      }
+    ],
+    "origin": "live",
+    "portalUrl": "https://portal.example.com/c/in-cluster/cicd/pipelineruns/ns/deploy-my-pipeline-dev-x7k2"
+  }
+}

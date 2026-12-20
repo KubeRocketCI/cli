@@ -112,7 +112,7 @@ func TestReasonTables_AreTagsOfTheContractCopy(t *testing.T) {
 
 	for name, table := range map[string]reasonTable{
 		"build": buildReasons, "start": startReasons, "branch create": branchCreateReasons,
-		"rerun": rerunReasons,
+		"rerun": rerunReasons, "deploy": deployReasons,
 	} {
 		for reason := range table {
 			if !tags[reason] {

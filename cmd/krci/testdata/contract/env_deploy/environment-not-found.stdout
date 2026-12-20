@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1",
+  "error": {
+    "message": "The Deployment my-pipeline has no Environment dev."
+  }
+}

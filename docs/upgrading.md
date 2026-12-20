@@ -7,16 +7,40 @@ every commit of a tag; this guide lists what a script or a user must change.
 
 ### All commands
 
-- Changed: krci pins KubeRocketCI API contract 4.9.0: KubeRocketCI 3.17.1 or
+- Changed: krci pins KubeRocketCI API contract 4.10.0: KubeRocketCI 3.17.1 or
   later (krci-portal 0.12.0 or later) serve API contract 4.x. `auth status`
   with `KRCI_TOKEN`, or with a stored token whose claims cannot be read,
   refuses a Portal of API contract 3.x; a krci release of API contract 3.x
   refuses a Portal of API contract 4.x the same way. It also refuses a Portal
-  of API contract 4 with a minor version below 9: `portal API contract 4.8.0
-  is older than krci API contract 4.9.0; upgrade the portal to API contract
-  4.9.0 or later`. A newer minor version and any patch version pass. No other
+  of API contract 4 with a minor version below 10: `portal API contract 4.9.0
+  is older than krci API contract 4.10.0; upgrade the portal to API contract
+  4.10.0 or later`. A newer minor version and any patch version pass. No other
   command and no stored session checks the version. Upgrade krci together with
-  the Portal. The `auth status` messages name `krci API contract 4.9.0`.
+  the Portal. The `auth status` messages name `krci API contract 4.10.0`.
+
+### `env deploy`
+
+- Added: `krci env deploy <deployment> <env> --version <project>=<version>`
+  starts a Deploy run of the environment with one Version for each Project of
+  the deployment, and prints the new run as `project build` does. `--version`
+  is repeatable and required. `--custom-values <project>=true|false` is
+  repeatable and sets the custom values of a Project that has a `--version`.
+  `--dry-run` prints the manifest of the run and creates nothing. It makes one
+  call of `POST /rest/v1/deployments/{deployment}/environments/{environment}/deploys`
+  and takes `-o`. The route needs API contract 4.10.0; an older Portal answers
+  `portal has no endpoint for this command (Route
+  POST:/rest/v1/deployments/<deployment>/environments/<env>/deploys not
+  found); upgrade the portal`.
+- Added: a value without `=`, a Project named twice and a custom-values value
+  that is not `true` or `false` are usage errors before any request. The
+  Portal reasons `permission_denied`, `deployment_not_found`,
+  `environment_not_found`, `version_not_found`, `deploy_in_progress`,
+  `deploy_template_not_found`, `deploy_template_misconfigured`,
+  `project_version_missing`, `project_not_in_deployment` and `invalid_input`
+  print the message of the Portal. Find the Versions with `krci env projects`
+  and `krci project versions`; follow the run with `krci pipelinerun get
+  <name> --wait`. See [env.md](env.md#env-deploy) and
+  [json-schemas.md](json-schemas.md#krci-env-deploy-deployment-env).
 
 ### `branch find`
 
