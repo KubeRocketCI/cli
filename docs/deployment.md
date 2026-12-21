@@ -19,7 +19,7 @@ Both send the namespace of the command as `namespace`: `--namespace` (`-n`),
 else `KRCI_NAMESPACE`, else `namespace` in `config.yaml`. See
 [Namespace](../README.md#namespace).
 
-Both need KubeRocketCI 3.17.1 or later. What KubeRocketCI 3.15 and 3.16 answer:
+Both need API contract 3.0.0 or later. What KubeRocketCI 3.15 and 3.16 answer:
 [Portal version](../README.md#portal-version).
 
 ## `deployment list`

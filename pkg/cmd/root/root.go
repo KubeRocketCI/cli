@@ -42,7 +42,7 @@ func NewCmdRoot(f *cmdutil.Factory, v, commit, date string) *cobra.Command {
 		pipelinerun.NewCmdPipelineRun(f),
 		sca.NewCmdSca(f),
 		sonar.NewCmdSonar(f),
-		version.NewCmdVersion(f.IOStreams, v, commit, date),
+		version.NewCmdVersion(f, v, commit, date),
 	)
 
 	// Cobra adds help and completion inside Execute; add them now so

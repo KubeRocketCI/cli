@@ -90,6 +90,26 @@ func FetchClusterConfig(ctx context.Context, portalURL, token string) (*ClusterC
 	return readClusterConfig(resp)
 }
 
+// FetchContractVersion does not echo the reported value in an error.
+// portalURL must pass ValidatePortalURL.
+func FetchContractVersion(ctx context.Context, portalURL, token string) (string, error) {
+	cfg, err := FetchClusterConfig(ctx, portalURL, token)
+	if err != nil {
+		return "", err
+	}
+
+	if cfg.ContractVersion == "" {
+		return "", newRichErr("the portal reports no API contract version", ErrContractVersion)
+	}
+
+	if _, _, ok := parseContract(cfg.ContractVersion); !ok {
+		return "", newRichErr("the portal reports an API contract version that is not in the form major.minor.patch",
+			ErrContractVersion)
+	}
+
+	return cfg.ContractVersion, nil
+}
+
 // readClusterConfig reads and closes the body of a /rest/v1/config response.
 // A non-200 status returns the checkResponse error without added context. A
 // 200 body must be a JSON object with the clusterName and defaultNamespace

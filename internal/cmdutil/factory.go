@@ -22,6 +22,11 @@ import (
 // transport error.
 const DefaultHTTPTimeout = 45 * time.Second
 
+// portalContractTimeout caps PortalContract, the token refresh included.
+const portalContractTimeout = 10 * time.Second
+
+var ErrPortalURLNotSet = errors.New("no portal URL configured")
+
 // Factory holds lazy-func dependencies shared across all CLI commands.
 // Config memoizes the first successful result and retries after a failure;
 // TokenProvider, RestClient and Services memoize their first result, including
@@ -39,6 +44,9 @@ type Factory struct {
 	// Services returns the portal services of the configured target over
 	// RestClient, so it passes the same configuration gate.
 	Services func() (*portal.Services, error)
+
+	// PortalContract needs a portal URL and a token, not the configuration gate.
+	PortalContract func(context.Context) (string, error)
 
 	// Now is the clock that measures the duration of a pipeline run in progress
 	// in a table. Default: time.Now.
@@ -190,7 +198,60 @@ func New(ios *iostreams.IOStreams) *Factory {
 		return cachedServices, cachedServicesErr
 	}
 
+	f.PortalContract = func(ctx context.Context) (string, error) {
+		cfg, err := f.Config()
+		if err != nil {
+			return "", err
+		}
+
+		if cfg.PortalURL == "" {
+			return "", ErrPortalURLNotSet
+		}
+
+		if err := portal.ValidatePortalURL(cfg.PortalURL); err != nil {
+			return "", err
+		}
+
+		tp, err := f.TokenProvider()
+		if err != nil {
+			return "", err
+		}
+
+		ctx, cancel := context.WithTimeout(ctx, portalContractTimeout)
+		defer cancel()
+
+		tok, err := tokenWithin(ctx, tp)
+		if err != nil {
+			return "", err
+		}
+
+		return portal.FetchContractVersion(ctx, cfg.PortalURL, tok)
+	}
+
 	return f
+}
+
+// tokenWithin is tp.GetToken that returns when ctx ends: the OS keyring read
+// takes no context and can wait for an unlock prompt.
+func tokenWithin(ctx context.Context, tp auth.TokenProvider) (string, error) {
+	type result struct {
+		token string
+		err   error
+	}
+
+	done := make(chan result, 1)
+
+	go func() {
+		tok, err := tp.GetToken(ctx)
+		done <- result{tok, err}
+	}()
+
+	select {
+	case r := <-done:
+		return r.token, r.err
+	case <-ctx.Done():
+		return "", fmt.Errorf("reading the session: %w", ctx.Err())
+	}
 }
 
 func checkNamespace(cfg *config.Config) error {

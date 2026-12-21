@@ -138,13 +138,25 @@ Check the installation with `krci version` (on Windows, in a new terminal).
 
 ## Portal version
 
-krci uses API contract 4.10.0: KubeRocketCI 3.17.1 or later (krci-portal
-0.12.0 or later) serve API contract 4.x. `auth status` with `KRCI_TOKEN`
-also needs a Portal of API contract 4.10.0 or later and refuses an older
-minor version; see [auth.md](docs/auth.md#exit-codes). KubeRocketCI 3.15.0,
-3.16.0 and 3.16.1 run krci-portal 0.8.0, 0.9.0 and 0.10.0: API contract 1.0.0,
-no `contractVersion` in the Portal config. This section does not cover
-releases before 3.15.0.
+The API contract version of the Portal states compatibility: the
+`contractVersion` of the Portal config. krci uses API contract 4.10.0.
+`krci version` shows the contract of krci and, with a stored session or
+`KRCI_TOKEN`, the contract of the Portal.
+
+| krci release | Contract copy | Portal contract that krci accepts | First KubeRocketCI and krci-portal release that serves it |
+|---|---|---|---|
+| Next release | 4.10.0 | 4.10.0 or later 4.x | None yet |
+| v0.25.0 | 3.1.0 | any 3.x | KubeRocketCI 3.17.0, krci-portal 0.11.0 |
+| v0.24.0 | 3.0.0 | any 3.x | KubeRocketCI 3.17.0, krci-portal 0.11.0 |
+| v0.22.0, v0.23.0 | 2.6.0 | any 2.x | None yet |
+
+"Accepts" is the check of `auth status` with `KRCI_TOKEN` or unreadable token
+claims; see [auth.md](docs/auth.md#exit-codes). No other command checks it.
+krci v0.21.0 and earlier check nothing.
+
+KubeRocketCI 3.15.0, 3.16.0 and 3.16.1 run krci-portal 0.8.0, 0.9.0 and
+0.10.0: API contract 1.0.0, no `contractVersion` in the Portal config. The
+rest of this section does not cover releases before 3.15.0.
 
 On 3.15 and 3.16 these work: `auth login`, `auth logout`, `auth status` with a
 stored session, `project deployments`, `project versions`, `env pods` and
@@ -165,7 +177,7 @@ The others fail, exit `1`:
 | `project build` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
 | `sca get`, `sca components`, `sca findings` without `--branch` | 3.15.0 to 3.16.1 | The answer of `project get`: krci reads the project first |
 | `sonar list`, `sonar get`, `sonar gate`, `sonar issues`, `sca list`, `sca get`, `sca components`, `sca findings` | 3.15.0 to 3.16.1 | The Portal has no route of API contract 3.0.0 for the command; the answer is the one of the `GET` commands in the first two rows, per release |
-| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 4.10.0 needs a portal with API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later); upgrade the portal` |
+| `auth status` with `KRCI_TOKEN` or unreadable token claims | 3.15.0 to 3.16.1 | `portal reports no API contract version; krci API contract 4.10.0 needs a portal with API contract 4.x; upgrade the portal` |
 
 ## 30-second tour
 

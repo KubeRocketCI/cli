@@ -109,6 +109,12 @@ func TestCheckContractVersion(t *testing.T) {
 	}
 }
 
+func TestContractLabel_NamesOnlyPublishedReleases(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "API contract 4.x", contractLabel(4))
+}
+
 func TestCheckContractVersion_InvalidOwnVersion(t *testing.T) {
 	t.Parallel()
 

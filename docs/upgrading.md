@@ -7,8 +7,8 @@ every commit of a tag; this guide lists what a script or a user must change.
 
 ### All commands
 
-- Changed: krci pins KubeRocketCI API contract 4.10.0: KubeRocketCI 3.17.1 or
-  later (krci-portal 0.12.0 or later) serve API contract 4.x. `auth status`
+- Changed: krci pins KubeRocketCI API contract 4.10.0. No KubeRocketCI release
+  serves API contract 4.x. `auth status`
   with `KRCI_TOKEN`, or with a stored token whose claims cannot be read,
   refuses a Portal of API contract 3.x; a krci release of API contract 3.x
   refuses a Portal of API contract 4.x the same way. It also refuses a Portal
@@ -17,6 +17,18 @@ every commit of a tag; this guide lists what a script or a user must change.
   4.10.0 or later`. A newer minor version and any patch version pass. No other
   command and no stored session checks the version. Upgrade krci together with
   the Portal. The `auth status` messages name `krci API contract 4.10.0`.
+
+### `version`
+
+- Changed: `krci version` prints two more lines, `krci API contract: <version>`
+  and `portal API contract: <version>`. The first line is unchanged; a script
+  that reads the whole output must read the first line.
+- Added: `-o json`. `data` has `version`, `commit`, `built`, `contractVersion`
+  (krci), `portalContractVersion` and `portalContractError`.
+- Changed: with a portal URL and a token (the stored session or `KRCI_TOKEN`),
+  the command makes one call of `GET /rest/v1/config`; an expired session is
+  refreshed first. It exits `0` also without them or without an answer. See
+  [json-schemas.md](json-schemas.md#krci-version).
 
 ### `env deploy`
 
@@ -269,8 +281,8 @@ All JSON changes below are in one release, with no alias.
 
 ### All commands
 
-- Changed: krci pins KubeRocketCI API contract 2.6.0: KubeRocketCI 3.17 or
-  later. What KubeRocketCI 3.15 and 3.16 answer:
+- Changed: krci pins KubeRocketCI API contract 2.6.0. No KubeRocketCI release
+  serves API contract 2.x. What KubeRocketCI 3.15 and 3.16 answer:
   [Portal version](../README.md#portal-version).
 - Added: global flag `--namespace`, short `-n`: the namespace of the command,
   over `KRCI_NAMESPACE` and `namespace` in `config.yaml`. Every command that

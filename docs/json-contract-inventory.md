@@ -272,6 +272,17 @@ Schema: [json-schemas.md](json-schemas.md#krci-env-events-deployment-env)
 | env-not-found | `krci env events my-pipeline prod -o json` | 1 | error envelope | `Error: environment "prod" not found in deployment "my-pipeline"` |
 | env-namespace | `KRCI_NAMESPACE=team-b krci env events my-pipeline dev -o json` | 0 | envelope | empty |
 
+## `krci version`
+
+Schema: [json-schemas.md](json-schemas.md#krci-version)
+
+| Case | Command | Exit | stdout | stderr |
+|---|---|---|---|---|
+| env-token | `krci version -o json` | 0 | envelope | empty |
+| unauthorized | `krci version -o json` | 0 | envelope | empty |
+| no-portal-url | `KRCI_PORTAL_URL= krci version -o json` | 0 | envelope | empty |
+| unknown-format | `krci version -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
+
 ## `krci auth status`
 
 Schema: [json-schemas.md](json-schemas.md#krci-auth-status)
