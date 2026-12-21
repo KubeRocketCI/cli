@@ -19,7 +19,7 @@ is currently deployed.
 All accept `-o, --output` with `table` (default) or `json`; `build` also takes
 `yaml` under `--dry-run`.
 
-`list`, `get` and `build` need KubeRocketCI 3.17.1 or later; `deployments` and
+`list`, `get` and `build` need API contract 3.0.0 or later; `deployments` and
 `versions` also work on 3.15 and 3.16. What KubeRocketCI 3.15 and 3.16 answer:
 [Portal version](../README.md#portal-version).
 

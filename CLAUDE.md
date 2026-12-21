@@ -72,4 +72,6 @@ when an action matches nothing. Check each action on a new contract.
 
 The binary embeds `spec.json`; `portal.ContractVersion` is its `info.version`.
 On a new `info.version`, set it in `README.md`, `docs/pipelinerun.md` and
-`cmd/krci/testdata/contract/fixtures/config.json`; tests fail until they match.
+`cmd/krci/testdata/contract/fixtures/config.json`, then regenerate the `version`
+goldens with `go test ./cmd/krci -run TestContract -update`; tests fail until
+they match.

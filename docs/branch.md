@@ -20,12 +20,10 @@ stays `null`. `-o` takes `table` (default) or `json`. Schemas:
 [`branch find`](json-schemas.md#krci-branch-find-git-branch),
 [`branch create`](json-schemas.md#krci-branch-create-project-name).
 
-`list`, `get` and `create` need KubeRocketCI 3.17.1 or later; `find` needs API
-contract 4.9.0. What KubeRocketCI 3.15 and 3.16 answer:
-[Portal version](../README.md#portal-version). `branch create` needs API
-contract 3.1.0; a Portal of API contract 3.0.0 has no route for it. A Portal
-before API contract 4.9.0 has no route for `branch find` and answers
-route-not-found.
+`list` and `get` need API contract 3.0.0 or later, `create` 3.1.0 and `find`
+4.9.0; a Portal before it has no route for the command and answers
+route-not-found. What KubeRocketCI 3.15 and 3.16 answer:
+[Portal version](../README.md#portal-version).
 
 API contract 2.6.0 adds the field `stale`. A Portal before 2.6.0 sends no
 `stale`: the table shows `-` for it, and `available` there means only that the

@@ -26,7 +26,7 @@ with one Version for each project.
 Every subcommand accepts `-o, --output` with `table` (default) or `json`;
 `deploy` also takes `yaml` with `--dry-run`.
 
-`list`, `get`, `projects` and `deploy` need KubeRocketCI 3.17.1 or later;
+`list` and `get` need API contract 3.0.0 or later, `projects` 4.5.0, `deploy` 4.10.0;
 `pods` and `events` also work on 3.15 and 3.16. What KubeRocketCI 3.15 and 3.16
 answer: [Portal version](../README.md#portal-version).
 

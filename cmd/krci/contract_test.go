@@ -56,6 +56,7 @@ const (
 	cmdEnvPods          = "env pods"
 	cmdEnvEvents        = "env events"
 	cmdAuthStatus       = "auth status"
+	cmdVersion          = "version"
 	cmdSonarList        = "sonar list"
 	cmdSonarGet         = "sonar get"
 	cmdSonarGate        = "sonar gate"
@@ -505,6 +506,12 @@ var verbRows = []contractRow{
 		wantExit: 1, name: nameDeploymentNotFound},
 	{cmd: cmdEnvEvents, args: []string{envDeployment, missingEnv}, format: formatJSON, fixture: "env",
 		wantExit: 1, name: nameEnvNotFound},
+
+	{cmd: cmdVersion, format: formatJSON, fixture: "config", name: "env-token"},
+	{cmd: cmdVersion, format: formatJSON, fixture: "config-401", name: nameUnauthorized},
+	{cmd: cmdVersion, format: formatJSON, fixture: "none", env: map[string]string{"KRCI_PORTAL_URL": ""},
+		name: "no-portal-url"},
+	{cmd: cmdVersion, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
 
 	{cmd: cmdAuthStatus, format: formatJSON, fixture: "config", name: "env-token"},
 	{cmd: cmdAuthStatus, format: formatJSON, fixture: "config-401", wantExit: 1, name: nameUnauthorized},

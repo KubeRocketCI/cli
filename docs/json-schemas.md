@@ -1276,14 +1276,56 @@ Rules:
   | Config file holds a value of the wrong type           | `loading config: <cause>`                          |
 
   The version messages show krci at API contract 2.4.1; see
-  [auth.md](auth.md#exit-codes). krci at API contract 4.x adds the portal
-  releases to `API contract 4.x`.
+  [auth.md](auth.md#exit-codes). A message names the portal releases after
+  `API contract <major>.x` only for a major that a published KubeRocketCI
+  release serves. None serves 4.x.
 
 - `groups` is always an array (`[]` when none).
 - `expiresAt` is the ID token's `exp`, or the access-token expiry when the ID
   token has none; RFC3339 in UTC, `null` when neither is set.
 - `user` and `name` are omitted when the token claims cannot be decoded; the
   session is still valid in that case.
+
+## `krci version`
+
+```json
+{
+  "schemaVersion": "1",
+  "data": {
+    "version": "1.2.3",
+    "commit": "0a1b2c3",
+    "built": "2026-01-02T10:00:00Z",
+    "contractVersion": "4.10.0",
+    "portalContractVersion": null,
+    "portalContractError": "not authenticated: run 'krci auth login'"
+  }
+}
+```
+
+`contractVersion` is the API contract version of krci. `portalContractVersion`
+is the one of the Portal. Exactly one of `portalContractVersion` and
+`portalContractError` is `null`. The command reads the Portal config with the
+stored session or `KRCI_TOKEN`; it exits `0` also when it cannot, and
+`portalContractError` says why on one line:
+
+| State | `portalContractError` |
+|---|---|
+| No portal URL | `no portal URL configured` |
+| Invalid portal URL; no token is sent | `invalid portal URL: <reason>` |
+| No stored token bound to the portal URL | `not authenticated: run 'krci auth login'` |
+| Session expired, no refresh token | `session expired: run 'krci auth login'` |
+| Token refresh failed: rejected by the IdP, or the IdP not reachable | `token refresh failed: <cause>` |
+| Token or key cannot be read | `loading cached token: <cause>` |
+| Token store does not answer within 10 s | `reading the session: context deadline exceeded` |
+| Config file holds a value of the wrong type | `loading config: <cause>` |
+| `KRCI_TOKEN` is a JWT past its `exp` | `KRCI_TOKEN has expired: supply a fresh token` |
+| Portal rejects the token | `the portal rejected the token` |
+| Portal config without `contractVersion` | `the portal reports no API contract version` |
+| `contractVersion` that is not `major.minor.patch`; the value is not shown | `the portal reports an API contract version that is not in the form major.minor.patch` |
+| Portal does not answer, or the answer is not the Portal config | `<cause>` |
+
+The table output shows the same as `portal API contract: <version>` or
+`portal API contract: unknown (<portalContractError>)`.
 
 ## `krci branch list <project>`
 

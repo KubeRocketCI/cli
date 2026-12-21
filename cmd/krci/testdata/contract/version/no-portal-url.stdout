@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1",
+  "data": {
+    "version": "dev",
+    "commit": "none",
+    "built": "unknown",
+    "contractVersion": "4.10.0",
+    "portalContractVersion": null,
+    "portalContractError": "no portal URL configured"
+  }
+}

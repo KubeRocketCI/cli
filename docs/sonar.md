@@ -18,7 +18,7 @@ All commands accept `-o, --output` with `table` (default) or `json`.
 The global flag `--namespace` (`-n`) has no effect here: the SonarQube calls
 take no namespace. The CLI still checks its value.
 
-All commands need KubeRocketCI 3.17.1 or later. What KubeRocketCI 3.15 and
+All commands need API contract 3.0.0 or later. What KubeRocketCI 3.15 and
 3.16 answer: [Portal version](../README.md#portal-version).
 
 ## `sonar list`

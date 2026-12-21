@@ -575,3 +575,47 @@ func TestFactoryRestClient_UnboundStoredTokenNeverReachesPortal(t *testing.T) {
 	require.ErrorIs(t, err, auth.ErrNotAuthenticated)
 	assert.Zero(t, hits.Load(), "an unbound stored token must not produce a portal request")
 }
+
+// lockedKeyringProvider blocks like a token store that waits for an unlock
+// prompt: GetToken does not watch ctx.
+type lockedKeyringProvider struct {
+	auth.TokenProvider
+	unlock chan struct{}
+}
+
+func (p lockedKeyringProvider) GetToken(context.Context) (string, error) {
+	<-p.unlock
+
+	return "", auth.ErrNotAuthenticated
+}
+
+func TestFactoryPortalContract_ReturnsWhileTheTokenStoreBlocks(t *testing.T) {
+	t.Parallel()
+
+	unlock := make(chan struct{})
+	t.Cleanup(func() { close(unlock) })
+
+	f := New(iostreams.New(nil, &bytes.Buffer{}, &bytes.Buffer{}, false))
+	f.SetConfigResolver(func() (*config.Config, error) {
+		return &config.Config{PortalURL: "https://portal.example.com"}, nil
+	})
+	f.TokenProvider = func() (auth.TokenProvider, error) { return lockedKeyringProvider{unlock: unlock}, nil }
+
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+
+	done := make(chan error, 1)
+
+	go func() {
+		_, err := f.PortalContract(ctx)
+		done <- err
+	}()
+
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.EqualError(t, err, "reading the session: context deadline exceeded")
+	case <-time.After(5 * time.Second):
+		t.Fatal("PortalContract waits for the token store after its context ended")
+	}
+}

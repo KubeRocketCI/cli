@@ -44,10 +44,9 @@ func parseContract(v string) (major, minor int, ok bool) {
 	return major, minor, errMajor == nil && errMinor == nil
 }
 
-// portalReleases maps an API contract major version to the first portal releases that serve it.
-var portalReleases = map[int]string{
-	4: "KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later",
-}
+// portalReleases maps an API contract major version to the first published
+// releases that serve it. A major without a published release has no entry.
+var portalReleases = map[int]string{}
 
 // contractLabel returns "API contract <major>.x", followed by the portal releases when known.
 func contractLabel(major int) string {

@@ -69,13 +69,13 @@ func TestServices_VerifySession(t *testing.T) {
 		{name: "200 config of contract 2.6.0", status: http.StatusOK, contentType: "application/json",
 			body: configOf("2.6.0"), wantErr: ErrContractVersion,
 			wantErrMsg: "portal API contract 2.6.0 does not match krci API contract 4.10.0; " +
-				"upgrade the portal to API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later), " +
+				"upgrade the portal to API contract 4.x, " +
 				"or use a krci release for API contract 2.x"},
-		{name: "200 config without contractVersion names the portal release", status: http.StatusOK,
+		{name: "200 config without contractVersion names no release", status: http.StatusOK,
 			contentType: "application/json", body: `{"clusterName":"in-cluster","defaultNamespace":"platform"}`,
 			wantErr: ErrContractVersion,
 			wantErrMsg: "portal reports no API contract version; krci API contract 4.10.0 needs a portal with " +
-				"API contract 4.x (KubeRocketCI 3.17.1 or later, krci-portal 0.12.0 or later); upgrade the portal"},
+				"API contract 4.x; upgrade the portal"},
 		{name: "200 config of a newer major version", status: http.StatusOK, contentType: "application/json",
 			body: configOf(otherMajor(t, 1)), wantErr: ErrContractVersion,
 			wantErrMsg: "portal API contract " + otherMajor(t, 1) + " does not match krci API contract " +
