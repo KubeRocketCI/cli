@@ -145,7 +145,7 @@ The API contract version of the Portal states compatibility: the
 
 | krci release | Contract copy | Portal contract that krci accepts | First KubeRocketCI and krci-portal release that serves it |
 |---|---|---|---|
-| Next release | 4.10.0 | 4.10.0 or later 4.x | None yet |
+| v0.26.0 | 4.10.0 | 4.10.0 or later 4.x | None yet |
 | v0.25.0 | 3.1.0 | any 3.x | KubeRocketCI 3.17.0, krci-portal 0.11.0 |
 | v0.24.0 | 3.0.0 | any 3.x | KubeRocketCI 3.17.0, krci-portal 0.11.0 |
 | v0.22.0, v0.23.0 | 2.6.0 | any 2.x | None yet |

@@ -3,7 +3,7 @@
 Changes of `krci` that a user or a script sees, by release. `CHANGELOG.md` lists
 every commit of a tag; this guide lists what a script or a user must change.
 
-## Unreleased
+## v0.26.0
 
 ### All commands
 
