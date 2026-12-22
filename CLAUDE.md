@@ -16,6 +16,7 @@ make test         # race detector + coverage
 make lint         # golangci-lint v2
 make lint-fix     # auto-fix formatting
 make ci           # lint → test → build
+make e2e          # e2e tables: GROUP=<group> FILTER=offline needs no portal (e2e/README.md)
 make changelog    # CHANGELOG.md from git history (git-chglog, config in .chglog/)
 ```
 

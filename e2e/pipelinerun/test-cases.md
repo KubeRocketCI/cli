@@ -6,13 +6,13 @@ Covers the `pipelinerun` command group (alias `run`) and its subcommands
 `list`, `get` and `logs` print the bare API answer with `-o json` (no
 `schemaVersion` envelope); `start` and `rerun` use the envelope.
 
-Every row is a self-contained contract a Haiku agent can execute. See
-`../runner.md` for the agent brief and the **expect grammar** reference.
+`go run ./e2e/run pipelinerun` executes the rows. See `../runner.md` for the table
+format and the **expect grammar**.
 
 ## Placeholders resolved per run
 
-The orchestrator loads `fixtures.env` and substitutes every `{{NAME}}` in the
-tables below before dispatching agents. Rows whose placeholders are unset are
+The runner loads `fixtures.env` and substitutes every `{{NAME}}` in the
+tables below. Rows whose placeholders are unset are
 SKIPped, not failed.
 
 **Generic discovery placeholders** (used by `list` / `get` / `logs` rows;
@@ -292,23 +292,19 @@ These rows nail down the shape the docs promise in `docs/pipelinerun.md` and
 | PR-J-04  | `krci pipelinerun get {{FAILED_RUN_NAME}} -o json`                  | portal | failed run | `exit=0; stdout_json.tasks.0.name:exists; stdout_json.tasks.0.status:exists; stdout_json.tasks.0.message:exists; stdout_json.tasks.0.retries:exists; stdout_json.tasks.0.steps:exists; stdout_json.sourceBranch:exists; stdout_json.deployment:exists; stdout_json.environment:exists` |
 | PR-J-05  | `krci pipelinerun get {{BUILD_RUN_NAME}} -o json`                   | portal | run of `krci-cli-e2e-results`, succeeded | `exit=0; stdout_json.type=build; stdout_json.results.0.name=VCS_TAG; stdout_json.results.0.value:exists`   |
 
-## 10. Auth gating (env: `auth` absent)
+## 10. Auth gating (env: `offline`, `portal`)
 
 If the caller isn't logged in and no real data can be fetched, commands
 must print a helpful hint pointing at `krci auth login`.
 
 | ID       | Command                                      | Env      | Setup                       | Expect                                                                  |
 |----------|-----------------------------------------------|----------|------------------------------|-------------------------------------------------------------------------|
-| PR-A-01  | `krci pipelinerun list`                      | no-auth  | no stored session            | `exit=1; stderr~/not authenticated/; stderr~/krci auth login/`          |
-| PR-A-02  | `krci pipelinerun get some-run`              | no-auth  | no stored session            | `exit=1; stderr~/not authenticated/; stderr~/krci auth login/`          |
+| PR-A-01  | `HOME=$(mktemp -d) KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun list` | offline | `KRCI_TOKEN` unset | `exit=1; stderr~/not authenticated/; stderr~/krci auth login/`          |
+| PR-A-02  | `HOME=$(mktemp -d) KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun get some-run` | offline | `KRCI_TOKEN` unset | `exit=1; stderr~/not authenticated/; stderr~/krci auth login/`          |
 | PR-A-03  | `KRCI_TOKEN=not-a-token krci pipelinerun list` | portal | the portal rejects the token | `exit=1; stderr~/authentication required/; stderr~/krci auth login/`    |
 | PR-A-04  | `KRCI_TOKEN=not-a-token krci pipelinerun get some-run` | portal | the portal rejects the token | `exit=1; stderr~/authentication required/; stderr~/krci auth login/` |
-| PR-A-05  | `krci pipelinerun logs some-run --task echo` | no-auth  | no stored session            | `exit=1; stderr~/not authenticated/; stderr~/krci auth login/`          |
+| PR-A-05  | `HOME=$(mktemp -d) KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun logs some-run --task echo` | offline | `KRCI_TOKEN` unset | `exit=1; stderr~/not authenticated/; stderr~/krci auth login/`          |
 | PR-A-06  | `KRCI_TOKEN=not-a-token krci pipelinerun logs some-run --task echo` | portal | the portal rejects the token | `exit=1; stderr~/authentication required/; stderr~/krci auth login/` |
-
-> Rows in section 10 mutate/observe auth state — the orchestrator must run
-> them serially, **after** all other sections, and restore the prior
-> auth state when finished.
 
 ---
 
@@ -363,43 +359,43 @@ Source: `pkg/cmd/pipelinerun/start/start.go` and `internal/portal/start.go`.
 Fixtures: `fixtures/*.yaml` (Pipelines + TriggerTemplate); see
 `fixtures/README.md` for the apply procedure.
 
-| ID                  | Class      | Run as  | Title                                                                                                                                                                | Expect                                                                                                                |
-|---------------------|------------|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| PR-S-HELP           | help       | offline | `start --help` lists `--param`, `--label`, `--dry-run`, `-o`                                                                                                          | exit 0; help text mentions `escape hatch`; `--dry-run` help says `YAML by default`                                                                             |
-| PR-S-DNS-1          | validation | offline | reject uppercase positional `Foo_Build`                                                                                                                              | exit 1; stderr `must be a valid DNS-1123 name`                                                                        |
-| PR-S-DNS-JSON       | validation | offline | reject `Foo_Build -o json` (a rejected argument prints no envelope)                                                                                                  | exit 1; stdout empty; stderr `must be a valid DNS-1123 name`                                                                                                                                                                     |
-| PR-S-OUT-1          | validation | offline | reject `-o xml`                                                                                                                                                      | exit 1; stderr `unknown output format`                                                                                |
-| PR-S-DRY-MUTEX      | validation | offline | reject `--dry-run -o table`                                                                                                                                          | exit 1; stderr `--dry-run cannot use -o table`                                                                        |
-| PR-S-PARAM-DUP      | validation | offline | reject `--param k=v1 --param k=v2`                                                                                                                                   | exit 1; stderr `duplicate parameter 'k'`                                                                              |
-| PR-S-PARAM-EMPTY    | validation | offline | reject `--param =value`                                                                                                                                              | exit 1; stderr `parameter key must not be empty`                                                                      |
-| PR-S-PARAM-MAL      | validation | offline | reject `--param keywithoutvalue`                                                                                                                                     | exit 1; stderr `parameter must be key=value`                                                                          |
-| PR-S-PARAM-FLAG     | validation | offline | reject `--param --dry-run` (the next flag taken as the value)                                                                                                        | exit 1; stderr `flag needs an argument: --param`                                                                      |
-| PR-S-LABEL-DUP      | validation | offline | reject `--label k=v1 --label k=v2`                                                                                                                                   | exit 1; stderr `duplicate label 'k'`                                                                                  |
-| PR-S-PARAM-EQ       | parser     | offline | accept `--param token=abc=def==` (split on first `=`)                                                                                                                | exit 0 (capture); param `token=abc=def==`                                                                             |
-| PR-S-PARAM-WS       | parser     | offline | accept `--param "  k  =  v  "` (whitespace trimmed)                                                                                                                  | exit 0 (capture); param `k=v`                                                                                         |
-| PR-S-1              | happy      | portal  | `start {{PIPELINE_OK}}` (no params)                                                                                                                                  | exit 0; stdout row with columns `NAME, STATUS, PROJECT, CHANGE, AUTHOR, TYPE, STARTED, DURATION`                      |
-| PR-S-2              | happy      | portal  | `start {{PIPELINE_OK}} --param {{PARAM_KNOWN_KEY}}={{PARAM_KNOWN_VALUE}}`                                                                                            | exit 0; resulting PipelineRun's `spec.params` carries the override                                                    |
-| PR-S-3              | happy      | portal  | `start {{PIPELINE_OK}} -o json`                                                                                                                                      | exit 0; stdout `{"schemaVersion":"1","data":{"name":"...","namespace":"...","status":"...",...}}` (the PipelineRun object of `list`) |
-| PR-S-LABEL          | happy      | portal  | `start {{PIPELINE_OK}} --label {{PIPELINE_LABEL_KEY}}={{PIPELINE_LABEL_VALUE}}`; then `pipelinerun list --project {{PIPELINE_LABEL_VALUE}}`                          | exit 0 from both; the new run is discoverable in the list output                                                      |
-| PR-S-FAIL           | happy      | portal  | `start {{PIPELINE_OK}} --param should-fail=true -o json`                                                                                                             | exit 0; `data.name` populated. Run will eventually fail — useful as deterministic seed for `FAILED_RUN_NAME`.         |
-| PR-S-BARE           | happy      | portal  | `start {{PIPELINE_BARE}}` (Pipeline carries zero KRCI labels)                                                                                                        | exit 0; standard row; proves CLI does not require KubeRocketCI labelling convention                                   |
-| PR-S-TT-OK          | happy      | portal  | `start {{PIPELINE_WITH_TT}} -o json`; then read back `kubectl get pipelinerun <data.name> -o jsonpath='{.metadata.labels.test\.krci-cli-e2e/seeded-message}'`         | exit 0; label value equals `from-pipeline-default` (proves TriggerTemplate placeholder resolution ran)                |
-| PR-S-DRY-YAML       | dry-run    | portal  | `start {{PIPELINE_OK}} --dry-run` (default → YAML manifest)                                                                                                          | exit 0; stdout valid YAML containing `metadata.generateName: {{PIPELINE_OK}}-run-`                                    |
-| PR-S-DRY-JSON       | dry-run    | portal  | `start {{PIPELINE_OK}} --dry-run -o json`                                                                                                                            | exit 0; stdout `{"schemaVersion":"1","data":{...PipelineRun manifest...}}`; `data.metadata.generateName` starts with `{{PIPELINE_OK}}-run-` |
-| PR-S-TT-DRY         | dry-run    | portal  | `start {{PIPELINE_WITH_TT}} --dry-run -o json`                                                                                                                       | exit 0; `data.metadata.labels."test.krci-cli-e2e/seeded-message"` equals `from-pipeline-default` (resolved before K8s submission) |
-| PR-S-NOT-FOUND      | error      | portal  | `start ghost` (no such Pipeline)                                                                                                                                     | exit 1; stderr matches `The namespace \S+ has no Pipeline ghost\.`                                                    |
-| PR-S-NOT-FOUND-JSON | error      | portal  | `start ghost -o json`                                                                                                                                                | exit 1; `stdout_json.schemaVersion=1`; `stdout_json.error.message` matches `The namespace \S+ has no Pipeline ghost\.`; stderr `Error: ` followed by `stdout_json.error.message` |
-| PR-S-TT-MISSING     | error      | portal  | `start {{PIPELINE_BROKEN_TT}}`                                                                                                                                       | exit 1; stderr matches `The namespace \S+ has no TriggerTemplate \S+\. A platform administrator adds the TriggerTemplate\.` |
-| PR-S-PARAM-SYNTHESIZED | regression | portal | `start {{PIPELINE_REQUIRED_PARAM}}` (omit `--param {{PIPELINE_REQUIRED_PARAM_NAME}}=...`); then read back `kubectl get pipelinerun <data.name> -o jsonpath='{.spec.params[0].value}'` | exit 0 from start; the synthesized param value is the empty string. Documents the portal's "always submit a complete manifest" behavior — admission cannot reject for missing required params via this client. |
-| PR-S-COL-EQ         | regression | portal  | header row of `start {{PIPELINE_OK}}` matches header row of `pipelinerun list`                                                                                      | identical header strings                                                                                              |
-| PR-S-RACE           | edge       | portal  | immediately after `start {{PIPELINE_OK}}`, run `pipelinerun get <data.name>`                                                                                         | start exit 0 with stderr hint `follow the run: krci pipelinerun get <name> --wait`; the subsequent `get` exits 0 (the run is read by name) |
-| PR-S-GENNAME        | regression | portal  | `start {{PIPELINE_OK}} -o json`; assert `data.name` matches `^{{PIPELINE_OK}}-run-[a-z0-9]{5}$`                                                                       | name shape conforms (`generateName` round-trip)                                                                       |
+| ID | Command | Env | Setup | Expect |
+|----|---------|-----|-------|--------|
+| PR-S-HELP | `krci pipelinerun start --help` | offline | — | `exit=0; stdout~/escape hatch/; stdout~/^\s+--param stringArray/; stdout~/^\s+--label stringArray/; stdout~/--dry-run .*YAML by default/; stdout~/-o, --output string/` |
+| PR-S-DNS-1 | `krci pipelinerun start Foo_Build` | offline | — | `exit=1; stderr~/must be a valid DNS-1123 name/` |
+| PR-S-DNS-JSON | `krci pipelinerun start Foo_Build -o json` | offline | — | `exit=1; stdout_empty; stderr~/must be a valid DNS-1123 name/` _(a rejected argument prints no envelope)_ |
+| PR-S-OUT-1 | `krci pipelinerun start some-pipeline -o xml` | offline | — | `exit=1; stderr~/unknown output format/` |
+| PR-S-DRY-MUTEX | `krci pipelinerun start some-pipeline --dry-run -o table` | offline | — | `exit=1; stderr~/--dry-run cannot use -o table/` |
+| PR-S-PARAM-DUP | `krci pipelinerun start some-pipeline --param k=v1 --param k=v2` | offline | — | `exit=1; stderr~/duplicate parameter 'k'/` |
+| PR-S-PARAM-EMPTY | `krci pipelinerun start some-pipeline --param =value` | offline | — | `exit=1; stderr~/parameter key must not be empty/` |
+| PR-S-PARAM-MAL | `krci pipelinerun start some-pipeline --param keywithoutvalue` | offline | — | `exit=1; stderr~/parameter must be key=value/` |
+| PR-S-PARAM-FLAG | `krci pipelinerun start some-pipeline --param --dry-run` | offline | — | `exit=1; stderr~/flag needs an argument: --param/` |
+| PR-S-LABEL-DUP | `krci pipelinerun start some-pipeline --label k=v1 --label k=v2` | offline | — | `exit=1; stderr~/duplicate label 'k'/` |
+| PR-S-PARAM-EQ | `krci pipelinerun start {{PIPELINE_OK}} --param {{PARAM_KNOWN_KEY}}=abc=def== --dry-run -o json` | portal | — | `exit=0; stdout~/"value": "abc=def=="/` _(split on the first `=`)_ |
+| PR-S-PARAM-WS | `krci pipelinerun start {{PIPELINE_OK}} --param "  {{PARAM_KNOWN_KEY}}  =  v  " --dry-run -o json` | portal | — | `exit=0; stdout~/"name": "{{PARAM_KNOWN_KEY}}"/; stdout~/"value": "v"/` _(spaces are trimmed)_ |
+| PR-S-1 | `krci pipelinerun start {{PIPELINE_OK}}` | portal-write | creates a PipelineRun | `exit=0; stdout~/^NAME\s+STATUS\s+PROJECT\s+CHANGE\s+AUTHOR\s+TYPE\s+STARTED\s+DURATION\s*$/` |
+| PR-S-2 | `krci pipelinerun start {{PIPELINE_OK}} --param {{PARAM_KNOWN_KEY}}={{PARAM_KNOWN_VALUE}} -o json \| jq -r '.data \| "\(.name) -n \(.namespace)"' \| xargs kubectl get pipelinerun -o json` | portal-write | creates a PipelineRun | `exit=0; stdout_json.kind=PipelineRun; stdout~/"value": "{{PARAM_KNOWN_VALUE}}"/` |
+| PR-S-3 | `krci pipelinerun start {{PIPELINE_OK}} -o json` | portal-write | creates a PipelineRun | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.name:exists; stdout_json.data.namespace:exists; stdout_json.data.status:exists` |
+| PR-S-LABEL | `name=$(krci pipelinerun start {{PIPELINE_OK}} --label {{PIPELINE_LABEL_KEY}}={{PIPELINE_LABEL_VALUE}} -o json \| jq -r .data.name) && krci pipelinerun list --project {{PIPELINE_LABEL_VALUE}} -o json \| jq --arg name "$name" '.items[] \| select(.name == $name)'` | portal-write | creates a PipelineRun | `exit=0; stdout_json.name~/^{{PIPELINE_OK}}-run-/; stdout_json.project={{PIPELINE_LABEL_VALUE}}` _(the list finds the new run by its label)_ |
+| PR-S-FAIL | `krci pipelinerun start {{PIPELINE_OK}} --param should-fail=true -o json` | portal-write | creates a PipelineRun | `exit=0; stdout_json.data.name:exists` _(the run fails later: a seed for `FAILED_RUN_NAME`)_ |
+| PR-S-BARE | `krci pipelinerun start {{PIPELINE_BARE}}` | portal-write | creates a PipelineRun; the Pipeline has no KRCI label | `exit=0; stdout~/^NAME\s+STATUS\s+PROJECT\s+CHANGE\s+AUTHOR\s+TYPE\s+STARTED\s+DURATION\s*$/` |
+| PR-S-TT-OK | `krci pipelinerun start {{PIPELINE_WITH_TT}} -o json \| jq -r '.data \| "\(.name) -n \(.namespace)"' \| xargs kubectl get pipelinerun -o json` | portal-write | creates a PipelineRun | `exit=0; stdout_json.metadata.labels."test.krci-cli-e2e/seeded-message"=from-pipeline-default` _(the TriggerTemplate placeholder is resolved)_ |
+| PR-S-DRY-YAML | `krci pipelinerun start {{PIPELINE_OK}} --dry-run` | portal | — | `exit=0; stdout~/^kind: PipelineRun$/; stdout~/^\s+generateName: {{PIPELINE_OK}}-run-$/` |
+| PR-S-DRY-JSON | `krci pipelinerun start {{PIPELINE_OK}} --dry-run -o json` | portal | — | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.kind=PipelineRun; stdout_json.data.metadata.generateName~/^{{PIPELINE_OK}}-run-/` |
+| PR-S-TT-DRY | `krci pipelinerun start {{PIPELINE_WITH_TT}} --dry-run -o json` | portal | — | `exit=0; stdout_json.data.metadata.labels."test.krci-cli-e2e/seeded-message"=from-pipeline-default` |
+| PR-S-NOT-FOUND | `krci pipelinerun start ghost` | portal | — | `exit=1; stderr~/The namespace \S+ has no Pipeline ghost\./` |
+| PR-S-NOT-FOUND-JSON | `krci pipelinerun start ghost -o json` | portal | — | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message~/The namespace \S+ has no Pipeline ghost\./; stderr~/^Error: .*has no Pipeline ghost\./` |
+| PR-S-TT-MISSING | `krci pipelinerun start {{PIPELINE_BROKEN_TT}}` | portal | — | `exit=1; stderr~/The namespace \S+ has no TriggerTemplate \S+\. A platform administrator adds the TriggerTemplate\./` |
+| PR-S-PARAM-SYNTHESIZED | `krci pipelinerun start {{PIPELINE_REQUIRED_PARAM}} -o json \| jq -r '.data \| "\(.name) -n \(.namespace)"' \| xargs kubectl get pipelinerun -o json` | portal-write | creates a PipelineRun | `exit=0; stdout_json.spec.params.0.name={{PIPELINE_REQUIRED_PARAM_NAME}}; stdout_json.spec.params.0.value=` _(the omitted param has the empty value)_ |
+| PR-S-COL-EQ | `diff <(krci pipelinerun start {{PIPELINE_OK}} \| head -1 \| xargs) <(krci pipelinerun list --limit 1 \| head -1 \| xargs)` | portal-write | creates a PipelineRun | `exit=0; stdout_empty; stderr~/follow the run: /` _(`start` and `list` have the same columns)_ |
+| PR-S-RACE | `name=$(krci pipelinerun start {{PIPELINE_OK}} -o json \| jq -r .data.name) && krci pipelinerun get "$name" -o json` | portal-write | creates a PipelineRun | `exit=0; stdout_json.name~/^{{PIPELINE_OK}}-run-/` _(the run is readable at once)_ |
+| PR-S-GENNAME | `krci pipelinerun start {{PIPELINE_OK}} -o json` | portal-write | creates a PipelineRun | `exit=0; stdout_json.data.name~/^{{PIPELINE_OK}}-run-[a-z0-9]{5}$/` |
 
 #### Coverage notes
 
-- **Validation rows** (`PR-S-DNS-1` through `PR-S-PARAM-WS`) run offline and only need a built `dist/krci` — no portal, no fixtures.
+- **Validation rows** (`PR-S-DNS-1` through `PR-S-LABEL-DUP`) run offline and only need a built `dist/krci` — no portal, no fixtures.
 - **Portal rows** require the manifests in `fixtures/*.yaml` to be applied to the cluster, and the fixture-specific placeholders (`PIPELINE_OK`, `PIPELINE_REQUIRED_PARAM`, `PIPELINE_BROKEN_TT`, `PIPELINE_BARE`, `PIPELINE_WITH_TT`, etc.) to be set in `fixtures.env`. Apply with `kubectl apply -n <namespace> -f fixtures/`; copy `fixtures.env.example` and fill in the values for your namespace.
-- **Cluster-side assertions** (`PR-S-TT-OK`'s seeded-label check) require the agent to read the resulting PipelineRun back from K8s after `start` returns — the CLI does not surface labels in its output. Use `kubectl` against the same namespace the start used.
+- **Cluster-side assertions** (`PR-S-2`, `PR-S-TT-OK`, `PR-S-PARAM-SYNTHESIZED`, `PR-RR-13`) read the PipelineRun back with `kubectl`: the CLI does not print labels and params. The current kubectl context must be the cluster of the portal.
 - **All `start` errors exit with code 1.** `cmd/krci/main.go` does not map error types to distinct codes; differentiation is via stderr text only. Earlier "exit 2" / "exit 3" rows have been corrected.
 - **No "missing required param" admission rejection is reachable via this client.** The portal's `createPipelineRunDraftFromPipeline` synthesizes `value: ""` (or `[]` for arrays) for every Pipeline-declared param without a default, so the K8s apiserver always sees a complete `spec.params` list. PR-S-PARAM-SYNTHESIZED documents this property; we removed the earlier PR-S-PARAM-MISSING row that asserted the opposite. The CLI's 422 → `ErrPlatformReject` mapping is still exercised by other admission failure classes (resource quota, conflicting names, unrelated webhook rejections) — covered by `internal/portal/start_test.go`.
 - **Out of scope for e2e, covered by unit tests:** `PR-S-RBAC` (HTTP 403 → `permission denied`) and `PR-S-5XX` (HTTP 502/503/500/504 → `upstream service unavailable`) require infrastructure (low-privilege user, fault-injecting proxy) that the self-contained fixture suite does not provision. The mappings live in `internal/portal/start.go:checkStartResponse` and are validated by `internal/portal/start_test.go`.
@@ -410,7 +406,7 @@ Source: `pkg/cmd/pipelinerun/stop/stop.go` and `internal/portal/pipelinerun_stop
 `-o json` prints the API answer with no envelope. `{{STOP_RUN_NAME}}` is a run
 that these rows stop: start `krci-cli-e2e-noop` with `--param
 sleep-seconds=600` right before the run; it is not `{{RUNNING_RUN_NAME}}`.
-Run the rows in order.
+The rows that stop it have env `portal-write`.
 
 | ID       | Command                                                            | Env     | Setup                     | Expect                                                                                   |
 |----------|---------------------------------------------------------------------|---------|---------------------------|------------------------------------------------------------------------------------------|
@@ -418,8 +414,8 @@ Run the rows in order.
 | PR-ST-02 | `krci pipelinerun stop`                                             | offline | —                         | `exit=1; stderr~/requires at least one pipeline run name/; stderr~/Hint: to find run names: krci pipelinerun list/` |
 | PR-ST-03 | `krci pipelinerun stop some-run My_Run -o json`                     | offline | —                         | `exit=1; stdout_empty; stderr~/<name> "My_Run" must be a valid DNS-1123 name/` _(rejected before the call)_ |
 | PR-ST-04 | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun stop some-run -o xml` | offline | — | `exit=1; stderr~/unknown output format: xml/; stderr!~/invalid\.example\.invalid/` |
-| PR-ST-05 | `krci pipelinerun stop {{STOP_RUN_NAME}} -o json`                  | portal  | run in progress           | `exit=0; stdout_json.results.0.name={{STOP_RUN_NAME}}; stdout_json.results.0.result=stopping; stdout_json.summary.stopping=1; stdout_json.summary.failed=0` |
-| PR-ST-06 | `krci run stop {{STOP_RUN_NAME}} {{SUCCEEDED_RUN_NAME}} nonexistent-run-{{NONCE}}` | portal | after PR-ST-05, table mode | `exit=0; stdout~/NAME\s+NAMESPACE\s+RESULT\s+REASON/; stdout~/{{SUCCEEDED_RUN_NAME}}\s+\S+\s+skipped\s+already_done/; stdout~/nonexistent-run-{{NONCE}}\s+\S+\s+skipped\s+not_found/` |
+| PR-ST-05 | `krci pipelinerun stop {{STOP_RUN_NAME}} -o json`                  | portal-write | run in progress      | `exit=0; stdout_json.results.0.name={{STOP_RUN_NAME}}; stdout_json.results.0.result=stopping; stdout_json.summary.stopping=1; stdout_json.summary.failed=0` |
+| PR-ST-06 | `krci run stop {{STOP_RUN_NAME}} {{SUCCEEDED_RUN_NAME}} nonexistent-run-{{NONCE}}` | portal-write | after PR-ST-05, table mode | `exit=0; stdout~/NAME\s+NAMESPACE\s+RESULT\s+REASON/; stdout~/{{SUCCEEDED_RUN_NAME}}\s+\S+\s+skipped\s+already_done/; stdout~/nonexistent-run-{{NONCE}}\s+\S+\s+skipped\s+not_found/` |
 | PR-ST-07 | `krci pipelinerun stop $(seq -f 'run-%g' 101) -o json`              | offline | —                         | `exit=1; stdout_empty; stderr~/at most 100 pipeline run names, got 101/` _(rejected before the call)_ |
 | PR-ST-08 | `KRCI_TOKEN=not-a-token krci pipelinerun stop some-run`            | portal  | the portal rejects the token | `exit=1; stderr~/authentication required/; stderr~/krci auth login/`                 |
 
@@ -433,8 +429,8 @@ exit `1`.
 ### `pipelinerun rerun`
 
 Source: `pkg/cmd/pipelinerun/rerun/rerun.go` and `internal/portal/rerun.go`.
-`-o json` uses the envelope of `start`. The portal rows create a PipelineRun
-like the `start` rows do. The Source run is `{{SUCCEEDED_RUN_NAME}}` (a run of
+`-o json` uses the envelope of `start`. The `portal-write` rows create a
+PipelineRun like the `start` rows do. The Source run is `{{SUCCEEDED_RUN_NAME}}` (a run of
 `{{PIPELINE_OK}}`, live or in the run history) or `{{BUILD_RUN_NAME}}` (a build
 run: `app.edp.epam.com/pipelinetype: build`, no Project and Branch labels, so
 the Branch checks of the portal do not apply). Run the rows in any order. The
@@ -455,13 +451,13 @@ and `{{BUILD_RUN_NAME}}` must not start with `r-` and must not be longer than
 | PR-RR-08 | `HOME=$(mktemp -d) KRCI_TOKEN=x KRCI_CLUSTER_NAME=c KRCI_NAMESPACE=ns krci --portal-url https://invalid.example.invalid pipelinerun rerun some-run -o xml` | offline | — | `exit=1; stderr~/unknown output format: xml/; stderr!~/invalid\.example\.invalid/` |
 | PR-RR-09 | `krci pipelinerun rerun some-run --dry-run -o table`                                     | offline | —     | `exit=1; stdout_empty; stderr~/--dry-run cannot use -o table/`                            |
 | PR-RR-10 | `krci pipelinerun rerun some-run -o yaml`                                                | offline | —     | `exit=1; stdout_empty; stderr~/-o yaml requires --dry-run/`                               |
-| PR-RR-11 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}}`                                          | portal  | —     | `exit=0; stdout~/NAME\s+STATUS\s+PROJECT\s+CHANGE\s+AUTHOR\s+TYPE\s+STARTED\s+DURATION/; stdout~/^r-{{SUCCEEDED_RUN_NAME}}-/; stderr~/follow the run: krci pipelinerun get r-{{SUCCEEDED_RUN_NAME}}-\S+ --wait/` |
-| PR-RR-12 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} -o json`                                  | portal  | —     | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.rerunOf={{SUCCEEDED_RUN_NAME}}; stdout_json.data.pipeline={{PIPELINE_OK}}; stdout_json.data.origin=live; stdout_json.data.name~/^r-{{SUCCEEDED_RUN_NAME}}-/` |
-| PR-RR-13 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} --param {{PARAM_KNOWN_KEY}}={{PARAM_KNOWN_VALUE}} -o json` | portal | then `kubectl get pipelinerun <data.name> -n <namespace> -o jsonpath='{.spec.params[?(@.name=="{{PARAM_KNOWN_KEY}}")].value}'` | `exit=0; stdout_json.data.rerunOf={{SUCCEEDED_RUN_NAME}}`; the kubectl value equals `{{PARAM_KNOWN_VALUE}}` |
+| PR-RR-11 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}}`                                          | portal-write | creates a PipelineRun | `exit=0; stdout~/NAME\s+STATUS\s+PROJECT\s+CHANGE\s+AUTHOR\s+TYPE\s+STARTED\s+DURATION/; stdout~/^r-{{SUCCEEDED_RUN_NAME}}-/; stderr~/follow the run: krci pipelinerun get r-{{SUCCEEDED_RUN_NAME}}-\S+ --wait/` |
+| PR-RR-12 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} -o json`                                  | portal-write | creates a PipelineRun | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.rerunOf={{SUCCEEDED_RUN_NAME}}; stdout_json.data.pipeline={{PIPELINE_OK}}; stdout_json.data.origin=live; stdout_json.data.name~/^r-{{SUCCEEDED_RUN_NAME}}-/` |
+| PR-RR-13 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} --param {{PARAM_KNOWN_KEY}}={{PARAM_KNOWN_VALUE}} -o json \| jq -r '.data \| "\(.name) -n \(.namespace)"' \| xargs kubectl get pipelinerun -o json` | portal-write | creates a PipelineRun | `exit=0; stdout_json.metadata.labels."dashboard.tekton.dev/rerunOf"={{SUCCEEDED_RUN_NAME}}; stdout~/"value": "{{PARAM_KNOWN_VALUE}}"/` |
 | PR-RR-14 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} --dry-run`                                | portal  | —     | `exit=0; stdout~/^kind: PipelineRun$/; stdout~/dashboard\.tekton\.dev\/rerunOf: {{SUCCEEDED_RUN_NAME}}/` _(creates nothing)_ |
 | PR-RR-15 | `krci pipelinerun rerun {{SUCCEEDED_RUN_NAME}} --dry-run --param {{PARAM_KNOWN_KEY}}={{PARAM_KNOWN_VALUE}} -o json` | portal | — | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.kind=PipelineRun; stdout_json.data.metadata.labels."dashboard.tekton.dev/rerunOf"={{SUCCEEDED_RUN_NAME}}; stdout~/"value": "{{PARAM_KNOWN_VALUE}}"/` _(creates nothing)_ |
 | PR-RR-16 | `krci pipelinerun rerun ghost-{{NONCE}}`                                                 | portal  | —     | `exit=1; stdout_empty; stderr~/The namespace \S+ has no PipelineRun ghost-{{NONCE}}\./`   |
-| PR-RR-17 | `krci pipelinerun rerun ghost-{{NONCE}} -o json`                                         | portal  | —     | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message~/The namespace \S+ has no PipelineRun ghost-{{NONCE}}\./`; stderr `Error: ` followed by `stdout_json.error.message` |
+| PR-RR-17 | `krci pipelinerun rerun ghost-{{NONCE}} -o json`                                         | portal  | —     | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message~/The namespace \S+ has no PipelineRun ghost-{{NONCE}}\./; stderr~/^Error: .*has no PipelineRun ghost-{{NONCE}}\./` |
 | PR-RR-18 | `krci pipelinerun rerun {{BUILD_RUN_NAME}} --param git-source-url=x`                     | portal  | —     | `exit=1; stdout_empty; stderr~/The Portal manages the parameter git-source-url/; stderr~/krci pipelinerun start sets any parameter\.$/` |
 | PR-RR-19 | `krci pipelinerun rerun {{BUILD_RUN_NAME}} --param nope-{{NONCE}}=1 -o json`             | portal  | —     | `exit=1; stdout_json.error.message~/does not declare the parameter nope-{{NONCE}} as a text parameter/` |
 | PR-RR-20 | `KRCI_TOKEN=not-a-token krci pipelinerun rerun some-run`                                 | portal  | the portal rejects the token | `exit=1; stderr~/authentication required/; stderr~/krci auth login/` |

@@ -29,7 +29,7 @@ Substitute `<namespace>` with whatever namespace you target (e.g. the one your
 portal session points at):
 
 ```sh
-kubectl apply -n <namespace> -f source/cli/e2e/pipelinerun/fixtures/
+kubectl apply -n <namespace> -f e2e/pipelinerun/fixtures/
 ```
 
 Verify:
@@ -91,7 +91,7 @@ cluster has configured (Tekton Results retention, operator pruning, etc.).
 To remove the fixture resources themselves:
 
 ```sh
-kubectl delete -n <namespace> -f source/cli/e2e/pipelinerun/fixtures/
+kubectl delete -n <namespace> -f e2e/pipelinerun/fixtures/
 ```
 
 To purge accumulated runs (label selector picks up runs from the fixture

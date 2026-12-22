@@ -12,8 +12,8 @@ outcome in the `schemaVersion` envelope: `data.authenticated`, `data.user`,
 `data.name`, `data.groups`, `data.expiresAt` on success, `error.message` on
 failure.
 
-Every row is a self-contained contract a Haiku agent can execute. See
-`../runner.md` for the agent brief and the **expect grammar** reference.
+`go run ./e2e/run auth` executes the rows. See `../runner.md` for the table
+format and the **expect grammar**.
 
 ## Placeholders resolved per run
 
@@ -21,7 +21,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 |------------------|----------------------------------------------------------------|-------------------------|
 | `{{USER_EMAIL}}` | The e-mail of the account the current session belongs to.      | `jane.doe@example.com`  |
 
-The orchestrator fills these; the table never hard-codes them.
+The runner fills these; the table never hard-codes them.
 
 ---
 

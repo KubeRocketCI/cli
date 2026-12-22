@@ -25,8 +25,8 @@ which krci reads first; the project-derived params are reserved, and
 pipeline pushed, one row per branch (`PROJ-V-NN`); `--branch` lists every
 version of one git branch, newest first. Read-only.
 
-Every row is a self-contained contract a Haiku agent can execute. See
-`../runner.md` for the agent brief and the **expect grammar** reference.
+`go run ./e2e/run project` executes the rows. See `../runner.md` for the table
+format and the **expect grammar**.
 
 ## Placeholders resolved per run
 
@@ -46,7 +46,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{NAMESPACE_OTHER}}`  | A namespace other than the configured one, with at least one project.                       | `team-b`        |
 | `{{PROJECT_OTHER}}`    | A project in `{{NAMESPACE_OTHER}}` only.                                                    | `alt-app`       |
 
-The orchestrator fills these; the table never hard-codes them.
+The runner fills these; the table never hard-codes them.
 
 ---
 
@@ -56,8 +56,8 @@ Fast, idempotent, no portal — these are the first line of defence.
 
 | ID         | Command                                  | Env     | Setup | Expect                                                                                                                           |
 |------------|------------------------------------------|---------|-------|----------------------------------------------------------------------------------------------------------------------------------|
-| PROJ-D-H-01 | `krci project --help`                   | offline | —     | `exit=0; stdout~/Manage projects \(Codebases\)/; stdout~/^Aliases:$/; stdout~/^\s+project, proj$/; stdout~/^\s+deployments\s/`   |
-| PROJ-D-H-02 | `krci proj --help`                      | offline | —     | `exit=0; stdout~/Manage projects \(Codebases\)/`                                                                                 |
+| PROJ-D-H-01 | `krci project --help`                   | offline | —     | `exit=0; stdout~/^Manage projects$/; stdout~/^Aliases:$/; stdout~/^\s+project, proj$/; stdout~/^\s+deployments\s/`   |
+| PROJ-D-H-02 | `krci proj --help`                      | offline | —     | `exit=0; stdout~/^Manage projects$/`                                                                                 |
 | PROJ-D-H-03 | `krci project deployments --help`       | offline | —     | `exit=0; stdout~/^Usage:$/; stdout~/^\s+krci project deployments <project> \[flags\]$/; stdout~/-o, --output string/`           |
 | PROJ-D-H-04 | `krci project`                          | offline | —     | `exit=0; stdout~/^Available Commands:$/; stdout~/^\s+deployments\s/; stdout~/^\s+get\s/; stdout~/^\s+list\s/`                   |
 | PROJ-D-H-05 | `krci project lst`                      | offline | —     | `exit=1; stderr~/unknown command "lst" for "krci project"/; stdout!~/^Available Commands:$/`                               |
@@ -69,8 +69,8 @@ non-zero exit. Catches DNS-1123, output-format, and arg-count regressions.
 
 | ID         | Command                                              | Env     | Setup | Expect                                                                  |
 |------------|------------------------------------------------------|---------|-------|-------------------------------------------------------------------------|
-| PROJ-D-V-01 | `krci project deployments`                          | offline | —     | `exit=1; stderr~/requires a project \(codebase\) name/`                 |
-| PROJ-D-V-02 | `krci project deployments a b`                      | offline | —     | `exit=1; stderr~/requires a project \(codebase\) name/`                 |
+| PROJ-D-V-01 | `krci project deployments`                          | offline | —     | `exit=1; stderr~/requires a project name/`                 |
+| PROJ-D-V-02 | `krci project deployments a b`                      | offline | —     | `exit=1; stderr~/requires a project name/`                 |
 | PROJ-D-V-03 | `krci project deployments BAD_NAME`                 | offline | —     | `exit=1; stderr~/<project> must be a valid DNS-1123 name/`             |
 | PROJ-D-V-04 | `krci project deployments UPPER`                    | offline | —     | `exit=1; stderr~/<project> must be a valid DNS-1123 name/`             |
 | PROJ-D-V-05 | `krci project deployments my-app -o yaml`           | offline | —     | `exit=1; stderr~/unknown output format/`                                |
@@ -133,7 +133,7 @@ binary. `--label` must stay absent: `build` resolves labels itself.
 | PROJ-B-01  | `krci project build --help`                                 | offline | —     | `exit=0; stdout~/--branch string/; stdout~/--param stringArray/; stdout~/--dry-run/; stdout~/YAML by default/; stdout~/-o, --output string/; stdout!~/--label/` |
 | PROJ-B-02  | `krci project build`                                        | offline | —     | `exit=1; stderr~/requires a project name/`                                                                                               |
 | PROJ-B-03  | `krci project build My.App`                                 | offline | —     | `exit=1; stderr~/lowercase alphanumeric/`                                                                                                |
-| PROJ-B-04  | `krci project build my-app --param git-source-url=x`        | offline | —     | `exit=1; stderr~/managed|set from the project/`                                                                                          |
+| PROJ-B-04  | `krci project build my-app --param git-source-url=x`        | offline | —     | `exit=1; stderr~/managed\|set from the project/`                                                                                          |
 | PROJ-B-05  | `krci project build my-app --dry-run -o table`              | offline | —     | `exit=1; stderr~/--dry-run cannot use -o table/`                                                                                         |
 | PROJ-B-06  | `krci project build my-app -o yaml`                         | offline | —     | `exit=1; stderr~/-o yaml requires --dry-run/`                                                                                            |
 | PROJ-B-16  | `krci project build My.App -o json`                         | offline | —     | `exit=1; stdout_empty; stderr~/lowercase alphanumeric/` _(a rejected argument prints no envelope)_                                        |
@@ -154,7 +154,7 @@ without a create, and the error rows are rejected before a create.
 | PROJ-B-14  | `krci project build {{PROJECT_MISSING}} -o json`                                                | portal | name does not exist                                    | `exit=1; stdout_json.schemaVersion=1; stdout_json.error.message:exists; stdout~/has no Project {{PROJECT_MISSING}}\./; stderr~/has no Project {{PROJECT_MISSING}}\./` |
 | PROJ-B-15  | `krci project build {{PROJECT_BUILD}} --dry-run`                                                | portal | buildable project, no `-o`                             | `exit=0; stdout~/generateName: build-/; stdout!~/schemaVersion/` _(YAML is the default of `--dry-run`)_ |
 
-## 9. `project build` — create then reject (env: `portal`, serial)
+## 9. `project build` — create then reject (env: `portal-write`, serial)
 
 PROJ-B-12 creates a real PipelineRun. PROJ-B-13 runs immediately after it,
 while that run is still active. The in-progress check is best effort — a
@@ -164,12 +164,8 @@ callers.
 
 | ID         | Command                                          | Env    | Setup                                                 | Expect                                                                            |
 |------------|--------------------------------------------------|--------|-------------------------------------------------------|-----------------------------------------------------------------------------------|
-| PROJ-B-12  | `krci project build {{PROJECT_BUILD}} -o json`   | portal | no build running for the branch                       | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.name:exists; stdout_json.data.namespace:exists; stdout_json.data.type=build; stdout_json.data.project={{PROJECT_BUILD}}; stdout_json.data.status:exists; stdout_json.data.startTime:exists; stdout!~/"pr"/; stdout!~/"started"/; stdout!~/"duration"/` _(`data` is the PipelineRun object)_ |
-| PROJ-B-13  | `krci project build {{PROJECT_BUILD}}`           | portal | run immediately after PROJ-B-12, its run still active | `exit=1; stderr~/A build of this Branch is in progress: the PipelineRun \S+ in the namespace/; stderr~/Check: krci pipelinerun list --project {{PROJECT_BUILD}} --status running$/` |
-
-> Rows in section 9 depend on each other and create a PipelineRun — the
-> orchestrator must run them serially, in order, **after** all other
-> sections.
+| PROJ-B-12  | `krci project build {{PROJECT_BUILD}} -o json`   | portal-write | creates a PipelineRun; no build running for the branch | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.name:exists; stdout_json.data.namespace:exists; stdout_json.data.type=build; stdout_json.data.project={{PROJECT_BUILD}}; stdout_json.data.status:exists; stdout_json.data.startTime:exists; stdout!~/"pr"/; stdout!~/"started"/; stdout!~/"duration"/` _(`data` is the PipelineRun object)_ |
+| PROJ-B-13  | `krci project build {{PROJECT_BUILD}}`           | portal-write | after PROJ-B-12, its run still active | `exit=1; stderr~/A build of this Branch is in progress: the PipelineRun \S+ in the namespace/; stderr~/Check: krci pipelinerun list --project {{PROJECT_BUILD}} --status running$/` |
 
 ## 10. `project versions` (env: `offline`)
 

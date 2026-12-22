@@ -6,8 +6,8 @@ Covers the `deployment` command group: `list` and `get`. Source:
 Each verb is one call of a Deployments route; `-o json` is the API answer
 with no envelope.
 
-Every row is a self-contained contract a Haiku agent can execute. See
-`../runner.md` for the agent brief and the **expect grammar** reference.
+`go run ./e2e/run deployment` executes the rows. See `../runner.md` for the table
+format and the **expect grammar**.
 
 ## Placeholders resolved per run
 
