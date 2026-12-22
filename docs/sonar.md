@@ -164,6 +164,9 @@ krci sonar issues keycloak-operator --branch main --severity BLOCKER
 | `--pr`           | PR id to scope the view (mutually exclusive with `--branch`)     |
 | `--branch`       | Branch name to scope the view (mutually exclusive with `--pr`)   |
 
+A project, `--branch` or `--pr` that SonarQube does not know is an error. When
+no issue matches, the command reads the project in one more call to check this.
+
 ## JSON output
 
 Every command emits a stable `{ "schemaVersion": "1", "data": { … } }`

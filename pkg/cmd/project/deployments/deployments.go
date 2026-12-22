@@ -41,7 +41,10 @@ version, image digest, cluster, namespace, and ingress URLs. Rows for stages
 where the project is registered (CDPipeline.spec.applications) but no Application
 exists yet are emitted with "-" placeholders (table) or null values (JSON).
 
-Rows are sorted by deployment ascending, then by Stage.spec.order ascending.`,
+Rows are sorted by deployment ascending, then by Stage.spec.order ascending.
+
+A project that does not exist is an error. A project of no deployment gives no
+rows and exits 0.`,
 		Args: cmdutil.ExactArgs(1, "a project name",
 			"to see available projects: krci project list"),
 		Example: `  # Default
@@ -91,6 +94,12 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return render.HandleError(opts.IO, opts.OutputFormat, err)
 	}
 
+	if len(rows) == 0 {
+		if err := checkProject(ctx, services, opts.Project); err != nil {
+			return render.HandleError(opts.IO, opts.OutputFormat, err)
+		}
+	}
+
 	payload := portal.ProjectDeploymentsPayload{
 		Project: opts.Project,
 		Rows:    rows,
@@ -108,6 +117,15 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 	}
 
 	return nil
+}
+
+func checkProject(ctx context.Context, services *portal.Services, project string) error {
+	_, err := services.Project().Get(ctx, project)
+	if portal.IsUntaggedNotFound(err) {
+		return cmdutil.Rewritef(err, "project %q not found", project)
+	}
+
+	return err
 }
 
 func renderTable(w io.Writer, isTTY bool, rows []portal.ProjectDeploymentRow) error {

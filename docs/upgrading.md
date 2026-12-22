@@ -3,6 +3,27 @@
 Changes of `krci` that a user or a script sees, by release. `CHANGELOG.md` lists
 every commit of a tag; this guide lists what a script or a user must change.
 
+## Unreleased
+
+### `pipelinerun list`
+
+- Changed: a `--deployment` or `--env` that does not exist exits `1` with the
+  message of the Portal, not `0` with an empty `items`. An environment with no
+  run still exits `0`.
+- Changed: `--project` with `--type deploy` or `--type clean` is a usage error
+  before any request. Use `--deployment` and `--env`; find them with `krci
+  project deployments <project>`.
+
+### `project deployments`
+
+- Changed: a project that does not exist exits `1`, not `0` with empty `rows`.
+  A project of no deployment still exits `0`.
+
+### `sonar issues`
+
+- Changed: a project, `--branch` or `--pr` that SonarQube does not know exits
+  `1`, not `0` with empty `issues`. No matching issue still exits `0`.
+
 ## v0.26.0
 
 ### All commands

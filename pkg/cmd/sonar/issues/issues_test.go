@@ -2,6 +2,7 @@ package issues
 
 import (
 	"bytes"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -552,5 +553,59 @@ func TestIssues_RejectsBothScopes(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "mutually exclusive") {
 		t.Errorf("unexpected error: %v", err)
+	}
+}
+
+const noIssues = `{"total":0,"p":1,"ps":25,"paging":{"pageIndex":1,"pageSize":25,"total":0},"issues":[]}`
+
+// portalWithoutIssues answers the issues of my-proj with none and the project
+// read with status and body.
+func portalWithoutIssues(status int, body string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		if strings.HasSuffix(r.URL.Path, "/issues") {
+			_, _ = w.Write([]byte(noIssues))
+
+			return
+		}
+
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	})
+}
+
+func TestIssues_UnknownProjectOrScopeIsAnError(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		args []string
+		want string
+	}{
+		"project":      {[]string{"my-proj"}, "project my-proj not found: resource not found"},
+		"branch":       {[]string{"my-proj", "--branch", "dev"}, "branch dev not found: resource not found"},
+		"pull request": {[]string{"my-proj", "--pr", "42"}, "pull request 42 not found: resource not found"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			cmdtest.CheckErrorOutput(t, NewCmdIssues,
+				portalWithoutIssues(http.StatusNotFound, `{"error":{"code":"NOT_FOUND","message":"Not Found"}}`),
+				tc.args, tc.want)
+		})
+	}
+}
+
+func TestIssues_KnownProjectWithoutIssuesIsSuccess(t *testing.T) {
+	t.Parallel()
+
+	f, out := cmdtest.NewPortalFactory(t, portalWithoutIssues(http.StatusOK, `{"key":"my-proj","name":"my-proj"}`))
+
+	if err := cmdtest.Execute(NewCmdIssues, f, []string{"my-proj", "-o", "json"}); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if want := `"issues": []`; !strings.Contains(out.String(), want) {
+		t.Errorf("want %s in:\n%s", want, out)
 	}
 }

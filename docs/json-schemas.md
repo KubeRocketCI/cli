@@ -200,6 +200,10 @@ Pagination is only carried on the structured `paging` object — the flat
 `line`, `effort`, `debt`, `updateDate`, and `tags` are omitted when SonarQube
 reports none. `author` is omitted: the Portal does not pass it through.
 
+No matching issue is success: `issues: []`, `total: 0`, exit `0`. A project,
+`--branch` or `--pr` that SonarQube does not know is an error, exit `1`, with
+the error envelope: `project <project> not found: resource not found`.
+
 Enum values:
 
 - `severity`: `BLOCKER | CRITICAL | MAJOR | MINOR | INFO`
@@ -1101,10 +1105,9 @@ Rules:
   omits it). `operation` is `null` for a row with no Application and for an
   Application never synced; otherwise `phase`, `message`, `startedAt` and
   `finishedAt`, each of the last three `null` when absent.
-- An empty result is success: `data.rows: []`, exit 0, with
+- A project of no deployment is success: `data.rows: []`, exit 0, with
   `No deployments found for project <name>.` written to stderr in table mode.
-- "Project missing" and "project deployed nowhere" are indistinguishable from
-  the user's perspective: both return `data.rows: []` with exit 0.
+- A project that does not exist is an error, exit `1`, with the error envelope.
 - In table mode, the `INGRESS` column stacks one URL per visual row when a
   (deployment, env) row carries multiple ingresses (deployment/env/etc.
   appear only on the first row). Hostnames are truncated to 50 visible chars;
@@ -1718,7 +1721,11 @@ Rules:
 - With `--project`, `--pr` and `--type review`, the first item is the Review
   run of the current revision of the change; compare its `commitSha` with the
   head commit.
-- A `--project` or `--branch` that does not exist is an error, exit `1`.
+- A `--project`, `--branch`, `--deployment` or `--env` that does not exist is
+  an error, exit `1`. A deleted deployment or environment that still has runs
+  in the run history gives these runs, exit `0`.
+- `--project` with `--type deploy` or `--type clean` is rejected before the
+  call, exit `1`: these runs carry no project.
 - `--branch` filters by `branch`, `--source-branch` by `sourceBranch`. The
   runs of a feature branch are found with `--source-branch`; a name with no
   run gives an empty `items`.

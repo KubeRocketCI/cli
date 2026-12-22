@@ -92,15 +92,15 @@ code is 0 and the JSON envelope matches the documented shape
 
 ## 4. Empty results (env: `portal`)
 
-"Project missing" and "project deployed nowhere" are indistinguishable
-from the user's perspective: both exit 0 with `data.rows: []`.
+A project of no deployment exits 0 with `data.rows: []`. A project that does
+not exist exits 1.
 
 | ID         | Command                                                       | Env    | Setup                              | Expect                                                                                                                          |
 |------------|---------------------------------------------------------------|--------|------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
 | PROJ-D-N-01 | `krci project deployments {{PROJECT_NOWHERE}}`               | portal | codebase exists, no CDPipeline references it | `exit=0; stderr~/No deployments found for project {{PROJECT_NOWHERE}}\./`                                              |
 | PROJ-D-N-02 | `krci project deployments {{PROJECT_NOWHERE}} -o json`       | portal | —                                  | `exit=0; stdout_json.schemaVersion=1; stdout_json.data.project={{PROJECT_NOWHERE}}; stdout_json.data.rows:len=0`                |
-| PROJ-D-N-03 | `krci project deployments {{PROJECT_MISSING}}`               | portal | name does not exist                | `exit=0; stderr~/No deployments found for project {{PROJECT_MISSING}}\./`                                                       |
-| PROJ-D-N-04 | `krci project deployments {{PROJECT_MISSING}} -o json`       | portal | —                                  | `exit=0; stdout_json.data.rows:len=0`                                                                                           |
+| PROJ-D-N-03 | `krci project deployments {{PROJECT_MISSING}}`               | portal | name does not exist                | `exit=1; stdout_empty; stderr~/has no Project {{PROJECT_MISSING}}\./`                                                           |
+| PROJ-D-N-04 | `krci project deployments {{PROJECT_MISSING}} -o json`       | portal | name does not exist                | `exit=1; stdout_json.schemaVersion=1; stdout~/has no Project {{PROJECT_MISSING}}\./; stderr~/has no Project {{PROJECT_MISSING}}\./` |
 
 ## 5. Registered-but-not-deployed rows (env: `portal`)
 
