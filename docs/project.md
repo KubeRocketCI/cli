@@ -268,10 +268,10 @@ for `deployed: false` rows and for Applications never synced. The table view
 does not show either; use `krci env projects <deployment> <env>` for the
 Conditions block.
 
-Empty result is success: `data.rows: []`, exit `0`, with
+A project of no deployment is success: `data.rows: []`, exit `0`, with
 `No deployments found for project <name>.` written to stderr in table mode.
-"Project missing" and "project deployed nowhere" are intentionally
-indistinguishable — both return empty rows with exit 0.
+A project that does not exist is an error, exit `1`. For a result with no rows,
+the command reads the project in one more call.
 
 ### Scripting examples
 

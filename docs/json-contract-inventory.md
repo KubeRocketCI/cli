@@ -23,6 +23,10 @@ Schema: [json-schemas.md](json-schemas.md#krci-pipelinerun-list)
 | source-branch-without-project | `krci pipelinerun list --source-branch feature-x -o json` | 1 | empty | `Error: --source-branch requires --project: the runs of a source branch are found within one project` |
 | rerun-of | `krci pipelinerun list --project my-app --type build -o json` | 0 | bare | empty |
 | deploy-runs | `krci pipelinerun list --type deploy --deployment demo -o json` | 0 | bare | empty |
+| deployment-not-found | `krci pipelinerun list --deployment ghost -o json` | 1 | empty | `Error: The namespace ns has no Deployment ghost.` |
+| env-not-found | `krci pipelinerun list --deployment my-pipeline --env prod -o json` | 1 | empty | `Error: The Deployment my-pipeline has no Environment prod.` |
+| env-without-runs | `krci pipelinerun list --deployment my-pipeline --env qa -o json` | 0 | bare | empty |
+| project-with-type-deploy | `krci pipelinerun list --project my-app --type deploy -o json` | 1 | empty | `Error: --type deploy does not work with --project: deploy runs carry no project; use --deployment and --env, and find them with: krci project deployments my-app` |
 | live-only-new-values | `krci pipelinerun list -o json` | 0 | bare | empty |
 | unauthorized | `krci pipelinerun list -o json` | 1 | empty | `Error: authentication required: unauthorized: please run 'krci auth login'` |
 | unknown-format | `krci pipelinerun list -o xml` | 1 | empty | `Error: unknown output format: xml (use 'json' or 'table')` |
@@ -333,6 +337,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-sonar-issues-project)
 |---|---|---|---|---|
 | issues | `krci sonar issues my-app --pr 42 -o json` | 0 | envelope | empty |
 | unauthorized | `krci sonar issues my-app --pr 42 -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| no-issues | `krci sonar issues my-app -o json` | 0 | envelope | empty |
+| not-found | `krci sonar issues my-app -o json` | 1 | error envelope | `Error: project my-app not found: resource not found` |
 
 ## `krci sca list`
 
@@ -448,6 +454,8 @@ Schema: [json-schemas.md](json-schemas.md#krci-project-deployments-project)
 |---|---|---|---|---|
 | deployments | `krci project deployments my-app -o json` | 0 | envelope | empty |
 | unauthorized | `krci project deployments my-app -o json` | 1 | error envelope | `Error: authentication required: unauthorized: please run 'krci auth login'` |
+| not-deployed | `krci project deployments my-app -o json` | 0 | envelope | empty |
+| not-found | `krci project deployments my-app -o json` | 1 | error envelope | `Error: The namespace ns has no Project my-app.` |
 | env-namespace | `KRCI_NAMESPACE=team-b krci project deployments my-app -o json` | 0 | envelope | empty |
 
 ## `krci deployment list`

@@ -105,7 +105,8 @@ checks them before the Portal call.
 | `--limit`      | Maximum number of runs, 1 to 50 (default 10)                                         |
 | `--cursor`     | For scripts: the `nextCursor` of the `-o json` output, with the same filters          |
 
-Deploy and clean runs carry no project: select them with `--deployment` and
+Deploy and clean runs carry no project: `--project` with `--type deploy` or
+`--type clean` is an error. Select these runs with `--deployment` and
 `--env`, the names `krci env get <deployment> <env>` takes, and add
 `--type deploy` for deploy runs only. `--env` needs `--deployment`. The JSON
 output names the `deployment` and the `environment` of each of these runs, so
@@ -113,7 +114,9 @@ a list by `--deployment` alone tells the environments apart. To find where a
 project is deployed, run `krci project deployments <project>`.
 
 A project or a `--branch` that does not exist is an error with the message of
-the API. A `--source-branch` is not checked: a name with no run gives an empty
+the API. A `--deployment` or `--env` that does not exist is an error too: for an
+empty first page, the command reads the deployment or the environment in one
+more call. A `--source-branch` is not checked: a name with no run gives an empty
 list. An empty list has two causes: the run does not exist yet, or a filter
 value is wrong. When the run history is not configured or does not answer, the list
 holds the live runs only and stderr says so.

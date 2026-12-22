@@ -317,6 +317,14 @@ var verbRows = []contractRow{
 		fixture: "runs-rerun", name: "rerun-of"},
 	{cmd: cmdPipelineRunList, args: []string{"--type", "deploy", "--deployment", "demo"}, format: formatJSON,
 		fixture: "runs-deploy", name: "deploy-runs"},
+	{cmd: cmdPipelineRunList, args: []string{"--deployment", "ghost"}, format: formatJSON,
+		fixture: "runs-empty-deployment-404", wantExit: 1, name: nameDeploymentNotFound},
+	{cmd: cmdPipelineRunList, args: []string{"--deployment", envDeployment, "--env", missingEnv}, format: formatJSON,
+		fixture: "runs-empty-env-404", wantExit: 1, name: nameEnvNotFound},
+	{cmd: cmdPipelineRunList, args: []string{"--deployment", envDeployment, "--env", envQA}, format: formatJSON,
+		fixture: "runs-empty-env", name: "env-without-runs"},
+	{cmd: cmdPipelineRunList, args: []string{"--project", projectName, "--type", "deploy"}, format: formatJSON,
+		fixture: "none", wantExit: 1, name: "project-with-type-deploy"},
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-live-only", name: "live-only-new-values"},
 	{cmd: cmdPipelineRunList, format: formatJSON, fixture: "runs-401", wantExit: 1, name: nameUnauthorized},
 	{cmd: cmdPipelineRunList, format: formatUnknown, fixture: "none", wantExit: 1, name: nameUnknownFormat},
@@ -540,6 +548,10 @@ var verbRows = []contractRow{
 		name: "issues"},
 	{cmd: cmdSonarIssues, args: []string{scanProject, "--pr", "42"}, format: formatJSON, fixture: "sonar-401",
 		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdSonarIssues, args: []string{scanProject}, format: formatJSON, fixture: "sonar-no-issues",
+		name: "no-issues"},
+	{cmd: cmdSonarIssues, args: []string{scanProject}, format: formatJSON, fixture: "sonar-no-project",
+		wantExit: 1, name: nameNotFound},
 
 	{cmd: cmdSCAList, format: formatJSON, fixture: "sca", name: "projects"},
 	{cmd: cmdSCAList, format: formatJSON, fixture: "sca-401", wantExit: 1, name: nameUnauthorized},
@@ -630,6 +642,10 @@ var verbRows = []contractRow{
 		name: "deployments"},
 	{cmd: cmdProjectDeployments, args: []string{projectName}, format: formatJSON, fixture: "cdpipelines-401",
 		wantExit: 1, name: nameUnauthorized},
+	{cmd: cmdProjectDeployments, args: []string{projectName}, format: formatJSON, fixture: "project-not-deployed",
+		name: "not-deployed"},
+	{cmd: cmdProjectDeployments, args: []string{projectName}, format: formatJSON,
+		fixture: "project-not-deployed-404", wantExit: 1, name: nameNotFound},
 
 	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments", name: "page"},
 	{cmd: cmdDeploymentList, format: formatJSON, fixture: "deployments-empty", name: "empty"},
@@ -1160,6 +1176,7 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	}, "runs-source-branch")
 	rerunRuns := typed(pathRuns, url.Values{"project": {projectName}, "type": {"build"}}, "runs-rerun")
 	deployRuns := typed(pathRuns, url.Values{"type": {"deploy"}, "deployment": {"demo"}}, "runs-deploy")
+	runsEmptyOf := func(params url.Values) route { return typed(pathRuns, params, "runs-empty") }
 	liveOnly := runs
 	liveOnly.body = file("runs-live-only")
 	runRead := func(name, body string) route { return typed(pathRuns+"/"+name, url.Values{}, body) }
@@ -1291,6 +1308,8 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	envProjects := envProjectsOf(envName, "env-projects-page")
 
 	projects := typed(pathProjects, url.Values{}, "projects-page")
+	resourcesEmpty := at(http.MethodPost, pathList, "resources-empty")
+	noIssues := getQuery(pathSonarIssues, url.Values{"p": {"1"}, "ps": {"25"}}, "sonar-issues-empty")
 	projectsWith := func(params url.Values, body string) route { return typed(pathProjects, params, body) }
 	projectRead := typed(pathProjects+"/"+projectName, url.Values{}, "project-read")
 
@@ -1358,16 +1377,27 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 	}
 
 	tables := map[string][]route{
-		"runs":                      {runs},
-		"runs-namespace":            {inSelectedNamespace(runs)},
-		"run-namespace":             {inSelectedNamespace(runRead(runSucceeded, "run-succeeded"))},
-		"logs-namespace":            {inSelectedNamespace(logsNotReady)},
-		"start-namespace":           {inSelectedNamespace(startParam)},
-		"build-namespace":           {inSelectedNamespace(buildBranch)},
-		"runs-review":               {reviewRuns},
-		"runs-source-branch":        {sourceBranchRuns},
-		"runs-rerun":                {rerunRuns},
-		"runs-deploy":               {deployRuns},
+		"runs":               {runs},
+		"runs-namespace":     {inSelectedNamespace(runs)},
+		"run-namespace":      {inSelectedNamespace(runRead(runSucceeded, "run-succeeded"))},
+		"logs-namespace":     {inSelectedNamespace(logsNotReady)},
+		"start-namespace":    {inSelectedNamespace(startParam)},
+		"build-namespace":    {inSelectedNamespace(buildBranch)},
+		"runs-review":        {reviewRuns},
+		"runs-source-branch": {sourceBranchRuns},
+		"runs-rerun":         {rerunRuns},
+		"runs-deploy":        {deployRuns},
+		"runs-empty-deployment-404": {
+			runsEmptyOf(url.Values{"deployment": {"ghost"}}),
+			fail(typed(pathDeployments+"/ghost", url.Values{}, "deployment-read"), http.StatusNotFound,
+				file("deployment-not-found")),
+		},
+		"runs-empty-env-404": {
+			runsEmptyOf(url.Values{"deployment": {envDeployment}, "environment": {missingEnv}}), environmentMissing,
+		},
+		"runs-empty-env": {
+			runsEmptyOf(url.Values{"deployment": {envDeployment}, "environment": {envQA}}), environment,
+		},
 		"runs-live-only":            {liveOnly},
 		"runs-401":                  {deny(runs)},
 		"run-succeeded":             {runRead(runSucceeded, "run-succeeded")},
@@ -1396,10 +1426,14 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"env-events-401":            append([]route{deny(events)}, env...),
 		"cdpipeline-404":            append([]route{missing(pipeline)}, env...),
 		"project":                   project,
-		"codebase-404":              append([]route{missing(codebase)}, project...),
-		"long-project":              longProject,
-		"image-streams-401":         append([]route{deny(streams)}, project...),
-		"cdpipelines-401":           append([]route{deny(cdpipelines)}, project...),
+		"project-not-deployed":      {resourcesEmpty, projectRead},
+		"project-not-deployed-404": {
+			resourcesEmpty, fail(projectRead, http.StatusNotFound, file("project-not-found")),
+		},
+		"codebase-404":      append([]route{missing(codebase)}, project...),
+		"long-project":      longProject,
+		"image-streams-401": append([]route{deny(streams)}, project...),
+		"cdpipelines-401":   append([]route{deny(cdpipelines)}, project...),
 		"deployments-401-plain": {
 			fail(deployments, http.StatusUnauthorized, unauthorizedPlain)},
 		"deployments-html": {page(deployments)},
@@ -1408,6 +1442,8 @@ func fixtures(t *testing.T) (map[string][]route, map[string]bool) {
 		"config-401":       {deny(cfgRoute)},
 		"sonar":            sonar,
 		"sonar-401":        denyAll(sonar),
+		"sonar-no-issues":  append([]route{noIssues}, sonar...),
+		"sonar-no-project": {noIssues, missing(getQuery(pathSonarGet, url.Values{}, "sonar-project"))},
 		"sca":              sca,
 		"sca-401":          denyAll(sca),
 		"sca-release":      {scaRelease},
@@ -1791,10 +1827,15 @@ func runContractRow(t *testing.T, row contractRow) {
 	golden(t, row.goldenPath("stderr"), []byte(norm.Replace(res.stderr)))
 
 	if oneCallVerbs[row.cmd] {
-		assert.LessOrEqual(t, len(res.served), 1, "%s sends one API call", row.cmd)
+		want := 1
+		if strings.HasPrefix(row.fixture, "runs-empty-") {
+			want = 2
+		}
+
+		assert.LessOrEqual(t, len(res.served), want, "%s sends %d API calls at most", row.cmd, want)
 
 		if row.wantExit == 0 || res.stdout != "" {
-			assert.Len(t, res.served, 1, "%s sends one API call", row.cmd)
+			assert.Len(t, res.served, want, "%s sends %d API calls", row.cmd, want)
 		}
 	}
 
@@ -1891,7 +1932,8 @@ func assertStopResultsAreTheAnswers(t *testing.T, res stubResult) {
 }
 
 // oneCallVerbs send one call of the KubeRocketCI API for each run; a --wait
-// row on an ended run is one call too.
+// row on an ended run is one call too. pipelinerun list sends a second call
+// for an empty first page with --deployment.
 var oneCallVerbs = map[string]bool{
 	cmdPipelineRunList: true,
 	cmdPipelineRunGet:  true,

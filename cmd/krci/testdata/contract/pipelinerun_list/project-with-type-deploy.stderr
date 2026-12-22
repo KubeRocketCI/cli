@@ -1,0 +1,1 @@
+Error: --type deploy does not work with --project: deploy runs carry no project; use --deployment and --env, and find them with: krci project deployments my-app

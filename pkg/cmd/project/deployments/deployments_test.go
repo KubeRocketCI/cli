@@ -2,6 +2,7 @@ package deployments
 
 import (
 	"bytes"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -91,5 +92,44 @@ func TestDeployments_RejectsUnknownOutputFormat(t *testing.T) {
 
 	if !strings.Contains(err.Error(), "unknown output format") {
 		t.Errorf("unexpected error: %v", err)
+	}
+}
+
+// portalWithoutRows answers each resource list with no items and the project
+// read with status and body.
+func portalWithoutRows(status int, body string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		if r.URL.Path == "/v1/projects/my-app" {
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(body))
+
+			return
+		}
+
+		_, _ = w.Write([]byte(`{"items":[]}`))
+	})
+}
+
+func TestDeployments_UnknownProjectIsAnError(t *testing.T) {
+	t.Parallel()
+
+	cmdtest.CheckErrorOutput(t, NewCmdDeployments,
+		portalWithoutRows(http.StatusNotFound, `{"error":{"code":"NOT_FOUND","message":"Not Found"}}`),
+		[]string{"my-app"}, `project "my-app" not found`)
+}
+
+func TestDeployments_ProjectWithoutDeploymentIsSuccess(t *testing.T) {
+	t.Parallel()
+
+	f, out := cmdtest.NewPortalFactory(t, portalWithoutRows(http.StatusOK, `{"name":"my-app"}`))
+
+	if err := cmdtest.Execute(NewCmdDeployments, f, []string{"my-app", "-o", "json"}); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if want := `"rows": []`; !strings.Contains(out.String(), want) {
+		t.Errorf("want %s in:\n%s", want, out)
 	}
 }

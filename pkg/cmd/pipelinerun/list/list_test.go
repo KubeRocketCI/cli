@@ -67,6 +67,14 @@ func TestList_FlagValidation(t *testing.T) {
 		"positional arguments":   {[]string{"demo", "dev"}, `unknown command "demo"`},
 		"zero limit":             {[]string{"--limit", "0"}, "--limit must be 1 to 50"},
 		"limit over the maximum": {[]string{"--limit", "51"}, "--limit must be 1 to 50"},
+		"project with type deploy": {
+			[]string{"--project", "my-app", "--type", "deploy"},
+			"--type deploy does not work with --project: deploy runs carry no project; use --deployment and --env, " +
+				"and find them with: krci project deployments my-app",
+		},
+		"project with type clean": {
+			[]string{"--project", "my-app", "--type", "clean"}, "--type clean does not work with --project",
+		},
 	}
 
 	for name, tc := range cases {
@@ -367,5 +375,123 @@ func TestList_AFlagTakenAsTheAuthorIsRejected(t *testing.T) {
 	_, err := cmdtest.RunInTree(t, NewCmdList, []string{"--author", "--project", "my-app"})
 	if err == nil || err.Error() != "flag needs an argument: --author" {
 		t.Fatalf("want the flag guard error, got %v", err)
+	}
+}
+
+const (
+	emptyPage = `{"items":[],"nextCursor":null,"archive":"ready"}`
+	notFound  = `{"error":{"code":"NOT_FOUND","message":"Not Found"}}`
+)
+
+// portalByPath answers a path of replies with its status and body, and any
+// other path with 500. It records the paths in calls.
+func portalByPath(calls *[]string, replies map[string]struct {
+	status int
+	body   string
+}) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		*calls = append(*calls, r.URL.Path)
+
+		reply, ok := replies[r.URL.Path]
+		if !ok {
+			w.WriteHeader(http.StatusInternalServerError)
+
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(reply.status)
+		_, _ = w.Write([]byte(reply.body))
+	})
+}
+
+func TestList_EmptyListChecksTheTarget(t *testing.T) {
+	t.Parallel()
+
+	type reply = struct {
+		status int
+		body   string
+	}
+
+	const (
+		runsPath       = "/v1/pipelineruns"
+		deploymentPath = "/v1/deployments/demo"
+		envPath        = "/v1/deployments/demo/environments/dev"
+	)
+
+	cases := map[string]struct {
+		args      []string
+		page      string
+		target    reply
+		wantCalls []string
+		wantErr   string
+	}{
+		"unknown deployment": {
+			args: []string{"--deployment", "demo"}, page: emptyPage, target: reply{http.StatusNotFound, notFound},
+			wantCalls: []string{runsPath, deploymentPath}, wantErr: `deployment "demo" not found`,
+		},
+		"unknown env": {
+			args: []string{"--deployment", "demo", "--env", "dev"}, page: emptyPage,
+			target:    reply{http.StatusNotFound, notFound},
+			wantCalls: []string{runsPath, envPath}, wantErr: `environment "dev" not found in deployment "demo"`,
+		},
+		"portal message is kept": {
+			args: []string{"--deployment", "demo"}, page: emptyPage,
+			target: reply{http.StatusNotFound, `{"error":{"code":"NOT_FOUND","reason":"deployment_not_found",` +
+				`"message":"The namespace ns has no Deployment demo."}}`},
+			wantCalls: []string{runsPath, deploymentPath}, wantErr: "The namespace ns has no Deployment demo.",
+		},
+		"known deployment without runs": {
+			args: []string{"--deployment", "demo"}, page: emptyPage, target: reply{http.StatusOK, `{"name":"demo"}`},
+			wantCalls: []string{runsPath, deploymentPath},
+		},
+		"known env without runs": {
+			args: []string{"--deployment", "demo", "--env", "dev"}, page: emptyPage,
+			target: reply{http.StatusOK, `{"name":"dev"}`}, wantCalls: []string{runsPath, envPath},
+		},
+		"runs of a deleted deployment": {
+			args:      []string{"--deployment", "demo"},
+			page:      `{"items":[{"name":"deploy-demo-dev-a1b2c","status":"Succeeded"}],"nextCursor":null,"archive":"ready"}`,
+			target:    reply{http.StatusNotFound, notFound},
+			wantCalls: []string{runsPath},
+		},
+		"empty page with a next page": {
+			args: []string{"--deployment", "demo"}, page: `{"items":[],"nextCursor":"c2","archive":"ready"}`,
+			target: reply{http.StatusNotFound, notFound}, wantCalls: []string{runsPath},
+		},
+		"later page": {
+			args: []string{"--deployment", "demo", "--cursor", "c2"}, page: emptyPage,
+			target: reply{http.StatusNotFound, notFound}, wantCalls: []string{runsPath},
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var calls []string
+
+			f, out := cmdtest.NewPortalFactory(t, portalByPath(&calls, map[string]reply{
+				runsPath: {http.StatusOK, tc.page}, deploymentPath: tc.target, envPath: tc.target,
+			}))
+
+			err := cmdtest.Execute(NewCmdList, f, append(tc.args, "-o", "json"))
+
+			if tc.wantErr == "" && err != nil {
+				t.Fatalf("Execute: %v", err)
+			}
+
+			if tc.wantErr != "" && (err == nil || err.Error() != tc.wantErr) {
+				t.Fatalf("want error %q, got %v", tc.wantErr, err)
+			}
+
+			if tc.wantErr != "" && out.Len() != 0 {
+				t.Errorf("stdout must stay empty on an error, got %s", out)
+			}
+
+			if !slices.Equal(calls, tc.wantCalls) {
+				t.Errorf("calls = %v, want %v", calls, tc.wantCalls)
+			}
+		})
 	}
 }

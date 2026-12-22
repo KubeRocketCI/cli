@@ -60,9 +60,14 @@ With --project, --pr and --type review, the first run is the Review run of the
 current revision of the change; its commitSha is the head commit it ran on.
 --branch of a review run is the target branch of the change; --source-branch
 selects the runs of the changes that come from a branch, and its name is not
-checked. A project or --branch that does not exist is an error. An empty list
-has two causes: the run does not exist yet, or a filter value is wrong. A page
-can hold fewer runs than --limit, or none, and still have a next page.`,
+checked. A project, --branch, --deployment or --env that does not exist is an
+error. An empty list has two causes: the run does not exist yet, or a filter
+value is wrong. A page can hold fewer runs than --limit, or none, and still
+have a next page.
+
+Deploy and clean runs carry no project: --project with --type deploy or --type
+clean is an error. An empty first page with --deployment makes a second call,
+which checks the deployment or the environment.`,
 		Example: `  # Last 10 pipeline runs
   krci pipelinerun list
 
@@ -176,6 +181,11 @@ func (opts *ListOptions) validate(changed func(string) bool) error {
 		}
 	}
 
+	if opts.Project != "" && (opts.Type == typeDeploy || opts.Type == typeClean) {
+		return fmt.Errorf("--type %s does not work with --%s: %s runs carry no project; use --deployment and --env, "+
+			"and find them with: krci project deployments %s", opts.Type, flagProject, opts.Type, opts.Project)
+	}
+
 	return render.ValidateOutputFormat(opts.OutputFormat, render.FormatJSON, render.FormatTable)
 }
 
@@ -211,9 +221,35 @@ func listRun(ctx context.Context, opts *ListOptions) error {
 		return render.HandleAuthError(err)
 	}
 
+	if opts.Deployment != "" && opts.Cursor == "" && len(page.Items) == 0 && page.NextCursor == nil {
+		if err := checkTarget(ctx, services, opts.Deployment, opts.Env); err != nil {
+			return render.HandleAuthError(err)
+		}
+	}
+
 	return render.RenderBare(opts.IO, opts.OutputFormat, page, func(w io.Writer, isTTY bool) error {
 		return renderTable(w, isTTY, opts, page)
 	})
+}
+
+// checkTarget: the list call answers an unknown deployment or environment with
+// an empty page.
+func checkTarget(ctx context.Context, services *portal.Services, deployment, env string) error {
+	if env == "" {
+		_, err := services.Deployment().Get(ctx, deployment)
+		if portal.IsUntaggedNotFound(err) {
+			return cmdutil.Rewritef(err, "deployment %q not found", deployment)
+		}
+
+		return err
+	}
+
+	_, err := services.Environment().Get(ctx, deployment, env)
+	if portal.IsUntaggedNotFound(err) {
+		return cmdutil.Rewritef(err, "environment %q not found in deployment %q", env, deployment)
+	}
+
+	return err
 }
 
 func renderTable(w io.Writer, isTTY bool, opts *ListOptions, page *portal.PipelineRunPage) error {
@@ -255,6 +291,12 @@ func renderTable(w io.Writer, isTTY bool, opts *ListOptions, page *portal.Pipeli
 const maxLimit = 50
 
 const flagProject = "project"
+
+// Pipeline types whose runs carry no project.
+const (
+	typeDeploy = "deploy"
+	typeClean  = "clean"
+)
 
 // moreRunsNote leaves out the cursor: it is for scripts, in the JSON output.
 func moreRunsNote(shown, limit int) string {

@@ -59,6 +59,10 @@ func NewCmdIssues(f *cmdutil.Factory, runF func(*IssuesOptions) error) *cobra.Co
 	cmd := &cobra.Command{
 		Use:   "issues <project>",
 		Short: "List SonarQube issues for a project",
+		Long: `List the SonarQube issues of a project, one page at a time.
+
+A project, branch or pull request that SonarQube does not know is an error.
+When no issue matches, a second Portal call reads the project to check this.`,
 		Args: cmdutil.ExactArgs(1, "a SonarQube project key",
 			"to see available projects: krci sonar list"),
 		Example: `  # First 25 unresolved issues
@@ -173,6 +177,14 @@ func issuesRun(ctx context.Context, opts *IssuesOptions) error {
 	result, err := svc.Issues(ctx, opts.normalized)
 	if err != nil {
 		return render.HandleError(opts.IO, opts.OutputFormat, err)
+	}
+
+	// SonarQube answers 200 with no issues for an unknown project or scope.
+	if result.Paging.Total == 0 {
+		scope := portal.SonarScope{PullRequest: opts.PullRequest, Branch: opts.Branch}
+		if _, err := svc.Get(ctx, opts.Project, scope); err != nil {
+			return render.HandleError(opts.IO, opts.OutputFormat, err)
+		}
 	}
 
 	return render.Render(opts.IO, opts.OutputFormat, result, func(w io.Writer, isTTY bool) error {
