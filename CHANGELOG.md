@@ -2,6 +2,32 @@
 ## [Unreleased]
 
 
+<a name="v0.26.0"></a>
+## [v0.26.0] - 2026-12-21
+### Features
+
+- Show the API contract versions in krci version
+- Add env deploy to start a Deploy run
+- Add branch find and show the Git tag of a build run
+- Read env projects from the deployed state route with platform field names
+- Show autoDeploy and the requested Versions in pipelinerun get
+- Add pipelinerun rerun to run a PipelineRun again
+- Show rerunOf and require the Portal API contract minor version
+
+### Routine
+
+- Pin Portal API contract 4.0.0, bump oapi-codegen to v2.9.0
+
+### BREAKING CHANGE:
+
+
+env projects makes one call of the deployed state route. In -o json the fields
+name, status, version, valuesOverride and imageTag are gone. The rows carry project, deployed,
+deployedVersion, health, sync, customValues, versionSource, latestVersion and stableVersion.
+Health and sync keep the Argo CD case. The table shows project, deployed version, health, sync,
+latest and stable.
+
+
 <a name="v0.25.0"></a>
 ## [v0.25.0] - 2026-12-16
 ### Features
@@ -20,6 +46,10 @@
 
 - Run e2e branch create rows only on request, with per-run names
 - Use the Portal invalid_input text for a name ending with a dot
+
+### Routine
+
+- Generate CHANGELOG.md for v0.25.0
 
 ### Documentation
 
@@ -509,7 +539,8 @@ env get, env pods, env events and deployment get with
 - secure token storage and validate refresh issuer URL
 
 
-[Unreleased]: https://github.com/KubeRocketCI/cli/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/KubeRocketCI/cli/compare/v0.26.0...HEAD
+[v0.26.0]: https://github.com/KubeRocketCI/cli/compare/v0.25.0...v0.26.0
 [v0.25.0]: https://github.com/KubeRocketCI/cli/compare/v0.24.0...v0.25.0
 [v0.24.0]: https://github.com/KubeRocketCI/cli/compare/v0.23.0...v0.24.0
 [v0.23.0]: https://github.com/KubeRocketCI/cli/compare/v0.22.0...v0.23.0
