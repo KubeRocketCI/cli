@@ -16,8 +16,8 @@ environment on the cluster the Portal runs on.
 `deploy` starts a Deploy run; every `deploy` row against the Portal uses `--dry-run`
 or fails before a run exists, so no row creates a PipelineRun.
 
-Every row is a self-contained contract a Haiku agent can execute. See
-`../runner.md` for the agent brief and the **expect grammar** reference.
+`go run ./e2e/run env` executes the rows. See `../runner.md` for the table
+format and the **expect grammar**.
 
 ## Placeholders resolved per run
 
@@ -36,7 +36,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{NAMESPACE_OTHER}}`  | A namespace with no deployment `{{DEPLOYMENT_OK}}`.                                                  | `team-b`        |
 | `{{DEPLOY_VERSION_FLAGS}}` | One `--version <project>=<version>` flag for each Project of `{{DEPLOYMENT_OK}}`, each with a Version that exists in `{{ENV_OK}}`. | `--version payments-api=1.4.2` |
 
-The orchestrator fills these; the table never hard-codes them.
+The runner fills these; the table never hard-codes them.
 
 ---
 

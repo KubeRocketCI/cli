@@ -13,15 +13,15 @@ of the KubeRocketCI API; `-o json` is the API answer as is. `list`, `get` and
 `find` are read-only.
 
 The `BR-C` rows that create a Branch have env `portal-write`
-([Environment classes](../README.md#environment-classes)): `/e2e` runs them
-only when named (`/e2e branch portal-write` or a row ID), never re-runs them,
+([Environment classes](../README.md#environment-classes)): the runner runs
+them only when named (`/e2e branch portal-write` or a row ID)
 and puts the per-run `{{RUN_ID}}` in each Git branch name they create. The CLI
 has no delete: the run ends with the created names and the command that
 deletes their CodebaseBranches
 ([Cleanup of `portal-write` rows](../README.md#cleanup-of-portal-write-rows)).
 
-Every row is a self-contained contract a Haiku agent can execute. See
-`../runner.md` for the agent brief and the **expect grammar** reference.
+`go run ./e2e/run branch` executes the rows. See `../runner.md` for the table
+format and the **expect grammar**.
 
 ## Placeholders resolved per run
 
@@ -38,7 +38,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{BRANCH_NAMESPACE}}`       | The namespace of `{{BRANCH_PROJECT}}`; only the cleanup command uses it. | `krci` |
 | `{{RUN_ID}}`                 | One value per run, the same in every row: `date +%s`. Not in `fixtures.env`. | `1765900000` |
 
-The orchestrator fills these; the table never hard-codes them. Each Git
+The runner fills these; the table never hard-codes them. Each Git
 branch name that a row creates starts with `{{BRANCH_NEW_PREFIX}}-{{RUN_ID}}`:
 unique per run.
 
@@ -119,7 +119,7 @@ unique per run.
 
 A `portal-write` row creates the Git branch names in its Setup column, after
 `creates`. Its Setup step, when it has one, runs before its command. The
-orchestrator lists those names at the end of the run, whatever the verdict.
+runner lists those names at the end of the run, whatever the verdict.
 
 | ID      | Command                                                         | Env    | Setup | Expect                                                                                    |
 |---------|-----------------------------------------------------------------|--------|-------|-------------------------------------------------------------------------------------------|

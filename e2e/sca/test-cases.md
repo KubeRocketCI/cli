@@ -3,8 +3,8 @@
 Covers the `sca` command group and its four subcommands `list`, `get`,
 `components`, `findings`. Source: `pkg/cmd/sca/` and `docs/sca.md`.
 
-Every row is a self-contained contract a Haiku agent can execute. See
-`../runner.md` for the agent brief and the **expect grammar** reference.
+`go run ./e2e/run sca` executes the rows. See `../runner.md` for the table
+format and the **expect grammar**.
 
 ## Placeholders resolved per run
 
@@ -16,7 +16,7 @@ Every row is a self-contained contract a Haiku agent can execute. See
 | `{{BRANCH}}`         | A branch/version known to Dep-Track for `{{CODEBASE_OK}}`.               | `main`              |
 | `{{RELEASE_BRANCH}}` | A release tag/branch of `{{CODEBASE_OK}}` with at least one finding.     | `release/1.0`       |
 
-The orchestrator fills these; the table never hard-codes them.
+The runner fills these; the table never hard-codes them.
 
 ---
 

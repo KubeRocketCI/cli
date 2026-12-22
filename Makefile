@@ -41,7 +41,7 @@ PORTAL_SPEC_URL := https://raw.githubusercontent.com/KubeRocketCI/krci-portal/$(
 SPEC := internal/portal/openapi/spec.json
 GENERATED_CLIENT_DIR := internal/portal/restapi
 
-.PHONY: build test lint lint-fix clean generate verify-spec changelog tools tools-key golangci-lint oapi-codegen goreleaser git-chglog
+.PHONY: build test e2e lint lint-fix clean generate verify-spec changelog tools tools-key golangci-lint oapi-codegen goreleaser git-chglog
 
 generate: $(OAPICODEGEN) ## Copy the Portal contract document at PORTAL_API_VERSION and generate the client
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && \
@@ -85,6 +85,12 @@ test: ## Run tests with race detector and coverage
 
 test-coverage: test ## Run tests and show coverage report
 	go tool cover -html=coverage.out -o coverage.html
+
+# FILTER: offline, auth, portal, portal-write or a row ID; empty runs all rows except portal-write.
+GROUP ?= all
+FILTER ?=
+e2e: build ## Run the e2e tables (GROUP=<group|all> FILTER=<env|ROW_ID>)
+	go run ./e2e/run $(GROUP) $(FILTER)
 
 lint: $(GOLANGCI_LINT) ## Run golangci-lint
 	$(GOLANGCI_LINT) run
