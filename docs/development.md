@@ -67,7 +67,7 @@ commands need no flags or env vars:
 
 ## Architecture notes
 
-- **Portal-only** — the CLI talks exclusively to the portal tRPC API (Bearer
+- **Portal-only** — the CLI talks exclusively to the portal REST API (Bearer
   `idToken`). No direct Kubernetes access.
 - **Factory gate** — `internal/cmdutil/Factory` validates `PortalURL`,
   `ClusterName`, and `--namespace` when set, else requires a configured
@@ -76,7 +76,8 @@ commands need no flags or env vars:
 - **Config precedence** — flags > env vars > `config.yaml` > defaults
   (Viper-based, `internal/config/`).
 - **Public OIDC issuer** — the issuer URL comes from the portal's
-  unauthenticated `config.get` endpoint (public metadata per OIDC Discovery).
+  unauthenticated `GET /rest/v1/config/oidc` endpoint (public metadata per OIDC
+  Discovery).
 
 ## Command layout
 
