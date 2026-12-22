@@ -32,8 +32,9 @@ On success:
 Logged in as user@example.com (User Name)
 ```
 
-The issuer URL, cluster name, and namespace are auto-discovered from the
-Portal's public `config.get` endpoint — no extra flags required. The global
+The issuer URL is discovered from the Portal's public
+`GET /rest/v1/config/oidc` endpoint; the cluster name and the namespace from
+`GET /rest/v1/config`, after the sign-in. No extra flags required. The global
 flag `--namespace` (`-n`) is not saved and does not change the discovered
 namespace.
 

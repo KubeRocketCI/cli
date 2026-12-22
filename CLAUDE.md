@@ -6,7 +6,7 @@ Go CLI for KubeRocketCI (`github.com/KubeRocketCI/cli`).
 
 - Before filing, reading or closing an issue, or opening a PR: `docs/agents/issue-tracker.md` (Jira `EPMDEDP`, PRs on GitHub). A close always sets resolution Done.
 - Before triage or labeling: `docs/agents/triage-labels.md` (default five labels).
-- Before domain work: `GLOSSARY.md`, then the ADRs of the area in `docs/adr/` (`docs/agents/domain.md`, single-context).
+- Before domain work: `docs/agents/domain.md` (glossary and ADRs, when they exist).
 
 ## Build & Test
 
@@ -30,9 +30,9 @@ Tools install into `bin/` as `<tool>-<version>`. CI caches `bin/` with `.github/
 
 ## Architecture
 
-Portal-only: CLI talks exclusively to the portal tRPC API (Bearer idToken). No direct K8s access.
+Portal-only: CLI talks exclusively to the portal REST API (Bearer idToken). No direct K8s access.
 
-- `internal/portal/` — tRPC client, project/deployment services, config
+- `internal/portal/` — portal services over the generated REST client (`restapi/`), portal config
 - `internal/auth/` — OIDC token provider (login, refresh, env-var override)
 - `internal/cmdutil/Factory` — lazy-init: IOStreams, Config, TokenProvider, RestClient, Services (`portal.Services` over RestClient)
 - `internal/cmdutil/validate.go` — shared validators
@@ -57,7 +57,7 @@ The Factory validates all required backend configuration before creating RestCli
 
 ### Public OIDC issuer
 
-Issuer URL comes from portal `config.get` (unauthenticated) — public metadata per OIDC Discovery.
+Issuer URL comes from portal `GET /rest/v1/config/oidc` (unauthenticated) — public metadata per OIDC Discovery.
 
 ## Portal API client (OpenAPI)
 
