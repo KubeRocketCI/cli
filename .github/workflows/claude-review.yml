@@ -106,24 +106,23 @@ jobs:
 
             The repo is checked out on the PR branch with full history.
             Run `git diff --name-only ${{ env.BASE_BRANCH }}...HEAD` to get the list of changed files.
-            Then read each changed file using the Read tool.
-            Do NOT use `gh pr diff` — it fails on large PRs.
 
-            ## Step 1 — Parallel review
+            ## Step 1 — Review
 
-            Use the Agent tool to launch 3 code-reviewer agents in parallel
-            (subagent_type: "krci-general:code-reviewer", run_in_background: true).
+            Run `git diff --shortstat ${{ env.BASE_BRANCH }}...HEAD`. For 200 changed lines or
+            fewer, launch one code-reviewer agent with the scope of all three prompts below.
+            For more, launch the 3 agents in parallel, in one message.
+            Use the Agent tool (subagent_type: "krci-general:code-reviewer").
             Include the list of changed files and tell each agent to use
             `git diff ${{ env.BASE_BRANCH }}...HEAD -- <file>` and Read tool to review files.
 
-            CRITICAL — tell each agent to keep output concise:
-            "Return ONLY a list of findings. Each finding must be one line:
+            Give each agent this output format; Step 2 reads it:
+            "Return a list of findings, one per line:
             FILE:LINE | SEVERITY(critical/important) | CONFIDENCE(0-100) | description.
-            Maximum 15 findings. Do NOT include full file contents or verbose analysis."
+            Report every critical and important finding. Leave out file contents."
 
-            When reading background agent results, do NOT use the Read tool on output
-            files — they contain full execution traces and will exceed token limits.
-            Use `Bash(tail:*)` or `Bash(grep:*)` to extract the agent's final answer.
+            Use the final answer that each agent returns. Do not read agent output files:
+            they hold the full trace and exceed the token limit.
 
             1. "Review for bugs, logic errors, security vulnerabilities, race conditions,
                and functional correctness. Changed files: [LIST]. Use `git diff ${{ env.BASE_BRANCH }}...HEAD -- <file>`
@@ -141,21 +140,18 @@ jobs:
             Send all findings to a go-dev agent
             (subagent_type: "krci-godev:go-dev") to validate against
             Go best practices (idiomatic Go, error handling, concurrency,
-            Kubernetes operator patterns, cobra CLI conventions).
+            cobra CLI conventions).
             Reject false positives that are actually correct project patterns.
             Keep only issues with confidence >= 80.
 
-            IMPORTANT: Do NOT flag language or runtime version numbers as invalid
-            based on your training data — your knowledge may be outdated.
+            Do not report a language or runtime version as invalid from memory: it can
+            be newer than your training data.
 
-            ## Step 3 — Save and post results
-
-            ### 3a. Write summary file FIRST (mandatory)
+            ## Step 3 — Save the results
 
             As soon as you have validated findings, use the Write tool to save the
             review summary to `review-summary.md` in the repo root. This file will
             be posted by a later workflow step even if you run out of turns.
-            Do NOT post the summary yourself via `gh pr comment`.
 
             Use this exact format for the file:
 
@@ -189,7 +185,7 @@ jobs:
             Do not execute /review as a slash command — this prompt IS the review.
           claude_args: |
             --max-turns 20
-            --allowedTools "Agent,Read,Write,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git fetch:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(go:*),Bash(python3:*),Bash(find:*),Bash(tail:*),Bash(grep:*),Bash(head:*),Bash(wc:*)"
+            --allowedTools "Agent,Read,Write,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git fetch:*),Bash(gh pr view:*),Bash(go:*),Bash(python3:*),Bash(find:*),Bash(tail:*),Bash(grep:*),Bash(head:*),Bash(wc:*)"
 
       - name: Post review summary
         if: always() && steps.review.outcome != 'skipped'
