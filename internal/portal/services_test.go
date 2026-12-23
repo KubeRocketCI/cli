@@ -60,21 +60,21 @@ func TestServices_VerifySession(t *testing.T) {
 			body: configOf(otherMinor(t, 1))},
 		{name: "200 config of one minor version below", status: http.StatusOK, contentType: "application/json",
 			body: configOf(otherMinor(t, -1)), wantErr: ErrContractVersion,
-			wantErrMsg: "portal API contract 4.9.0 is older than krci API contract 4.10.0; " +
-				"upgrade the portal to API contract 4.10.0 or later"},
+			wantErrMsg: "portal API contract 4.10.0 is older than krci API contract 4.11.0; " +
+				"upgrade the portal to API contract 4.11.0 or later"},
 		{name: "200 config of an older major version", status: http.StatusOK, contentType: "application/json",
 			body: configOf(otherMajor(t, -1)), wantErr: ErrContractVersion,
 			wantErrMsg: "portal API contract " + otherMajor(t, -1) + " does not match krci API contract " +
 				ContractVersion() + "; "},
 		{name: "200 config of contract 2.6.0", status: http.StatusOK, contentType: "application/json",
 			body: configOf("2.6.0"), wantErr: ErrContractVersion,
-			wantErrMsg: "portal API contract 2.6.0 does not match krci API contract 4.10.0; " +
+			wantErrMsg: "portal API contract 2.6.0 does not match krci API contract 4.11.0; " +
 				"upgrade the portal to API contract 4.x, " +
 				"or use a krci release for API contract 2.x"},
 		{name: "200 config without contractVersion names no release", status: http.StatusOK,
 			contentType: "application/json", body: `{"clusterName":"in-cluster","defaultNamespace":"platform"}`,
 			wantErr: ErrContractVersion,
-			wantErrMsg: "portal reports no API contract version; krci API contract 4.10.0 needs a portal with " +
+			wantErrMsg: "portal reports no API contract version; krci API contract 4.11.0 needs a portal with " +
 				"API contract 4.x; upgrade the portal"},
 		{name: "200 config of a newer major version", status: http.StatusOK, contentType: "application/json",
 			body: configOf(otherMajor(t, 1)), wantErr: ErrContractVersion,

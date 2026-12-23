@@ -3,7 +3,7 @@
   "info": {
     "title": "KubeRocketCI Portal API",
     "description": "Contract rule: a client ignores unknown response fields and accepts an unknown enum value in a response.",
-    "version": "4.10.0"
+    "version": "4.11.0"
   },
   "servers": [
     {
@@ -3233,6 +3233,7 @@
                                       ]
                                     },
                                     "startTime": {
+                                      "description": "The time at which the Step starts to work, not the start of its container. Null for a Step that waits and for a Step that an earlier failure or a stop kept from running.",
                                       "type": [
                                         "string",
                                         "null"

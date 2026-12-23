@@ -110,7 +110,7 @@ major that a published KubeRocketCI release serves. None serves 4.x.
 For a portal of API contract 2.6.0:
 
 ```text
-portal API contract 2.6.0 does not match krci API contract 4.10.0; upgrade the portal to API contract 4.x, or use a krci release for API contract 2.x
+portal API contract 2.6.0 does not match krci API contract 4.11.0; upgrade the portal to API contract 4.x, or use a krci release for API contract 2.x
 ```
 
 The stored session comes from `krci auth login` and is checked locally. Its

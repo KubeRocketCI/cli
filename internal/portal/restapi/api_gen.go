@@ -2060,7 +2060,9 @@ type PipelineRunGet200JSONResponseBody0 struct {
 			CompletionTime nullable.Nullable[string] `json:"completionTime"`
 			ExitCode       nullable.Nullable[int]    `json:"exitCode"`
 			Name           string                    `json:"name"`
-			StartTime      nullable.Nullable[string] `json:"startTime"`
+
+			// StartTime The time at which the Step starts to work, not the start of its container. Null for a Step that waits and for a Step that an earlier failure or a stop kept from running.
+			StartTime nullable.Nullable[string] `json:"startTime"`
 
 			// Status A Step that did not run after an earlier failure is `Cancelled`; its exit code can be 1.
 			Status PipelineRunGet200JSONResponseBody0TasksStepsStatus `json:"status"`
