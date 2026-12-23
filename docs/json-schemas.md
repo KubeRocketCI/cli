@@ -1298,7 +1298,7 @@ Rules:
     "version": "1.2.3",
     "commit": "0a1b2c3",
     "built": "2026-01-02T10:00:00Z",
-    "contractVersion": "4.10.0",
+    "contractVersion": "4.11.0",
     "portalContractVersion": null,
     "portalContractError": "not authenticated: run 'krci auth login'"
   }

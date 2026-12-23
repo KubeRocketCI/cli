@@ -4,8 +4,8 @@
     "version": "dev",
     "commit": "none",
     "built": "unknown",
-    "contractVersion": "4.10.0",
-    "portalContractVersion": "4.10.0",
+    "contractVersion": "4.11.0",
+    "portalContractVersion": "4.11.0",
     "portalContractError": null
   }
 }
